@@ -4,17 +4,24 @@ D3 of the ruff spike. Consumes language="conversation" chunks (one authored turn
 each, produced by connectors/github_threads.py) and emits claims about how work
 is done: "we always cut the release from main after CI is green".
 
-STUB (deterministic, no LLM): claims are **verbatim spans** lifted from the turn
-text and matched against decision markers. This is not a placeholder shortcut —
-it is the grounding contract the LLM version must also honor: a claim's `object`
-is always a substring of its evidence chunk, so the citation provably supports
-the claim (see tests/test_conversation_faithfulness.py). The permalink rides in
-claim.metadata["evidence_url"] so the eventual skill can cite a clickable source.
+Two-tier extraction, both faithful by construction:
 
-Swap `_extract_spans` for an LLM call later; keep the faithfulness gate.
+  1. Deterministic scorer (primary, free) — lifts **verbatim spans** and scores
+     each on normative markers, process verbs, and team-subject signal while
+     rejecting opinions ("I think...") and idioms ("must be", "should have").
+     This is the "reach LLM precision without the LLM" path.
+  2. Gemini backup (optional, off by default) — only for turns the scorer left
+     empty but that *look* like they hold a convention. Gemini SELECTS verbatim
+     spans; it never authors prose. Enable with PRAXIS_LLM_BACKUP=1 + GEMINI_API_KEY.
+
+THE invariant (ADR-0001): a claim's `object` is always a substring of its
+evidence chunk, so the citation provably supports the claim. Enforced for both
+tiers and in tests/test_conversation_faithfulness.py. The permalink rides in
+claim.metadata["evidence_url"] so the eventual skill can cite a clickable source.
 """
 from __future__ import annotations
 
+import os
 import re
 from typing import FrozenSet, List, Tuple
 
@@ -29,8 +36,9 @@ from praxis.compiler.extractors.evidence import (
 MIN_LEN = 20
 MAX_LEN = 300
 MAX_CLAIMS_PER_CHUNK = 5  # ponytail: cap noise; dedup across chunks is free upstream
+ACCEPT_SCORE = 3          # marker(2) + (process verb OR team subject)(1)
 
-# Decision markers — a turn span only becomes a claim if it asserts how work is done.
+# Decision markers — a span only becomes a candidate if it asserts how work is done.
 _MARKER = re.compile(
     r"\b(always|never|must(?:\s+not)?|should(?:n['’]?t)?|require[sd]?|"
     r"need(?:s)?\s+to|has\s+to|have\s+to|before\s+(?:we\s+)?(?:merg\w+|releas\w+|land\w+)|"
@@ -38,7 +46,41 @@ _MARKER = re.compile(
     r"decided|agreed|don['’]?t|do\s+not|avoid)\b",
     re.IGNORECASE,
 )
+
+# Personal take, not a team convention → reject.
+_OPINION = re.compile(
+    r"\b(i\s+think|i\s+believe|i\s+guess|i\s+feel|i\s+reckon|imo|in\s+my\s+opinion|"
+    r"maybe|perhaps|probably|i['’]?d\s+(?:say|prefer|rather)|"
+    r"i\s+would\s+(?:say|prefer)|not\s+sure|might\s+want|feel\s+free|personally)\b",
+    re.IGNORECASE,
+)
+
+# Marker word used non-normatively (idiom / narration) → reject.
+_IDIOM = re.compile(
+    r"\b(must\s+be|must\s+have|must\s+admit|must\s+say|never\s+mind|"
+    r"never\s+expected|never\s+thought|never\s+knew|never\s+really|always\s+been|"
+    r"always\s+wanted|always\s+knew|would\s+have|should\s+have|could\s+have)\b",
+    re.IGNORECASE,
+)
+
+# Work-process verbs — a real convention is about *doing* engineering work.
+_PROCESS_VERB = re.compile(
+    r"\b(merg\w*|rebas\w*|releas\w*|land\w*|ship\w*|tag\w*|bump\w*|deploy\w*|"
+    r"revert\w*|review\w*|approv\w*|test\w*|lint\w*|format\w*|commit\w*|push\w*|"
+    r"build\w*|backport\w*|document\w*|updat\w*|regenerat\w*|"
+    r"enforc\w*|requir\w*|check\w*|validat\w*|branch\w*|version\w*|"
+    r"changelog|snapshot|ci)\b",
+    re.IGNORECASE,
+)
+
+# Team-convention subject (not a one-off "I").
+_SUBJECT = re.compile(
+    r"\b(we|you|everyone|always|never|the\s+rule|policy|convention)\b", re.IGNORECASE
+)
+
 _SENT_SPLIT = re.compile(r"(?<=[.!])\s+")
+
+_LLM_BACKUP = os.environ.get("PRAXIS_LLM_BACKUP") == "1"
 
 
 def _predicate(span: str) -> str:
@@ -52,8 +94,35 @@ def _predicate(span: str) -> str:
     return "decides"
 
 
+def _score(span: str) -> int:
+    """Heuristic conviction score. Opinions/idioms hard-reject to 0."""
+    s = span.lower()
+    if _OPINION.search(s) or _IDIOM.search(s):
+        return 0
+    if not _MARKER.search(s):
+        return 0
+    score = 2
+    if _PROCESS_VERB.search(s):
+        score += 1
+    if _SUBJECT.search(s):
+        score += 1
+    return score
+
+
+def _confidence(score: int) -> float:
+    return round(min(0.9, 0.4 + 0.15 * score), 2)
+
+
+def _looks_promising(text: str) -> bool:
+    """Turn the scorer emptied but that still smells like a convention — the
+    only case the Gemini backup is worth a call."""
+    return bool(_MARKER.search(text) and _PROCESS_VERB.search(text))
+
+
 def _extract_spans(text: str) -> List[str]:
-    """Verbatim decision spans, in order, deduped. Deterministic — no LLM."""
+    """Verbatim decision spans, in order, deduped, scored ≥ ACCEPT_SCORE.
+
+    Deterministic — no LLM. Single swap/escalation point for the backup tier."""
     spans: List[str] = []
     seen = set()
     for line in text.splitlines():
@@ -68,7 +137,7 @@ def _extract_spans(text: str) -> List[str]:
                 continue
             if "?" in sent:
                 continue  # questions aren't decisions
-            if not _MARKER.search(sent):
+            if _score(sent) < ACCEPT_SCORE:
                 continue
             key = re.sub(r"\s+", " ", sent.lower())
             if key in seen:
@@ -93,6 +162,14 @@ class ConversationCompiler:
         workspace: str,
     ) -> Tuple[List[EntityContract], List[ClaimContract], List[RelationshipContract]]:
         spans = _extract_spans(chunk.text)
+        extractor = "conversation"
+
+        if not spans and _LLM_BACKUP and _looks_promising(chunk.text):
+            from praxis.compiler.providers.llm_extract import gemini_select_spans
+            backup = [s for s in gemini_select_spans(chunk.text) if s in chunk.text]
+            if backup:
+                spans, extractor = backup[:MAX_CLAIMS_PER_CHUNK], "conversation-gemini"
+
         if not spans:
             return [], [], []
 
@@ -125,7 +202,7 @@ class ConversationCompiler:
                 subject=subject,
                 predicate=predicate,
                 object=span,
-                confidence=0.5,  # stub heuristic; LLM version will score per-claim
+                confidence=_confidence(_score(span)) if extractor == "conversation" else 0.6,
                 evidence=ev_id,
                 metadata={
                     "human_readable": span,
@@ -134,7 +211,7 @@ class ConversationCompiler:
                     "thread_number": meta.get("thread_number"),
                     "thread_title": meta.get("thread_title", ""),
                     "source_kind": meta.get("kind", "comment"),
-                    "extractor": "conversation-stub",
+                    "extractor": extractor,
                 },
             ))
 

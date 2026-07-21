@@ -63,14 +63,31 @@ ADVERSARIAL = [
     "Hmm, interesting point, let me think about that a bit. 🤔",   # no decision marker
 ]
 
+# ── 5 precision: marker present but NOT a convention → must reject ────────────
+# These are the false positives the deterministic scorer must now filter out —
+# the exact noise the raw keyword match let through.
+PRECISION_REJECT = [
+    "I think we should probably always test this locally.",  # opinion / hedge
+    "That must be the reason the build failed yesterday.",   # idiom: "must be"
+    "We should have caught this earlier in review.",         # idiom: "should have"
+    "Never mind, I found the issue in my own branch.",       # idiom: "never mind"
+    "I must say, this is really impressive work overall.",   # idiom: "must say"
+]
 
-@pytest.mark.parametrize("text", COMMON + EDGE + ADVERSARIAL)
+
+@pytest.mark.parametrize("text", COMMON + EDGE + ADVERSARIAL + PRECISION_REJECT)
 def test_faithfulness_invariant(text):
     """No matter the input, every claim is a verbatim, permalinked span."""
     for c in _claims(text):
         assert c.object in text, f"claim not faithful to source: {c.object!r}"
         assert c.metadata["evidence_url"] == URL
         assert c.metadata["human_readable"] == c.object
+
+
+@pytest.mark.parametrize("text", PRECISION_REJECT)
+def test_precision_rejects_non_conventions(text):
+    """Marker word present, but it's an opinion or idiom — not a convention."""
+    assert _claims(text) == [], f"low-precision: fired on non-convention: {text!r}"
 
 
 @pytest.mark.parametrize("text", COMMON)
