@@ -1,0 +1,345 @@
+"""BrainMCPServer — serves a loaded brain artifact over the MCP tool-call protocol.
+
+Zero-key by design: every tool is keyword/graph-based, not LLM-based, so
+`praxis mcp` works with no API key configured (LLM-enriched querying is a
+future upgrade layered on top, never a prerequisite).
+
+`handle_request`/`list_tools`/`call_tool` are pure functions of a `LoadedBrain`
+— testable directly without spawning a subprocess. `commands/mcp.py` is the
+thin stdio-framing wrapper (newline-delimited JSON-RPC, matching the existing
+`the original eldrion-os MCP` wire protocol so Claude Code's client
+needs no changes).
+
+Sprint 55 additions: governance.* and session.* tools ported from the platform
+brain onto the CLI artifact brain — making (A) canonical for Phase 1.5.
+"""
+from __future__ import annotations
+
+import json
+import sqlite3
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+from praxis.brain.artifact import LoadedBrain
+from praxis.contracts.brain_manifest_contract import BRAIN_FORMAT_VERSION
+import praxis.brain.governance as _gov
+import praxis.brain.sessions as _ses
+
+PROTOCOL_VERSION = "2024-11-05"
+SERVER_NAME = "praxis-brain"
+
+_TOOLS = [
+    # ── Original 4 tools ────────────────────────────────────────────────────
+    {
+        "name": "search",
+        "description": "Keyword search over the compiled brain's claims (facts with evidence).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string"},
+                "limit": {"type": "integer", "default": 10},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "ask",
+        "description": "Ask a question; answered from claims already in the compiled brain, with evidence.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"question": {"type": "string"}},
+            "required": ["question"],
+        },
+    },
+    {
+        "name": "graph",
+        "description": "Look up an entity and its relationships in the compiled brain's knowledge graph.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"entity": {"type": "string"}},
+            "required": ["entity"],
+        },
+    },
+    {
+        "name": "skills",
+        "description": "List or read rendered skill files (evidence-cited organizational summaries).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"name": {"type": "string", "description": "Skill filename; omit to list all."}},
+        },
+    },
+    # ── Governance tools (Sprint 55) ─────────────────────────────────────────
+    {
+        "name": "governance.status",
+        "description": "Returns a composite governance health score, letter grade, and active violations count.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "governance.adrs",
+        "description": "Lists all ADRs found in the compiled brain artifact with their status.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "governance.drift",
+        "description": "Runs a compliance drift check to identify claims that reference non-accepted ADRs.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "governance.reviews",
+        "description": "Lists claims with low confidence that warrant human review.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    # ── Session tools (Sprint 55) ────────────────────────────────────────────
+    {
+        "name": "session.create",
+        "description": "Create a new conversation session for this workspace.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "title": {"type": "string", "description": "Human-readable session title."},
+                "context_tags": {"type": "array", "items": {"type": "string"}},
+            },
+        },
+    },
+    {
+        "name": "session.list",
+        "description": "List all active sessions for this workspace.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "session.get",
+        "description": "Get metadata for a specific session.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"session_id": {"type": "string"}},
+            "required": ["session_id"],
+        },
+    },
+    {
+        "name": "session.messages",
+        "description": "Return the full message history for a session.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "session_id": {"type": "string"},
+                "limit": {"type": "integer", "default": 50},
+            },
+            "required": ["session_id"],
+        },
+    },
+    {
+        "name": "session.add_message",
+        "description": "Append a message (prompt/response pair) to a session.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "session_id": {"type": "string"},
+                "role": {"type": "string", "enum": ["user", "assistant", "system"]},
+                "content": {"type": "string"},
+            },
+            "required": ["session_id", "role", "content"],
+        },
+    },
+    {
+        "name": "session.context",
+        "description": "Returns ranked context (claims, ADRs, skills) relevant to the current task.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "session_id": {"type": "string"},
+                "task": {"type": "string", "description": "The current task or question to contextualise."},
+                "limit": {"type": "integer", "default": 5},
+            },
+        },
+    },
+]
+
+
+class BrainMCPServer:
+    def __init__(self, brain: LoadedBrain):
+        self._brain = brain
+        self._fts_conn = self._build_fts_index()
+
+    def _build_fts_index(self) -> Optional[sqlite3.Connection]:
+        """Build an in-memory SQLite FTS5 index over claims (stemmed, bm25-ranked
+        search — stdlib, no AI, no dep). Returns None if FTS5 isn't compiled into
+        this Python's sqlite3 (rare on Windows/macOS/manylinux); `_search` then
+        falls back to the plain substring scan, so search always works."""
+        try:
+            conn = sqlite3.connect(":memory:")
+            conn.execute("CREATE VIRTUAL TABLE claims_fts USING fts5(text, tokenize='porter')")
+            conn.executemany(
+                "INSERT INTO claims_fts(rowid, text) VALUES (?, ?)",
+                [
+                    (i, f"{c.subject} {c.predicate} {c.object} {c.metadata.get('human_readable', '')}")
+                    for i, c in enumerate(self._brain.claims)
+                ],
+            )
+            return conn
+        except sqlite3.Error:
+            return None
+
+    @staticmethod
+    def _fts_match_expr(query: str) -> str:
+        """Quote each token so FTS5 operator syntax in free-text queries (e.g. a
+        stray '-' or ':') can't break the MATCH parse; OR them for recall parity
+        with the old any-term substring scan."""
+        terms = [t for t in query.split() if t.strip()]
+        return " OR ".join('"' + t.replace('"', '""') + '"' for t in terms)
+
+    # ── MCP tool surface ─────────────────────────────────────────────────────
+
+    def list_tools(self) -> List[Dict]:
+        return _TOOLS
+
+    def call_tool(self, name: str, arguments: Dict) -> Any:
+        # Original 4 tools
+        if name == "search":
+            return self._search(arguments.get("query", ""), int(arguments.get("limit", 10)))
+        if name == "ask":
+            return self._ask(arguments.get("question", ""))
+        if name == "graph":
+            return self._graph(arguments.get("entity", ""))
+        if name == "skills":
+            return self._skills(arguments.get("name"))
+
+        # Governance tools
+        if name == "governance.status":
+            return _gov.governance_status(self._brain, arguments)
+        if name == "governance.adrs":
+            return _gov.governance_adrs(self._brain, arguments)
+        if name == "governance.drift":
+            return _gov.governance_drift(self._brain, arguments)
+        if name == "governance.reviews":
+            return _gov.governance_reviews(self._brain, arguments)
+
+        # Session tools
+        if name == "session.create":
+            return _ses.session_create(self._brain, arguments)
+        if name == "session.list":
+            return _ses.session_list(self._brain, arguments)
+        if name == "session.get":
+            return _ses.session_get(self._brain, arguments)
+        if name == "session.messages":
+            return _ses.session_messages(self._brain, arguments)
+        if name == "session.add_message":
+            return _ses.session_add_message(self._brain, arguments)
+        if name == "session.context":
+            return _ses.session_context(self._brain, arguments)
+
+        raise KeyError(f"Unknown tool: {name}")
+
+    def _search(self, query: str, limit: int) -> Dict:
+        match_expr = self._fts_match_expr(query)
+        if self._fts_conn is not None and match_expr:
+            try:
+                cur = self._fts_conn.execute(
+                    "SELECT rowid FROM claims_fts WHERE claims_fts MATCH ? "
+                    "ORDER BY bm25(claims_fts) LIMIT ?",
+                    (match_expr, limit),
+                )
+                rowids = [r[0] for r in cur.fetchall()]
+                if rowids:
+                    return {"results": [self._claim_view(self._brain.claims[i]) for i in rowids]}
+            except sqlite3.OperationalError:
+                pass  # malformed MATCH expression → fall through to substring scan
+        return self._search_substring(query, limit)
+
+    def _search_substring(self, query: str, limit: int) -> Dict:
+        terms = [t for t in query.lower().split() if t]
+        scored = []
+        for c in self._brain.claims:
+            text = f"{c.subject} {c.predicate} {c.object} {c.metadata.get('human_readable', '')}".lower()
+            score = sum(text.count(t) for t in terms) if terms else 0
+            if score > 0:
+                scored.append((score, c))
+        scored.sort(key=lambda pair: -pair[0])
+        return {"results": [self._claim_view(c) for _, c in scored[:limit]]}
+
+    def _ask(self, question: str) -> Dict:
+        found = self._search(question, limit=5)["results"]
+        if not found:
+            return {
+                "answer": "The compiled brain has no claims matching this question.",
+                "evidence": [],
+            }
+        answer = " ".join(r["statement"] for r in found)
+        return {"answer": answer, "evidence": found}
+
+    def _graph(self, entity: str) -> Dict:
+        needle = entity.lower()
+        matches = [e for e in self._brain.entities if needle in e.name.lower()]
+        ids = {e.id for e in matches}
+        rels = [
+            {"source": r.source, "target": r.target, "type": r.type}
+            for r in self._brain.relationships
+            if r.source in ids or r.target in ids
+        ]
+        return {
+            "entities": [{"id": e.id, "name": e.name, "kind": e.kind} for e in matches],
+            "relationships": rels,
+        }
+
+    def _skills(self, name: Optional[str]) -> Dict:
+        skills_dir = self._brain.brain_dir / "skills"
+        if not skills_dir.exists():
+            return {"files": []}
+        if name:
+            target = skills_dir / name
+            if not target.exists() or target.parent != skills_dir:
+                raise FileNotFoundError(f"No such skill file: {name}")
+            return {"name": name, "content": target.read_text(encoding="utf-8")}
+        return {"files": sorted(p.name for p in skills_dir.glob("*.md"))}
+
+    @staticmethod
+    def _claim_view(c) -> Dict:
+        return {
+            "subject": c.subject,
+            "predicate": c.predicate,
+            "object": c.object,
+            "confidence": c.confidence,
+            "statement": c.metadata.get("human_readable", f"{c.subject} {c.predicate} {c.object}"),
+            "source": c.metadata.get("source", "compiler"),
+        }
+
+    # ── JSON-RPC 2.0 framing ─────────────────────────────────────────────────
+
+    def handle_request(self, request: Dict) -> Optional[Dict]:
+        """Return a JSON-RPC response dict, or None for notifications (no reply)."""
+        method = request.get("method")
+        req_id = request.get("id")
+
+        if method == "initialize":
+            return {
+                "jsonrpc": "2.0",
+                "result": {
+                    "protocolVersion": PROTOCOL_VERSION,
+                    "capabilities": {"tools": {}},
+                    "serverInfo": {"name": SERVER_NAME, "version": BRAIN_FORMAT_VERSION},
+                },
+                "id": req_id,
+            }
+        if method in ("notifications/initialized", "notifications/cancelled"):
+            return None
+        if method == "tools/list":
+            return {"jsonrpc": "2.0", "result": {"tools": self.list_tools()}, "id": req_id}
+        if method == "tools/call":
+            params = request.get("params", {}) or {}
+            try:
+                result_data = self.call_tool(params.get("name"), params.get("arguments", {}) or {})
+                return {
+                    "jsonrpc": "2.0",
+                    "result": {"content": [{"type": "text", "text": json.dumps(result_data, indent=2)}]},
+                    "id": req_id,
+                }
+            except Exception as exc:
+                return {
+                    "jsonrpc": "2.0",
+                    "error": {"code": -32603, "message": f"Tool call failed: {exc}"},
+                    "id": req_id,
+                }
+        return {
+            "jsonrpc": "2.0",
+            "error": {"code": -32601, "message": f"Method not found: {method}"},
+            "id": req_id,
+        }
