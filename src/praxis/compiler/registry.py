@@ -55,10 +55,12 @@ def build_default_registry() -> ChunkCompilerRegistry:
     from praxis.compiler.providers.source import SourceCompiler, _DEFAULT_LANGS
     from praxis.compiler.providers.json import JsonCompiler
     from praxis.compiler.providers.yaml import YamlCompiler
+    from praxis.compiler.providers.conversation import ConversationCompiler
 
     registry = ChunkCompilerRegistry()
     registry.register(TextCompiler(), default=True)
     registry.register(MarkdownCompiler())
+    registry.register(ConversationCompiler())
 
     try:
         from praxis.compiler.providers.tree_sitter import TreeSitterCompiler
