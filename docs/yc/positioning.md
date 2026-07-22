@@ -1,0 +1,145 @@
+# Praxis — Positioning
+
+*One brain per team. Your company, compiled.*
+
+## One line
+
+Praxis compiles a team's fragmented knowledge — code, threads, docs — into
+evidence-cited claims, then into **certified skills that agents execute**. Every
+skill is a governance artifact a named human approved, and every step in it links
+to the exact source line it came from.
+
+It is **not** search, **not** a chatbot, **not** a memory layer. It is a
+*compiler with a certification gate*.
+
+## The problem
+
+Teams already have the knowledge. It is trapped — in PR threads, Slack, design
+docs, the heads of people who left. New engineers and, increasingly, **agents**
+act on a guess of what the team's conventions are. When the guess is wrong, the
+cost lands downstream: the wrong migration, the reverted PR, the 3am page.
+
+The AI-agent wave makes this acute. An agent that writes code for your team needs
+your team's rules — not the internet's average of them. Today it either doesn't
+have them, or it "remembers" them probabilistically with no way to prove where a
+rule came from or who stands behind it.
+
+## What we actually built (verified, not aspirational)
+
+Against real public data — 40 `astral-sh/ruff` GitHub threads, 992 turns (issue +
+comments) — the spike runs the full pipeline end to end:
+
+1. **Extract** → 342 evidence-cited claims across 38 topics. Every claim's
+   assertion is a *verbatim substring* of its source turn, with a permalink to the
+   exact comment (ADR-0001, the CI gate — fail-closed, model-independent).
+2. **Judge** → a precision pass lifts the raw claims (~0.13 keep-rate) to a clean
+   skill: **precision 1.000, recall 0.778** on a 24-span hand-labeled holdout.
+3. **Distill** → one `SKILL.md` per topic cluster, every step a verbatim cited
+   claim — *no LLM authoring* (ADR-0002). The distiller composes and cites; it
+   never writes normative prose, so skills inherit faithfulness by construction.
+4. **Certify** → `praxis skills approve` refuses any step marked `[uncited]`. A
+   human promotes a draft to certified.
+5. **Seal + serve** → `praxis build` folds certified skills into a hash-sealed
+   brain (ADR-0003: served ⇔ certified ⇔ hashed); `praxis mcp` serves it over live
+   MCP. An agent fetched the skill over real JSON-RPC and applied ruff's formatter
+   conventions citing **clickable ruff permalinks**.
+
+That is the whole loop, green on messy public data. Suite: 148 pass / 2 skip;
+faithfulness suite runs the invariant against real ruff data.
+
+## The moat
+
+**Extraction quality commoditizes. Certification + accountability does not.**
+
+Every model release makes raw extraction cheaper and better. If our edge were
+"we extract knowledge well," the next Claude/Gemini erases it. So that is
+deliberately *not* the edge.
+
+The edge is the **certified-skill corpus**: an accumulating body of skills a named
+human approved, each cryptographically bound to the source evidence, each
+executable by any MCP-speaking agent. That corpus is:
+
+- **Deterministic and provable** — a claim's assertion is a substring of its
+  evidence or it does not ship. Not "the model thinks this is right."
+- **Accountable** — a person certified it; there is an audit trail from executed
+  action → certified skill → source line → the human who approved it.
+- **Compounding** — every certification adds to a per-company asset that a
+  competitor cannot buy or scrape. It is *your* company's compiled rules.
+
+Better models make our *inputs* cheaper and our skills *more* trustworthy. We ride
+the extraction curve instead of betting against it.
+
+## Margins — the honest version
+
+Do **not** anchor the pitch on token savings; that number moves with model prices
+and invites a race to zero. The margin is structural: the product LLM path is
+**local / self-hosted (Ollama)** — data never leaves the customer's boundary,
+which is also the enterprise trust story (data residency). Certification is a
+thin human-in-the-loop step, not a per-token cost. The asset (certified corpus)
+is built once and served indefinitely. Expected structural gross margin **80–90%**,
+driven by hosting + serving, not inference arbitrage.
+
+## Prepared answers
+
+**"Won't the next model just extract all this natively?"**
+Yes — and that helps us. Native extraction commoditizes *step 1* of our pipeline
+(cheaper, better claims). It does nothing for steps 4–5: certification,
+accountability, the sealed corpus, the audit trail. A model that extracts
+perfectly still can't tell an agent *which* extracted rule your team stands
+behind, or prove who approved it. We are the governance layer *on top of*
+whatever the best extractor of the day is.
+
+**"Why not Graphiti / Zep / Mem0 — isn't this just agent memory?"**
+Memory is not governance. Those systems store what an agent saw and retrieve it
+probabilistically — uncertified, unattributed, best-effort. Praxis is
+deterministic (verbatim-cited or it fails closed), attributed (permalink to the
+exact source), and human-approved (a named certifier). Their output is "here's
+what I recall." Ours is "here is a rule a human on your team certified, and here
+is the line it came from." A regulated buyer can put ours in front of an auditor;
+they cannot do that with a probabilistic memory.
+
+**"Isn't this a feature, not a company?"**
+The feature is one certified skill. The company is the compounding corpus + the
+certification workflow + the accountability trail across a team, plus the connectors
+that feed it (code, threads, chat) and the hosted certification queue. Single
+skills are the wedge; the governed corpus is the retention.
+
+**"Solo, non-technical-founder risk?"**
+Pre-empted by shipped work, not promises — see `application_answers.md`. The
+founder's prior product (eldrion-os) is a live compiled brain with **111,678
+claims** (grade A, 0 active violations, verified 2026-07-22), a CLI shipped
+through v1.9.x, and 5 connectors. Praxis is the certification thesis extracted
+from that system and proven on public data.
+
+## Why now
+
+- Agents are being handed write-access to real codebases *this year*. They need
+  governed, provable team rules, and there is no accountable source for them.
+- Every model release lowers the cost of the commoditizing part (extraction) and
+  raises the value of the non-commoditizing part (certification), because more
+  agents acting means more actions that need an audit trail.
+- Enterprises will not let probabilistic memory drive production changes. They
+  will require exactly the property we make cheap: *prove where this came from and
+  who approved it.*
+
+## Voice of the customer — the turnover "why"
+
+> These are the demo's fourth beat: an engineering leader naming, in their own
+> words, the cost of losing tribal knowledge on turnover. They must be **real,
+> attributed, and consented** — sourced from the founder's design-partner and
+> advisor calls (the parallel non-code track), never fabricated.
+
+Fill each slot with a real quote in this exact shape (name/role/company + the
+call it came from), then remove this note:
+
+> "[verbatim quote about knowledge walking out the door on turnover]"
+> — [Name], [VP/Director of Engineering], [Company] (design-partner call, [date])
+
+> "[verbatim quote about agents acting on the wrong internal convention]"
+> — [Name], [Role], [Company] (advisor call, [date])
+
+> "[verbatim quote about auditability / proving where a rule came from]"
+> — [Name], [Role], [Company] (design-partner call, [date])
+
+*Status: 0 of 3 real quotes collected in-repo. This is a gating item — see
+`SHARED_TASK_NOTES.md` → Blocked.*
