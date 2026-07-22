@@ -9,7 +9,7 @@ Company-brain compiler: fragmented team knowledge (code + threads + docs) → ev
 3. **Honesty gate:** only real numbers cited; fabricated benchmarks (`superiority_benchmark.py`, `jitter()` — left in eldrion-os TS submodules) never referenced.
 4. **Proprietary:** no LICENSE file, no OSS language, ever.
 5. **Reuse ladder:** ported engine → stdlib → already-installed dep → vetted permissive OSS.
-6. **Product LLM path = local/self-hosted (Ollama).** Gemini free-tier is spike-only. Data residency is the enterprise trust story.
+6. **Product LLM path = local/self-hosted (Ollama).** Gemini free-tier is spike-only, **public data only — never partner/private data** (partner pipelines run deterministic-only or Ollama). Data residency is the enterprise trust story. First-partner delivery is local-first (ADR-0005); hosted cloud is the post-YC scaling model (ADR-0004 as amended).
 
 ## Routing
 
@@ -20,7 +20,8 @@ Company-brain compiler: fragmented team knowledge (code + threads + docs) → ev
 | Brain artifact + MCP serving | `src/praxis/brain/` (`artifact.py`, `mcp_server.py`, `governance.py`) |
 | CLI | `src/praxis/commands/*.py` — auto-mounted by `src/praxis/app.py` |
 | Connectors | `src/praxis/connectors/` (`github_threads.py` is the template) |
-| Sprint criteria · session bridge · decisions | `docs/SPRINTS.md` · `SHARED_TASK_NOTES.md` · `docs/adr/` |
+| Client surface (praxis-cli) | `F:\Desktop\praxis-cli` — separate repo harvested from eldrion-cli; its own suite + honesty grep must be green before its commits |
+| Sprint criteria · session bridge · decisions | `docs/SPRINTS.md` (active: S-A…S-E) · `SHARED_TASK_NOTES.md` · `docs/adr/` |
 
 ## Gate rules (every sprint)
 
@@ -29,9 +30,20 @@ Company-brain compiler: fragmented team knowledge (code + threads + docs) → ev
 3. **Probe before scale:** a bounded sample validates the design before any full pass; log what was sampled/dropped — no silent caps.
 4. **Session hygiene:** one sprint per session; fresh session on phase transition; API keys in env only, rotate on exposure.
 5. **ADR** in `docs/adr/` before the code that depends on the decision.
-6. **Model routing:** Haiku = mechanical transforms; Sonnet = implementation; Opus = design/root-cause.
+6. **Model routing:** Haiku = mechanical transforms; Sonnet = implementation; Opus = design/root-cause; Fable = persuasive prose (YC copy, demo narration) — Fable never originates a number, a Sonnet honesty pass verifies every figure first.
 7. **Commit at each green gate** → push `GowipeNo1/praxis` `main`. eldrion-os stays untouched (regression guard).
 8. **OSS adoption:** permissive only (MIT / Apache-2.0 / BSD); verify the license file in the actual repo at adoption; record in `SHARED_TASK_NOTES.md`. Known bans: `python-Levenshtein` (GPLv2), `npryce/adr-tools` (license-ambiguous), anthropics document skills `docx`/`pdf`/`pptx`/`xlsx` (source-available, not OSS).
+
+## Auto-mode guardrails (bypass permissions)
+
+No human reviews individual tool calls in auto mode, so these hold by mechanism + standing rule:
+
+- **Donors are read-only:** never Edit/Write under `F:\Desktop\eldrion-os` or `F:\Desktop\eldrion-cli` — enforced by `.claude/hooks/donor_guard.py` (PreToolUse). All changes land in praxis or praxis-cli.
+- **Radioactive blacklist** (never read/import/cite; also hook-enforced): eldrion-os `benchmarks/superiority_benchmark.py` (+`_report.md`/`_results.json`), `core/intelligence/src/lib/evaluation/comparative_runner.ts`, `benchmarks/benchmark_methodology.md`.
+- **Partner-data privacy:** never send private partner data to any third-party LLM API (Gemini included). Partner pipelines: deterministic-only or local Ollama.
+- Never `git commit --no-verify`; never mock/weaken/skip the faithfulness suite.
+- **Checkpoint at every green gate:** commit + push + update `SHARED_TASK_NOTES.md`. One sprint per session.
+- **Auto sessions execute the settled scope** (`docs/SPRINTS.md`); re-scoping requires the human.
 
 ## Session protocol
 

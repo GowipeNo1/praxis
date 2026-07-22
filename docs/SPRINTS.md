@@ -4,49 +4,45 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ---
 
-## YC push (7-day) — ACTIVE track: YC1→YC5
+## YC push (7-day) — ACTIVE track: S-A…S-E (ship to the first design partner)
 
-7-day sprints to make praxis YC-ready + strictly better than eldrion-os (submission ~2026-07-29). **Product model = hosted SaaS:** each customer's compiled company-brain lives + is served from **our cloud**; LLM path stays self-hosted Ollama (ADR-0004). Full plan — donor triage, agentic build harness, model+effort routing — in `~/.claude/plans/lets-update-the-eldrion-streamed-sunset.md`. These **re-scope the YC-relevant halves of S5 (second-repo), S7 (chat connector), S8 (hosting) forward**; the longer-horizon halves (100-eval hardening + drift v0, onboarding wedge, multi-tenant team layer, commercial) become the **post-YC backlog** (S5/S6/S8/S9 below stay as reference; renumber S10+ later). Two tracks run in parallel: **corpus (YC1→YC2)** ∥ **surface (YC3→YC4)**, converging at YC5. Guardrails: faithfulness first (ADR-0001), honesty blacklist never harvested, eldrion-os/eldrion-cli read-only (copy/read, modify neither), proprietary throughout.
+Goal: **ship a praxis the first design partner (committed; friend's startup) installs and runs on HIS real data — his agents execute a certified skill encoding HIS team's rules, citing his source.** Submission ~2026-07-29. **Delivery is local-first (ADR-0005):** praxis-cli on his machine, his data never leaves it (partner pipelines deterministic-only or local Ollama — never a third-party LLM API); the hosted cloud of ADR-0004 is the post-YC scaling model, described in the app as roadmap. His AI pains, in priority order: token burn from whole-repo scanning → the compiled brain replaces scanning; hallucinations → verbatim cite-or-refuse; wrong architecture/libs, redone decisions, style → certified conventions. Supersedes the YC1–YC5 track (2026-07-23). Full plan + gap audit: `~/.claude/plans/lets-update-the-eldrion-streamed-sunset.md`. Guardrails (also `CLAUDE.md` auto-mode section): donors read-only + radioactive blacklist (hook-enforced by `donor_guard.py`), faithfulness first, proprietary throughout, auto sessions execute settled scope only.
 
-### YC1 — Multi-repo corpus depth
+### S-A — praxis-cli: the installable product
 
-- **Goal:** grow the certified corpus to ≥3 total real public repos — prove the pipeline generalizes beyond ruff with zero new connector code.
-- **Work:** point `connectors/github_threads.py` + `history/git_history.py` at 2 more real public repos; probe a bounded sample each → baseline precision-judge + faithfulness → full extract → distill → certify.
-- **Reuse:** existing connectors + `ConversationCompiler` + distiller + `praxis build`, unchanged (different repo args).
-- **Gate:** faithfulness 100% per repo (`test_conversation_faithfulness` RUNS, not skips); precision-judge ≥ S1 baseline on a small labeled sample per repo **without ruff-specific prompt changes**; ≥1 certified skill per new repo; suite green. Commit.
-- **Env:** `GEMINI_API_KEY` for judged skills (spike backend only; product path = Ollama), `PRAXIS_LLM_MIN_INTERVAL=4`.
+- **Goal:** a rebranded, tested, installable `praxis-cli` serving a praxis brain over MCP into Claude Code + Antigravity (compat is free — the two `artifact.py` are byte-identical, so `load_artifact(verify=True)` accepts a praxis brain unchanged).
+- **Work:** confirm Antigravity's MCP config path/format FIRST (WebSearch; fallback = Claude Code auto + a manual-config doc for Antigravity). Copy `eldrion-cli/surfaces/cli/` **+ its 999-test suite** → `F:\Desktop\praxis-cli` (NEW repo); rebrand **user-facing strings only** (`eldrion`→`praxis`, `~/.eldrion`→`~/.praxis`, `ELDRION_*`→`PRAXIS_*`, MCP entry); repoint `get_brain_dir()` → `~/.praxis/brain` (honor `PRAXIS_BRAIN_DIR`); `connect` → Claude Code + Antigravity; park cloud commands (`login`/`push`/`pull` exit with "post-YC"). Add the honesty grep to the cli suite. Build a **wheel**; verify install in a clean venv.
+- **Reuse:** the entire eldrion-cli CLI + its test suite; `build-error-resolver` agent for mechanical import breakage.
+- **Tooling / guardrail:** **never touch** `PROTOCOL_VERSION="2024-11-05"` / `BRAIN_FORMAT_VERSION` / `BRAIN_SCHEMA_VERSION` (compatibility contracts). Donors stay unmodified (hook-enforced).
+- **Gate:** cli suite green in the new repo; `praxis mcp` serves ≥1 certified skill with clickable permalinks (`verify=True`); `connect` idempotent (Claude Code + Antigravity-or-doc); wheel installs in a clean venv → `praxis --help` works. Commit (praxis-cli repo).
 
-### YC2 — New source type (chat), independent of Slack
+### S-B — Generalization on a real stand-in repo, deterministic-only
 
-- **Goal:** add a chat connector (new source *type*) without depending on Slack's proprietary API or any private workspace.
-- **Work:** clone `github_threads.py` shape → ingest an **OSS chat (Zulip)**: fetch → cache → per-message `ChunkContract` w/ permalink → `language="conversation"`. Demo on a real *public* archive (`rust-lang`/`leanprover`/`python`.zulipchat.com); in production the customer's chat is ingested into our cloud pipeline.
-- **Reuse:** `github_threads.py` structure verbatim; `ConversationCompiler` + `test_conversation_faithfulness` unchanged.
-- **Tooling:** `zulip` PyPI client (Apache-2.0 — verify LICENSE at adoption, rule 8) or plain REST `GET /api/v1/messages`. Do NOT build a chat app (YAGNI). Do NOT harvest eldrion's connectors (fake stubs, no permalinks).
-- **Gate:** chat claims carry resolvable permalinks; faithfulness RUNS green on the chat corpus; ≥1 certified skill of the new type; zero Slack-API/third-party-model dependency; honesty note records archive + sample. Commit.
+- **Goal:** prove the partner path on a repo that isn't ruff, with **zero LLM calls** (the partner privacy guarantee, demonstrated) — brain = repo history + repo docs, host-agnostic.
+- **Work:** eval-first: verify `compiler/providers/markdown.py` claims carry a resolvable file+line `evidence_url`; if the provider only chunks, add a thin rules-pass reusing the conversation extractor's span logic. Then full pipeline on a real stand-in repo (any local git clone): `history/git_history.py` (architecture map: churn/ownership/co-change/hotspots) + markdown docs (CONTRIBUTING/ADRs/README → verbatim convention claims) → distill → certify. Add the **skill-read counter** to the mcp serve path (executions/week meter, G6a).
+- **Reuse:** `git_history.py`, `markdown.py`, distiller, `praxis build` — all existing; commit messages as secondary verbatim source if docs are thin.
+- **Gate:** faithfulness 100% on the stand-in corpus, zero ruff-tuning, **zero outbound LLM calls** (auditable); ≥1 certified skill from docs/commit conventions with working permalinks; counter emits on skill reads; suite green. Commit.
 
-### YC3 — praxis-cli (reuse the eldrion client)
+### S-C — Onboard the design partner
 
-- **Goal:** a rebranded `praxis-cli` serving a praxis brain over MCP to an IDE (compat is free — the two `artifact.py` are byte-identical, so `load_artifact(verify=True)` accepts a praxis brain unchanged).
-- **Work:** copy `eldrion-cli/surfaces/cli/` → `F:\Desktop\praxis-cli` (NEW repo); rebrand **user-facing strings only** (`eldrion`→`praxis`, `~/.eldrion`→`~/.praxis`, `ELDRION_*`→`PRAXIS_*`, MCP entry); repoint `get_brain_dir()` → `~/.praxis/brain`; `connect` targets local stdio now (hosted URL in YC4).
-- **Reuse:** the entire eldrion-cli CLI; praxis `history/git.py` (already byte-identical to the client's `core/git.py`).
-- **Tooling / guardrail:** **never touch** `PROTOCOL_VERSION="2024-11-05"` / `BRAIN_FORMAT_VERSION` / `BRAIN_SCHEMA_VERSION` (compatibility contracts). eldrion-cli + eldrion-os stay UNMODIFIED (copy/read only).
-- **Gate:** `praxis-cli mcp` serves ≥1 certified skill with clickable permalinks; `praxis-cli connect` writes an idempotent Claude-Code MCP entry; `search`/`graph`/`status` work; praxis-repo `/faithcheck` green. Commit (praxis-cli repo).
+- **Goal:** he installs it, builds HIS brain, and his agents execute his team's certified rules — the product moment and the YC traction artifact.
+- **Work:** install the wheel on his machine (confirm his OS first); `praxis build` on HIS repo (**deterministic-only — no third-party LLM on his data, ever**); walk his 4 pains and certify the rules behind them (he approves — he is the named certifier); `praxis connect` into his IDE(s). **Instrument: (a) time the cold run end-to-end (TTFCS, first real number), (b) token before/after on ONE real task in his repo — same task with/without the brain, record IDE-reported usage, publish whatever it says.** Ask his consent for the demo video (offer redaction; fallback = record on the stand-in brain, keep his for metrics + quote).
+- **Reuse:** everything from S-A/S-B; no new code expected beyond fixes.
+- **Gate:** his agent executes ≥1 certified skill encoding HIS team's rule, citing his source; TTFCS + token-delta recorded honestly; **he is actually running it.** Commit (fixes + instrumentation only — his data never enters the repo).
 
-### YC4 — Hosted praxis cloud (write ADR-0004 first)
+### S-D — Conditional: MR-thread adapter OR ask surface
 
-- **Goal:** each compiled brain stored + served from **our cloud** over a public hosted MCP URL — the hosted-SaaS proof.
-- **Work:** write ADR-0004; deploy a **lean, real** service to a light host (Fly.io/Railway/Cloud Run): brain storage (bucket/volume) + HTTP/SSE MCP gateway + deploy config. `praxis push` uploads the sealed brain; the gateway serves it. Single-tenant (our own brains) is fine for the demo.
-- **Reuse:** harvest the *shape* of eldrion `cloud/mcp` (HTTP-MCP gateway — praxis's `mcp_server.py` is stdio; the gateway is the remote layer), `cloud/storage`/`artifact` (brain storage), `cloud/deploy`. Build lean — do NOT port the 6,729 LOC.
-- **Tooling:** host's managed secret-store for tokens (never in files). FastAPI (MIT)/Uvicorn (BSD) if a web layer is needed.
-- **Gate:** a locally-compiled brain is pushed to our cloud + served from a public MCP endpoint (not localhost); an agent connects to that URL + executes the certified skill w/ clickable permalinks; `brain_hash`/`verify` preserved through the round-trip; secrets in secret-store. Commit.
+- **Only if** S-C shows his rules aren't covered by repo docs/history, pick the one that serves him more:
+  - **MR-thread adapter** (his host, once confirmed): GitLab = plain REST via stdlib `urllib` (**`python-gitlab` is LGPL-3.0 — banned**); Bitbucket = `atlassian-python-api` (Apache-2.0, verify LICENSE at adoption). Clone the `github_threads.py` fetch/cache/ingest shape; per-comment chunks + permalinks.
+  - **Cite-or-refuse ask surface** (light): answers composed ONLY from cited claims over the existing `ask`/`search` MCP tools; refuses when no claim covers the question. Doubles as the YC demo link (static/Vercel — not a backend).
+- **Gate:** adapter claims permalinked + faithful on his real threads; or the ask surface demonstrably refuses uncovered questions and cites everything else. Commit.
 
-### YC5 — Ship
+### S-E — Capture + submit
 
-- **Goal:** record the demo off the hosted brain, finalize `docs/yc/` to the hosted-SaaS framing, submit.
-- **Work:** record ~75s video (`demo_script.md`) through praxis-cli off the hosted cloud; update `positioning.md`/`application_answers.md`/`metrics.md` to hosted-SaaS (brain hosted+served by us; Ollama-in-cloud = no third-party model; margin = hosting+serving, never token-arbitrage); confirm every number real.
-- **Reuse:** S4 docs + gate `tests/test_yc_gate.py`; the multi-source hosted brain from YC1–YC4.
-- **Model routing (this build):** Haiku=mechanical, Sonnet=impl/eval/number-verification, Opus=design/root-cause, **Fable=persuasive pitch prose** (framing *around* Sonnet-verified numbers; Fable never originates a number).
-- **Gate:** 4 `docs/yc/` docs + `demo.mp4` exist; `grep docs/yc/` zero superiority/jitter; ≥3 real attributed eng-leader quotes; demo shows a certified skill executed in a real IDE off the hosted, multi-source brain. Submit.
+- **Goal:** turn his usage into the YC application; submit.
+- **Work:** metrics from real usage (TTFCS, token-delta, skill-reads); his consented, attributed quote into `positioning.md`; record the ~75s video (his brain with consent, else stand-in) — Claude Code beat + Antigravity cameo (model-agnostic MCP reach); rewrite `docs/yc/` to the design-partner + local-first story with hosted-SaaS as the articulated scaling model (**Fable writes the prose; a Sonnet honesty pass verifies every figure first — Fable never originates a number**); extend the honesty grep repo-wide (G3).
+- **Reuse:** S4 docs + `tests/test_yc_gate.py`; the S-C artifacts.
+- **Gate:** ≥1 real design partner using it; ≥1 real attributed quote; video exists; 4 `docs/yc/` docs; honesty grep zero repo-wide (both repos). Submit.
 
 ---
 
