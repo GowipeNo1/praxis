@@ -73,6 +73,31 @@ def test_docs_distill_to_a_certifiable_skill(tmp_path):
     assert ".md#L" in md, "skill steps must carry file+line doc permalinks"
 
 
+def test_build_seals_a_brain_from_repo_docs(tmp_path):
+    """S-C enabler: compile_repo_docs -> a sealed, verifiable brain from a repo's docs."""
+    from praxis.commands.skills import compile_repo_docs
+    from praxis.brain.artifact import write_artifact, load_artifact
+
+    repo = tmp_path / "his_repo"
+    (repo / "docs").mkdir(parents=True)
+    (repo / "CONTRIBUTING.md").write_text(DOC, encoding="utf-8")
+    (repo / "docs" / "ADR-1.md").write_text(
+        "# ADR-1\n\nWe never merge a PR with failing CI.\n", encoding="utf-8"
+    )
+
+    entities, claims = compile_repo_docs(repo, "local/his_repo")
+    assert claims, "expected convention claims from the repo docs"
+    assert all(c.metadata["evidence_url"] for c in claims), "every claim must be permalinked"
+
+    brain = tmp_path / "brain"
+    write_artifact(
+        brain, workspace_id="p", workspace_name="local/his_repo", repositories=[],
+        entities=entities, claims=claims, relationships=[], skills={},
+    )
+    loaded = load_artifact(brain, verify=True)  # seal holds
+    assert loaded.manifest.claims == len(claims)
+
+
 def test_prose_without_conventions_yields_nothing(tmp_path):
     (tmp_path / "NOTES.md").write_text(
         "# Notes\n\nThis project is really cool. Thanks everyone!\n", encoding="utf-8"

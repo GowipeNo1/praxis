@@ -116,6 +116,26 @@ def compile_cached_threads(cache: Path, repo: str):
     return list(entities.values()), claims
 
 
+def compile_repo_docs(repo_path, repo: str):
+    """Compile a repo's own markdown docs -> (entities, claims), fully offline.
+
+    The partner path (ADR-0005): a team's conventions come from its OWN docs with
+    NO third-party LLM. Same shape as compile_cached_threads — local_docs.ingest
+    feeds the identical ConversationCompiler, so faithfulness + permalinks hold."""
+    from praxis.compiler.providers.conversation import ConversationCompiler
+    from praxis.connectors.local_docs import ingest as ingest_docs
+
+    _, chunks = ingest_docs(repo_path, "ws", repo)
+    comp = ConversationCompiler()
+    entities, claims = {}, []
+    for ch in chunks:
+        ents, cl, _ = comp.compile_chunk(ch, "ws")
+        for e in ents:
+            entities[e.id] = e
+        claims.extend(cl)
+    return list(entities.values()), claims
+
+
 # ── CLI commands (thin wrappers over the pure core) ─────────────────────────────
 
 @app.command()
