@@ -14,6 +14,7 @@ connectors land in later sprints; the compile -> fold -> seal path is identical.
 """
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import typer
@@ -30,6 +31,17 @@ from praxis.commands.skills import (
 from praxis.paths import get_brain_dir
 
 app = typer.Typer(help="Compile a corpus into a served brain artifact.")
+
+
+def _format_ttfcs(elapsed_seconds: float) -> str:
+    """Render a TTFCS (time-to-first-certified-skill) wall-clock delta as a
+    `built in X.Xs` line for the build success output.
+
+    Pure formatter over an already-measured `time.perf_counter()` delta, so the
+    real metric can be unit-tested without touching the clock. Timing is PRINTED
+    only — it never enters the brain artifact or its manifest, so `brain_hash`
+    stays independent of wall-clock and rebuilds remain byte-identical."""
+    return f"built in {elapsed_seconds:.1f}s"
 
 
 @app.callback(invoke_without_command=True)
@@ -49,6 +61,8 @@ def build(
     if ctx.invoked_subcommand is not None:
         return
 
+    # Monotonic TTFCS clock across compile -> fold certified skills -> seal.
+    start = time.perf_counter()
     if docs is not None:
         if not docs.exists():
             typer.echo(f"No repo at {docs}", err=True)
@@ -73,11 +87,13 @@ def build(
         relationships=[],
         skills=skills,
     )
+    elapsed = time.perf_counter() - start
     typer.echo(
         f"Built brain -> {brain_dir}\n"
         f"  {manifest.knowledge_nodes} entities, {manifest.claims} claims, "
         f"{len(skills)} certified skill(s)\n"
-        f"  brain_hash {manifest.brain_hash[:12]}…  (serve with: praxis mcp)"
+        f"  brain_hash {manifest.brain_hash[:12]}…  (serve with: praxis mcp)\n"
+        f"  {_format_ttfcs(elapsed)}"
     )
     if not skills:
         typer.echo("  note: no certified skills yet — run `praxis skills approve` first.", err=True)
