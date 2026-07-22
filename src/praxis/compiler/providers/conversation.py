@@ -81,6 +81,7 @@ _SUBJECT = re.compile(
 _SENT_SPLIT = re.compile(r"(?<=[.!])\s+")
 
 _LLM_BACKUP = os.environ.get("PRAXIS_LLM_BACKUP") == "1"
+_LLM_JUDGE = os.environ.get("PRAXIS_LLM_JUDGE") == "1"
 
 
 def _predicate(span: str) -> str:
@@ -163,8 +164,19 @@ class ConversationCompiler:
     ) -> Tuple[List[EntityContract], List[ClaimContract], List[RelationshipContract]]:
         spans = _extract_spans(chunk.text)
         extractor = "conversation"
+        det_empty = not spans
 
-        if not spans and _LLM_BACKUP and _looks_promising(chunk.text):
+        # S1 precision judge: drop discussion-noise candidates, keep real
+        # conventions. Off by default (suite stays free). Faithful by
+        # construction — it only ever removes spans, never adds or edits.
+        if spans and _LLM_JUDGE:
+            from praxis.compiler.providers.llm_extract import judge_spans
+            spans = judge_spans(spans, chunk.text)
+            extractor = "conversation-judged"
+
+        # Backup only fires when the deterministic tier was empty to begin with —
+        # never to re-add spans the judge deliberately dropped.
+        if det_empty and _LLM_BACKUP and _looks_promising(chunk.text):
             from praxis.compiler.providers.llm_extract import gemini_select_spans
             backup = [s for s in gemini_select_spans(chunk.text) if s in chunk.text]
             if backup:
@@ -202,7 +214,7 @@ class ConversationCompiler:
                 subject=subject,
                 predicate=predicate,
                 object=span,
-                confidence=_confidence(_score(span)) if extractor == "conversation" else 0.6,
+                confidence=0.6 if extractor == "conversation-gemini" else _confidence(_score(span)),
                 evidence=ev_id,
                 metadata={
                     "human_readable": span,

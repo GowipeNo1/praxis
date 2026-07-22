@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 import urllib.error
 import urllib.request
 from typing import List, Optional
@@ -75,6 +76,103 @@ def gemini_select_spans(
 
     # Fail closed: keep only genuine verbatim substrings.
     return [s for s in spans if isinstance(s, str) and s and s in text]
+
+
+# ── S1: precision judge ──────────────────────────────────────────────────────
+# The deterministic scorer has good recall but ~0.13 precision on real ruff
+# threads (evals/conversation_precision_holdout.json). Rather than escalate on
+# empty turns (a recall probe found ~nothing there), Gemini JUDGES the candidates
+# the scorer already lifted: keep the real conventions, drop discussion noise.
+# It returns only indices — it never authors or edits text — so faithfulness is
+# preserved by construction (kept spans are a subset of already-verbatim spans).
+
+_JUDGE_INSTRUCTION = (
+    "You are a strict reviewer deciding which candidate statements from an "
+    "engineering discussion are REAL TEAM CONVENTIONS worth recording — a rule, "
+    "policy, requirement, or concrete decision about how the team does its work "
+    "(releasing, merging, testing, reviewing, versioning, code structure, tooling).\n"
+    "KEEP a candidate ONLY if it states such a standing, actionable convention or "
+    "decision.\n"
+    "DROP opinions, speculation, questions, one-off status updates, narration, "
+    "CI/error output, quoted code, and generic tooling how-tos.\n"
+    "Do not rewrite anything — judge the candidates exactly as given.\n"
+    'Respond as JSON: {"keep": [<indices to keep>]}. Empty list if none qualify.\n\n'
+)
+
+_MIN_INTERVAL = float(os.environ.get("PRAXIS_LLM_MIN_INTERVAL", "0") or 0)
+_last_call = [0.0]  # module-level throttle state
+
+
+def _post(payload: dict, api_key: str, model: str, timeout: int) -> Optional[dict]:
+    """One generateContent POST. None on any transport/decode failure."""
+    if _MIN_INTERVAL:  # rate-limit (Gemini free tier ~15 RPM)
+        wait = _MIN_INTERVAL - (time.monotonic() - _last_call[0])
+        if wait > 0:
+            time.sleep(wait)
+        _last_call[0] = time.monotonic()
+    req = urllib.request.Request(
+        _ENDPOINT.format(model=model),
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json", "X-goog-api-key": api_key},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except (urllib.error.URLError, json.JSONDecodeError, TimeoutError, OSError):
+        return None
+
+
+def judge_spans(
+    spans: List[str],
+    turn: str,
+    *,
+    api_key: Optional[str] = None,
+    model: str = _DEFAULT_MODEL,
+    timeout: int = 30,
+    strict: bool = False,
+) -> List[str]:
+    """Keep only the candidate spans that state a real convention/decision.
+
+    Returns a subset of `spans`, always verbatim in `turn`. When the judge is
+    unavailable (no key) or a call fails, it is a NO-OP (returns spans unchanged)
+    so a blip never silently drops real claims — unless `strict`, which raises so
+    an eval never miscounts an API error as a keep.
+    """
+    api_key = api_key or os.environ.get("GEMINI_API_KEY")
+    if not spans:
+        return []
+    if not api_key:
+        if strict:
+            raise RuntimeError("judge_spans(strict): no GEMINI_API_KEY")
+        return list(spans)
+
+    numbered = "\n".join(f"[{i}] {s}" for i, s in enumerate(spans))
+    payload = {
+        "contents": [{"parts": [{"text": _JUDGE_INSTRUCTION
+                                 + "TURN:\n" + turn + "\n\nCANDIDATES:\n" + numbered}]}],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "temperature": 0.0,
+            "maxOutputTokens": 256,
+        },
+    }
+    body = _post(payload, api_key, model, timeout)
+    if body is None:
+        if strict:
+            raise RuntimeError("judge_spans(strict): API call failed")
+        return list(spans)
+    try:
+        raw = body["candidates"][0]["content"]["parts"][0]["text"]
+        keep = json.loads(raw).get("keep", [])
+    except (KeyError, IndexError, json.JSONDecodeError, TypeError):
+        if strict:
+            raise RuntimeError("judge_spans(strict): unparseable response")
+        return list(spans)
+
+    idx = {i for i in keep if isinstance(i, int) and 0 <= i < len(spans)}
+    # Fail closed: kept spans must still be verbatim substrings of the turn.
+    return [s for i, s in enumerate(spans) if i in idx and s in turn]
 
 
 if __name__ == "__main__":  # pragma: no cover — live check, needs GEMINI_API_KEY
