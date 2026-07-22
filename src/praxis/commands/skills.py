@@ -1,0 +1,149 @@
+"""praxis skills — distill claims into certified SKILL.md files.
+
+    praxis skills draft     cluster surviving claims -> draft one SKILL.md per topic
+    praxis skills list      show drafts and certified skills
+    praxis skills approve   promote a draft to certified (refuses any [uncited] step)
+
+Drafts live under <store>/drafts, certified under <store>/certified, where <store>
+is $PRAXIS_SKILLS_DIR or ./.praxis/skills. S3 serves the certified store through
+brain/mcp_server.py's `skills` tool. Claims are sourced from the cached ruff
+threads (the spike corpus); with PRAXIS_LLM_JUDGE=1 + GEMINI_API_KEY they are
+precision-filtered first, otherwise the raw deterministic candidates are used
+(faithful either way — precision is the judge's job, not the drafter's).
+"""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+from typing import Dict, List
+
+import typer
+
+from praxis.distiller.skill_distiller import (
+    SkillDraft,
+    distill,
+    is_certifiable,
+    render_skill,
+)
+
+app = typer.Typer(help="Distill claims into certified, evidence-cited skills.")
+
+DEFAULT_CACHE = Path("data/cache/ruff")
+DEFAULT_REPO = "astral-sh/ruff"
+
+
+# ── store layout (pure, testable) ──────────────────────────────────────────────
+
+def skills_store() -> Path:
+    env = os.environ.get("PRAXIS_SKILLS_DIR")
+    return Path(env) if env else Path.cwd() / ".praxis" / "skills"
+
+
+def _drafts_dir(store: Path) -> Path:
+    return store / "drafts"
+
+
+def _certified_dir(store: Path) -> Path:
+    return store / "certified"
+
+
+def write_drafts(drafts: List[SkillDraft], store: Path) -> List[str]:
+    """Render each draft to <store>/drafts/<name>.md. Returns the filenames."""
+    out = _drafts_dir(store)
+    out.mkdir(parents=True, exist_ok=True)
+    names = []
+    for d in drafts:
+        fname = f"{d.name}.md"
+        (out / fname).write_text(render_skill(d), encoding="utf-8")
+        names.append(fname)
+    return names
+
+
+def list_skills(store: Path) -> Dict[str, List[str]]:
+    def _md(p: Path) -> List[str]:
+        return sorted(f.name for f in p.glob("*.md")) if p.exists() else []
+    return {"drafts": _md(_drafts_dir(store)), "certified": _md(_certified_dir(store))}
+
+
+def approve_skill(name: str, store: Path) -> Path:
+    """Promote <store>/drafts/<name> to <store>/certified/<name>. Refuses any draft
+    with an [uncited] step (ADR-0002). Raises ValueError on missing/uncited."""
+    if not name.endswith(".md"):
+        name = f"{name}.md"
+    src = _drafts_dir(store) / name
+    if src.parent != _drafts_dir(store) or not src.exists():
+        raise ValueError(f"no such draft: {name}")
+    md = src.read_text(encoding="utf-8")
+    if not is_certifiable(md):
+        raise ValueError(
+            f"{name} has an [uncited] step — fix its source evidence before approving; "
+            f"certification refuses unsourced steps (ADR-0002)."
+        )
+    dst = _certified_dir(store)
+    dst.mkdir(parents=True, exist_ok=True)
+    target = dst / name
+    target.write_text(md, encoding="utf-8")
+    src.unlink()
+    return target
+
+
+# ── claim sourcing (spike: cached ruff threads) ─────────────────────────────────
+
+def _claims_from_cache(cache: Path, repo: str):
+    from praxis.compiler.providers.conversation import ConversationCompiler
+    from praxis.connectors.github_threads import ingest
+
+    _, chunks = ingest(cache, "ws", repo)
+    comp = ConversationCompiler()
+    claims = []
+    for ch in chunks:
+        _, cl, _ = comp.compile_chunk(ch, "ws")
+        claims.extend(cl)
+    return claims
+
+
+# ── CLI commands (thin wrappers over the pure core) ─────────────────────────────
+
+@app.command()
+def draft(
+    cache: Path = typer.Option(DEFAULT_CACHE, help="Cached threads dir to source claims from."),
+    repo: str = typer.Option(DEFAULT_REPO, help="Repo slug for the cached threads."),
+) -> None:
+    """Cluster surviving claims and draft one SKILL.md per topic into drafts/."""
+    if not cache.exists():
+        typer.echo(f"No cache at {cache} — run the connector fetch first.", err=True)
+        raise typer.Exit(1)
+    claims = _claims_from_cache(cache, repo)
+    drafts = distill(claims)
+    store = skills_store()
+    names = write_drafts(drafts, store)
+    typer.echo(f"Drafted {len(names)} skill(s) from {len(claims)} claims -> {_drafts_dir(store)}")
+    for d in drafts:
+        cited = sum(1 for s in d.steps if s.evidence_url)
+        flag = "" if cited == len(d.steps) else f"  [{len(d.steps) - cited} UNCITED]"
+        typer.echo(f"  {d.name}.md  ({len(d.steps)} steps, {cited} cited){flag}")
+
+
+@app.command("list")
+def list_cmd() -> None:
+    """List draft and certified skills."""
+    store = skills_store()
+    listing = list_skills(store)
+    typer.echo(f"store: {store}")
+    typer.echo(f"drafts ({len(listing['drafts'])}):")
+    for n in listing["drafts"]:
+        typer.echo(f"  {n}")
+    typer.echo(f"certified ({len(listing['certified'])}):")
+    for n in listing["certified"]:
+        typer.echo(f"  {n}")
+
+
+@app.command()
+def approve(name: str = typer.Argument(..., help="Draft filename to certify.")) -> None:
+    """Promote a draft to certified. Refuses any [uncited] step."""
+    try:
+        target = approve_skill(name, skills_store())
+    except ValueError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1)
+    typer.echo(f"certified -> {target}")
