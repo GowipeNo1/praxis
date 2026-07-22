@@ -20,7 +20,12 @@ import urllib.request
 from typing import List, Optional
 
 _ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-_DEFAULT_MODEL = "gemini-flash-latest"
+# flash-lite-latest is non-"thinking": it doesn't spend the output-token budget on
+# internal reasoning (unlike gemini-flash-latest, which returns no `parts` unless
+# given ~2k tokens of headroom), so responses are predictable and free-tier quota
+# is generous — both matter for a 36-call eval run. Free-tier only: 2.x-flash
+# pins 429 (no quota) and gemini-2.5-flash* is 404 for new keys.
+_DEFAULT_MODEL = "gemini-flash-lite-latest"
 
 _INSTRUCTION = (
     "You extract engineering-team conventions from a single discussion turn.\n"
@@ -100,27 +105,40 @@ _JUDGE_INSTRUCTION = (
 )
 
 _MIN_INTERVAL = float(os.environ.get("PRAXIS_LLM_MIN_INTERVAL", "0") or 0)
-_last_call = [0.0]  # module-level throttle state
+_BACKOFF = 3.0        # seconds, ×attempt, on transient errors
+_RETRIES = 3          # extra attempts on 429/5xx/network before giving up
+_last_call = [0.0]    # module-level throttle state
 
 
 def _post(payload: dict, api_key: str, model: str, timeout: int) -> Optional[dict]:
-    """One generateContent POST. None on any transport/decode failure."""
-    if _MIN_INTERVAL:  # rate-limit (Gemini free tier ~15 RPM)
-        wait = _MIN_INTERVAL - (time.monotonic() - _last_call[0])
-        if wait > 0:
-            time.sleep(wait)
-        _last_call[0] = time.monotonic()
+    """One generateContent POST, retrying transient errors (429/5xx/network).
+    None on permanent failure (4xx other than 429) or after retries exhausted."""
     req = urllib.request.Request(
         _ENDPOINT.format(model=model),
         data=json.dumps(payload).encode("utf-8"),
         headers={"Content-Type": "application/json", "X-goog-api-key": api_key},
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except (urllib.error.URLError, json.JSONDecodeError, TimeoutError, OSError):
-        return None
+    for attempt in range(_RETRIES + 1):
+        if _MIN_INTERVAL:  # rate-limit (Gemini free tier ~15 RPM)
+            wait = _MIN_INTERVAL - (time.monotonic() - _last_call[0])
+            if wait > 0:
+                time.sleep(wait)
+            _last_call[0] = time.monotonic()
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code in (429, 500, 502, 503) and attempt < _RETRIES:
+                time.sleep(_BACKOFF * (attempt + 1))
+                continue
+            return None  # permanent (400/403/404) or retries exhausted
+        except (urllib.error.URLError, json.JSONDecodeError, TimeoutError, OSError):
+            if attempt < _RETRIES:
+                time.sleep(_BACKOFF * (attempt + 1))
+                continue
+            return None
+    return None
 
 
 def judge_spans(
@@ -154,7 +172,7 @@ def judge_spans(
         "generationConfig": {
             "responseMimeType": "application/json",
             "temperature": 0.0,
-            "maxOutputTokens": 256,
+            "maxOutputTokens": 512,
         },
     }
     body = _post(payload, api_key, model, timeout)

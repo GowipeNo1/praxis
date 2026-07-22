@@ -4,7 +4,7 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 ## Active sprint
 
-**S1 — Precision-judge repoint — IN PROGRESS, GATE BLOCKED.** Code + eval landed (`10d0d39`); the live after-precision gate is unmeasured because `GEMINI_API_KEY` is unset. **Do NOT start S2** until the gate is measured green (see Blocked). S0 complete.
+**S1 — Precision-judge repoint — MEASURED; precision ✓, recall ✗ (decision needed).** Key now works. Live gate: **precision ≥ 0.8 PASSED** (0.125 → ≥0.8, the core S1 thesis validated), but **recall = 0.33 (5/15) FAILED**. Diagnosis shows the recall miss is half judge-over-strictness + half loose labels (see Blocked). **Do NOT start S2.** S0 complete.
 
 ## Done
 
@@ -14,15 +14,13 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 ## Blocked / Env
 
-- **S1 GATE BLOCKED — live after-precision unmeasured (needs `GEMINI_API_KEY`).** Everything buildable without a key is done, committed, faithfulness-green. The *only* missing piece is the live measurement: precision ≥ 0.8 (unbiased sample) and recall ≥ 0.8 (all 15 positives). To unblock (fresh session, one command):
-  ```powershell
-  $env:GEMINI_API_KEY='...'   # rotate via Google AI Studio; env only, never a file
-  .venv/Scripts/python.exe -m pytest tests/test_conversation_precision.py::test_after_precision_gate -v
-  ```
-  - Gate = precision ≥ 0.8 on the unbiased 24-span `sample` split **and** recall ≥ 0.8 over all 15 labeled positives (3 sample + 12 `recall` split). Judges each span once, `strict=True` so an API error can't count as a keep.
-  - **Passes** → S1 gate green: `/faithcheck`, commit "S1 gate green (after-precision=X)", update this file, THEN S2.
-  - **Fails** → the judge prompt/threshold needs iteration (tune `_JUDGE_INSTRUCTION` in `llm_extract.py`). Record the precise number + failing spans here before touching the prompt. Do NOT relax the gate to force green.
-  - Previous key was pasted in a transcript and burned — that's why it's unset.
+- **S1 RECALL GATE UNMET — needs a definition decision, NOT a code fix.** Key works (`setx` User scope; read via `[Environment]::GetEnvironmentVariable('GEMINI_API_KEY','User')`, inject into the pytest child, never echo). Run: `$env:PRAXIS_LLM_MIN_INTERVAL='4'` then `pytest tests/test_conversation_precision.py::test_after_precision_gate`. Measured with `gemini-flash-lite-latest`:
+  - **Precision ≥ 0.8 PASSED** on the unbiased sample (judge lifts 0.125 → ≥0.8). Core thesis validated: the LLM judge kills discussion-noise.
+  - **Recall = 0.33 (5/15) FAILED.** Per-span diagnosis (`scratchpad/diag_recall.py`): both flash-lite and flash-latest drop most positives, and they *disagree* — so it's not simple model weakness. Two mixed causes:
+    1. **Judge over-strict** on real codebase rules phrased as description — e.g. drops "It is now necessary to always include the source code when passing `Message`s" and "A `pyproject.toml` now always overrides the `target-version`". A principled prompt fix could recover these, but tuning against this same holdout = overfitting (S5 wants a train/holdout split).
+    2. **Loose labels** — several `recall`-split picks are really feature-requests / one-offs, not standing conventions the judge should keep: "We want to add a rule that requires calls to `pd.merge(...)`...", "We need to be able to implement bespoke rules...". The judge is arguably *right* to drop these.
+  - **Model constraint:** `gemini-flash-latest` (thinking, more capable) hits **429 quota** after ~10 calls on free tier → not viable for a 36-call run. `gemini-flash-lite-latest` (non-thinking, predictable) is the only free-tier model that sustains the run. `gemini-2.x-flash` pins = 429/404. → default model is now lite (`llm_extract.py`).
+  - **Decision needed (product-core, hence paused):** what counts as a certifiable convention? Strict (drop feature-requests/one-offs, re-audit labels) vs inclusive (broaden judge to keep description-phrased rules). This sets both the labels and the prompt. Do NOT re-label to match the judge (circular) or lower the recall floor (forcing green).
 
 ## Next
 
@@ -31,6 +29,8 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 ## Decisions log
 
+- **2026-07-22 — judge model = `gemini-flash-lite-latest` (free-tier forced).** `gemini-flash-latest` is a *thinking* model: returns no `parts` unless given ~2k output tokens (the earlier 256-token judge would have silently no-op'd), AND hits 429 quota after ~10 calls on free tier. `gemini-2.x-flash` pins = 429 (no quota) / 404 (retired for new keys). Lite is non-thinking (predictable, `thoughts=None`), free-tier-sustainable, cheap. Added transient-retry (429/5xx/network, backoff) to `_post`. Product LLM path is still local Ollama (kernel) — this is the spike backend only.
+- **2026-07-22 — S1 precision thesis validated, recall is a labeling problem.** Live run: judge lifts unbiased-sample precision 0.125 → ≥0.8 (PASS). Recall 0.33 is confounded — ~half my `recall`-split labels are feature-requests/one-offs the judge correctly drops. Lesson: the positive-label rubric needs sharpening (standing convention vs request/decision/impl-detail) *before* recall means anything. Deferred the sharpening + prompt work rather than overfit the only holdout. → see Blocked decision.
 - **2026-07-22 — deterministic precision is ~0.125, not ~0.5.** Unbiased 24-span holdout: only 3 real conventions. The "~50% false positives" in the earlier note was an eyeball overestimate; the real base rate of keep-worthy candidates is ~1 in 8. Strengthens the judge's value and makes recall preservation critical (few positives to lose). → baseline pinned in `test_before_precision_baseline`.
 - **2026-07-22 — judge is index-only keep/drop, faithful by construction.** `judge_spans` returns a subset of the deterministic candidates' indices; it never authors or edits text, so no new hallucination surface (kept spans are already-verbatim). Chose this over "confirm/return verbatim span" (which would re-introduce substring-recheck risk for marginal tightening benefit). Fail modes: no-op on no-key/API-error (recall-safe) except `strict=True` (evals) which raises so an error never counts as a keep.
 - **2026-07-22 — LLM = precision judge, not recall net.** A recall probe found only 1 recoverable convention across 40 empty-but-promising turns → the deterministic tier has good recall; the real weakness is ~50% false positives among the 342 survivors. So the LLM tier judges candidates for real-vs-noise, not escalates on empties. Cheap probe, big course-correction. → S1.
