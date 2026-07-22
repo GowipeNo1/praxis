@@ -65,6 +65,16 @@ def list_skills(store: Path) -> Dict[str, List[str]]:
     return {"drafts": _md(_drafts_dir(store)), "certified": _md(_certified_dir(store))}
 
 
+def collect_certified(store: Path) -> Dict[str, str]:
+    """Every certified skill as {filename: content}, ready to fold into a brain
+    artifact's `skills/` namespace via write_artifact (S3 serving bridge). Empty
+    if nothing is certified yet."""
+    cert = _certified_dir(store)
+    if not cert.exists():
+        return {}
+    return {f.name: f.read_text(encoding="utf-8") for f in sorted(cert.glob("*.md"))}
+
+
 def approve_skill(name: str, store: Path) -> Path:
     """Promote <store>/drafts/<name> to <store>/certified/<name>. Refuses any draft
     with an [uncited] step (ADR-0002). Raises ValueError on missing/uncited."""
@@ -89,17 +99,21 @@ def approve_skill(name: str, store: Path) -> Path:
 
 # ── claim sourcing (spike: cached ruff threads) ─────────────────────────────────
 
-def _claims_from_cache(cache: Path, repo: str):
+def compile_cached_threads(cache: Path, repo: str):
+    """Compile cached threads -> (entities, claims). Entities deduped by id (one
+    Process entity per thread). Shared by `draft` (claims only) and `build`."""
     from praxis.compiler.providers.conversation import ConversationCompiler
     from praxis.connectors.github_threads import ingest
 
     _, chunks = ingest(cache, "ws", repo)
     comp = ConversationCompiler()
-    claims = []
+    entities, claims = {}, []
     for ch in chunks:
-        _, cl, _ = comp.compile_chunk(ch, "ws")
+        ents, cl, _ = comp.compile_chunk(ch, "ws")
+        for e in ents:
+            entities[e.id] = e
         claims.extend(cl)
-    return claims
+    return list(entities.values()), claims
 
 
 # ── CLI commands (thin wrappers over the pure core) ─────────────────────────────
@@ -113,7 +127,7 @@ def draft(
     if not cache.exists():
         typer.echo(f"No cache at {cache} — run the connector fetch first.", err=True)
         raise typer.Exit(1)
-    claims = _claims_from_cache(cache, repo)
+    _, claims = compile_cached_threads(cache, repo)
     drafts = distill(claims)
     store = skills_store()
     names = write_drafts(drafts, store)
