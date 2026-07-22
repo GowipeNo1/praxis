@@ -8,25 +8,26 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 ## Done
 
-- **S1 (partial) — precision-judge eval + implementation** (2026-07-22, `10d0d39`): eval-first holdout `evals/conversation_precision_holdout.json` (24-span unbiased sample of the 342 ruff candidates, hand-labeled real-vs-noise); baseline **before-precision = 0.125** (3 real / 24). `llm_extract.judge_spans()` (index-only keep/drop → faithful by construction; no-op on failure, `strict=True` for evals; rate-limitable). Wired into `conversation.py` behind `PRAXIS_LLM_JUDGE=1` (default off). Tests: `tests/test_conversation_precision.py` — faithfulness on real turns, before-precision guard, judge keep/drop (stubbed LLM, offline), no-key no-op/strict-raise; **live after-precision gate skips without a key.** Faithfulness 100%, suite 134 pass / 3 skip. **Gate not yet green** → see Blocked.
+- **S1 (partial) — precision-judge eval + implementation** (2026-07-22, `10d0d39`): eval-first holdout `evals/conversation_precision_holdout.json` — 24-span unbiased `sample` split (hand-labeled real-vs-noise; baseline **before-precision = 0.125**, 3 real / 24) + 12-span `recall` split (extra real conventions so recall is measured over 15 positives; precision stays on the unbiased sample). `llm_extract.judge_spans()` (index-only keep/drop → faithful by construction; no-op on failure, `strict=True` for evals; rate-limitable). Wired into `conversation.py` behind `PRAXIS_LLM_JUDGE=1` (default off). Tests: `tests/test_conversation_precision.py` — faithfulness on real turns, before-precision guard, judge keep/drop (stubbed LLM, offline), no-key no-op/strict-raise; **live after-precision gate skips without a key.** Faithfulness 100%, suite 134 pass / 3 skip. **Gate not yet green** → see Blocked.
 - **S0 — agentic-OS stood up** (2026-07-22): `CLAUDE.md` kernel, `SHARED_TASK_NOTES.md`, `docs/SPRINTS.md` (S1–S9), `.claude/commands/{faithcheck,sprint,probe}.md`, `.claude/hooks/faithcheck_gate.py` + `.claude/settings.json` (PreToolUse commit gate), `docs/adr/ADR-0001` + README, vendored Agent Skills spec/template + mcp-builder/skill-creator.
 - **Prior spike (before S0):** Part 1 engine port; D2 `connectors/github_threads.py` (ruff: 40 threads / 992 turns, cached at `data/cache/ruff/`); D3 two-tier extractor (`3a82c58`) — deterministic precision scorer (573→342 claims, 100% faithful) + Gemini backup. 128 pass / 2 skip.
 
 ## Blocked / Env
 
-- **S1 GATE BLOCKED — live after-precision unmeasured (needs `GEMINI_API_KEY`).** Everything buildable without a key is done, committed, faithfulness-green. The *only* missing piece is the live measurement: precision ≥ 0.8 with recall ≥ 0.66 on the holdout. To unblock (fresh session, one command):
+- **S1 GATE BLOCKED — live after-precision unmeasured (needs `GEMINI_API_KEY`).** Everything buildable without a key is done, committed, faithfulness-green. The *only* missing piece is the live measurement: precision ≥ 0.8 (unbiased sample) and recall ≥ 0.8 (all 15 positives). To unblock (fresh session, one command):
   ```powershell
   $env:GEMINI_API_KEY='...'   # rotate via Google AI Studio; env only, never a file
   .venv/Scripts/python.exe -m pytest tests/test_conversation_precision.py::test_after_precision_gate -v
   ```
+  - Gate = precision ≥ 0.8 on the unbiased 24-span `sample` split **and** recall ≥ 0.8 over all 15 labeled positives (3 sample + 12 `recall` split). Judges each span once, `strict=True` so an API error can't count as a keep.
   - **Passes** → S1 gate green: `/faithcheck`, commit "S1 gate green (after-precision=X)", update this file, THEN S2.
   - **Fails** → the judge prompt/threshold needs iteration (tune `_JUDGE_INSTRUCTION` in `llm_extract.py`). Record the precise number + failing spans here before touching the prompt. Do NOT relax the gate to force green.
   - Previous key was pasted in a transcript and burned — that's why it's unset.
 
 ## Next
 
-**Finish S1 (blocked on key, above), then STOP** — S2 is a separate session. S1 gate restated: holdout precision ≥ 0.8, recall not collapsing (operationalized as ≥ 0.66 = keep ≥2 of 3 real spans), faithfulness 100%, suite green.
-- **Thin-positive caveat:** only 3 real spans in the 24-holdout, so after-precision has wide error bars (one wrong keep = 0.75). S5 grows evals 12→100 — enlarge the positive class then. If confidence is needed sooner, label ~12 more real conventions from `cand.json` (many clear ones exist, e.g. "It is now necessary to always include the source code when passing `Message`s", thread 3931).
+**Finish S1 (blocked on key, above), then STOP** — S2 is a separate session. S1 gate restated: precision ≥ 0.8 (unbiased sample), recall ≥ 0.8 (all 15 positives), faithfulness 100%, suite green.
+- **Thin-positive caveat — addressed.** Added a `recall` split: 12 extra hand-picked real conventions (verbatim from `cand.json`) so recall is measured over 15 positives, not 3. Precision stays on the unbiased 24-span `sample` split (mixing the picks in would inflate the base rate 0.125→0.42 and let the judge keep 3 false positives instead of 0). Two `recall` picks are borderline (idx 14 "forbid unguarded top-level statements", idx 161 "CallOutcome carries binding errors + return type") — likeliest recall misses if the judge is strict; fine to drop to label-review if the live run flags them. S5 still grows evals 12→100.
 
 ## Decisions log
 

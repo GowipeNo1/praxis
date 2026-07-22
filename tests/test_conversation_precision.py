@@ -6,7 +6,15 @@ unbiased 24-span sample of the 342 ruff candidates, only 3 are real conventions
 candidates. This eval measures precision BEFORE (deterministic emits all) and,
 when a GEMINI_API_KEY is present, AFTER the judge.
 
-Rubric for the labels in evals/conversation_precision_holdout.json:
+Two splits in evals/conversation_precision_holdout.json:
+  split="sample"  the unbiased stride sample (24) — measures the true base rate,
+                  so PRECISION is computed here only. Mixing hand-picked positives
+                  in would inflate the base rate and weaken the precision gate.
+  split="recall"  12 extra hand-picked real conventions — enrich the positive
+                  class so RECALL (over all 15 label==1 spans) is stable. Recall is
+                  base-rate-insensitive, so enrichment is the right tool for it.
+
+Rubric for the labels:
   label=1  a standing, actionable rule/policy/decision about how the team does
            engineering work (a convention worth certifying into a skill).
   label=0  discussion-shaped noise: opinion, speculation, one-off status, CI
@@ -55,9 +63,13 @@ def _match_turn(entry, by_url):
 
 def test_holdout_is_well_formed():
     holdout = _load_holdout()
-    assert len(holdout) >= 20, "gate asks for ~20 labeled spans"
     assert all(e["label"] in (0, 1) for e in holdout)
-    assert {e["label"] for e in holdout} == {0, 1}, "need both classes to measure precision"
+    assert all(e["split"] in ("sample", "recall") for e in holdout)
+    sample = [e for e in holdout if e["split"] == "sample"]
+    recall = [e for e in holdout if e["split"] == "recall"]
+    assert len(sample) >= 20, "precision sample: gate asks for ~20 labeled spans"
+    assert {e["label"] for e in sample} == {0, 1}, "sample needs both classes for precision"
+    assert recall and all(e["label"] == 1 for e in recall), "recall split is positives-only"
 
 
 @pytest.mark.skipif(not RUFF_CACHE.exists(), reason="ruff cache not fetched")
@@ -77,11 +89,11 @@ def test_holdout_spans_are_real_faithful_candidates():
 
 @pytest.mark.skipif(not RUFF_CACHE.exists(), reason="ruff cache not fetched")
 def test_before_precision_baseline():
-    """Deterministic tier emits ALL candidates -> precision = real / total.
+    """Deterministic tier emits ALL candidates -> precision = real / total, on the
+    unbiased sample split only (the recall split would inflate the base rate).
     Pinned so a change in extractor precision is a visible, intentional delta."""
-    holdout = _load_holdout()
-    real = sum(e["label"] for e in holdout)
-    before = real / len(holdout)
+    sample = [e for e in _load_holdout() if e["split"] == "sample"]
+    before = sum(e["label"] for e in sample) / len(sample)
     assert abs(before - BEFORE_PRECISION_BASELINE) < 1e-9, (
         f"before-precision moved to {before:.3f}; re-baseline intentionally")
 
@@ -141,26 +153,32 @@ def test_judge_spans_no_key_is_noop():
                     reason="S1 live gate: needs GEMINI_API_KEY (see SHARED_TASK_NOTES Blocked)")
 @pytest.mark.skipif(not RUFF_CACHE.exists(), reason="ruff cache not fetched")
 def test_after_precision_gate():
-    """THE S1 gate: the judge lifts holdout precision to >= 0.8 without collapsing
-    recall on the real conventions. strict=True so an API error never counts as a
-    keep. Runs only when a key is present; otherwise skipped and recorded Blocked."""
+    """THE S1 gate: the judge lifts precision (on the unbiased sample) to >= 0.8
+    without collapsing recall (over all 15 real conventions). Each span is judged
+    once with strict=True so an API error never counts as a keep. Runs only when a
+    key is present; otherwise skipped and recorded Blocked in SHARED_TASK_NOTES."""
     from praxis.compiler.providers.llm_extract import judge_spans
 
     _, chunks = ingest(RUFF_CACHE, WS, REPO)
     by_url = _turns_by_url(chunks)
     holdout = _load_holdout()
 
-    kept_real = kept_total = total_real = 0
+    kept = {}  # (url, span) -> bool, judged once
     for e in holdout:
         ch = _match_turn(e, by_url)
         assert ch is not None
-        total_real += e["label"]
-        kept = judge_spans([e["span"]], ch.text, strict=True)
-        if kept:
-            kept_total += 1
-            kept_real += e["label"]
+        kept[(e["url"], e["span"])] = bool(judge_spans([e["span"]], ch.text, strict=True))
 
-    precision = kept_real / kept_total if kept_total else 0.0
-    recall = kept_real / total_real if total_real else 0.0
-    assert precision >= 0.8, f"after-precision {precision:.3f} < 0.8 (kept {kept_total})"
-    assert recall >= 0.66, f"recall collapsed to {recall:.3f} (kept {kept_real}/{total_real})"
+    def _keep(e):
+        return kept[(e["url"], e["span"])]
+
+    # precision: on the unbiased sample only (true base rate)
+    sample_kept = [e for e in holdout if e["split"] == "sample" and _keep(e)]
+    precision = (sum(e["label"] for e in sample_kept) / len(sample_kept)
+                 if sample_kept else 0.0)
+    # recall: over every labeled real convention (both splits)
+    positives = [e for e in holdout if e["label"] == 1]
+    recall = sum(_keep(e) for e in positives) / len(positives)
+
+    assert precision >= 0.8, f"after-precision {precision:.3f} < 0.8 (kept {len(sample_kept)})"
+    assert recall >= 0.8, f"recall collapsed to {recall:.3f} ({sum(_keep(e) for e in positives)}/{len(positives)})"
