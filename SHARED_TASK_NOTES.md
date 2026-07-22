@@ -4,23 +4,34 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 ## Active sprint
 
-**S1 — Precision-judge repoint** (starts next session via `/sprint S1`). S0 complete.
+**S1 — Precision-judge repoint — IN PROGRESS, GATE BLOCKED.** Code + eval landed (`10d0d39`); the live after-precision gate is unmeasured because `GEMINI_API_KEY` is unset. **Do NOT start S2** until the gate is measured green (see Blocked). S0 complete.
 
 ## Done
 
+- **S1 (partial) — precision-judge eval + implementation** (2026-07-22, `10d0d39`): eval-first holdout `evals/conversation_precision_holdout.json` (24-span unbiased sample of the 342 ruff candidates, hand-labeled real-vs-noise); baseline **before-precision = 0.125** (3 real / 24). `llm_extract.judge_spans()` (index-only keep/drop → faithful by construction; no-op on failure, `strict=True` for evals; rate-limitable). Wired into `conversation.py` behind `PRAXIS_LLM_JUDGE=1` (default off). Tests: `tests/test_conversation_precision.py` — faithfulness on real turns, before-precision guard, judge keep/drop (stubbed LLM, offline), no-key no-op/strict-raise; **live after-precision gate skips without a key.** Faithfulness 100%, suite 134 pass / 3 skip. **Gate not yet green** → see Blocked.
 - **S0 — agentic-OS stood up** (2026-07-22): `CLAUDE.md` kernel, `SHARED_TASK_NOTES.md`, `docs/SPRINTS.md` (S1–S9), `.claude/commands/{faithcheck,sprint,probe}.md`, `.claude/hooks/faithcheck_gate.py` + `.claude/settings.json` (PreToolUse commit gate), `docs/adr/ADR-0001` + README, vendored Agent Skills spec/template + mcp-builder/skill-creator.
 - **Prior spike (before S0):** Part 1 engine port; D2 `connectors/github_threads.py` (ruff: 40 threads / 992 turns, cached at `data/cache/ruff/`); D3 two-tier extractor (`3a82c58`) — deterministic precision scorer (573→342 claims, 100% faithful) + Gemini backup. 128 pass / 2 skip.
 
 ## Blocked / Env
 
-- **S1 needs a fresh `GEMINI_API_KEY`** in env (`$env:GEMINI_API_KEY='...'`) — previous key was pasted in a transcript and burned; rotate via Google AI Studio, set in env only, never in a file.
+- **S1 GATE BLOCKED — live after-precision unmeasured (needs `GEMINI_API_KEY`).** Everything buildable without a key is done, committed, faithfulness-green. The *only* missing piece is the live measurement: precision ≥ 0.8 with recall ≥ 0.66 on the holdout. To unblock (fresh session, one command):
+  ```powershell
+  $env:GEMINI_API_KEY='...'   # rotate via Google AI Studio; env only, never a file
+  .venv/Scripts/python.exe -m pytest tests/test_conversation_precision.py::test_after_precision_gate -v
+  ```
+  - **Passes** → S1 gate green: `/faithcheck`, commit "S1 gate green (after-precision=X)", update this file, THEN S2.
+  - **Fails** → the judge prompt/threshold needs iteration (tune `_JUDGE_INSTRUCTION` in `llm_extract.py`). Record the precise number + failing spans here before touching the prompt. Do NOT relax the gate to force green.
+  - Previous key was pasted in a transcript and burned — that's why it's unset.
 
 ## Next
 
-**S1 gate:** holdout precision ≥ 0.8 (~20 labeled ruff spans, real convention vs rule-shaped noise), recall not collapsing, faithfulness 100%, suite green. Repoint the Gemini backup to *judge* the 342 deterministic candidates (keep/drop + confirm verbatim) behind `PRAXIS_LLM_JUDGE=1`.
+**Finish S1 (blocked on key, above), then STOP** — S2 is a separate session. S1 gate restated: holdout precision ≥ 0.8, recall not collapsing (operationalized as ≥ 0.66 = keep ≥2 of 3 real spans), faithfulness 100%, suite green.
+- **Thin-positive caveat:** only 3 real spans in the 24-holdout, so after-precision has wide error bars (one wrong keep = 0.75). S5 grows evals 12→100 — enlarge the positive class then. If confidence is needed sooner, label ~12 more real conventions from `cand.json` (many clear ones exist, e.g. "It is now necessary to always include the source code when passing `Message`s", thread 3931).
 
 ## Decisions log
 
+- **2026-07-22 — deterministic precision is ~0.125, not ~0.5.** Unbiased 24-span holdout: only 3 real conventions. The "~50% false positives" in the earlier note was an eyeball overestimate; the real base rate of keep-worthy candidates is ~1 in 8. Strengthens the judge's value and makes recall preservation critical (few positives to lose). → baseline pinned in `test_before_precision_baseline`.
+- **2026-07-22 — judge is index-only keep/drop, faithful by construction.** `judge_spans` returns a subset of the deterministic candidates' indices; it never authors or edits text, so no new hallucination surface (kept spans are already-verbatim). Chose this over "confirm/return verbatim span" (which would re-introduce substring-recheck risk for marginal tightening benefit). Fail modes: no-op on no-key/API-error (recall-safe) except `strict=True` (evals) which raises so an error never counts as a keep.
 - **2026-07-22 — LLM = precision judge, not recall net.** A recall probe found only 1 recoverable convention across 40 empty-but-promising turns → the deterministic tier has good recall; the real weakness is ~50% false positives among the 342 survivors. So the LLM tier judges candidates for real-vs-noise, not escalates on empties. Cheap probe, big course-correction. → S1.
 - **2026-07-22 — faithfulness enforced mechanically.** Added a PreToolUse hook blocking `git commit` while the faithfulness suite is red, so ADR-0001's "never bypassed" is mechanism, not convention.
 
@@ -36,6 +47,7 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 ## Probes log
 
+- **2026-07-22 — candidate dump + holdout sampling (S1).** Ran the deterministic extractor over all 40 threads / 992 turns: **342 candidates** (matches prior count exactly; score 3:282 / 4:60; predicate prohibits 133 / requires 133 / has_convention 41 / decides 35). Sampled 24 by fixed stride over a stable sort (no cherry-picking) → the labeled holdout. No full-corpus LLM pass attempted (blocked on key; also unnecessary for a precision holdout).
 - **2026-07-22 — recall probe.** Sample: 40 empty-but-promising ruff turns (deterministic tier emitted nothing). Ran Gemini backup over them. Result: 1 recoverable convention. Decision: deterministic recall is fine; repoint the LLM to precision-judging (→ S1). No full recall pass justified.
 
 ## Pattern references (mined, not vendored — kernel stays small)
