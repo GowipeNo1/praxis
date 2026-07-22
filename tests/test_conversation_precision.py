@@ -10,8 +10,10 @@ Two splits in evals/conversation_precision_holdout.json:
   split="sample"  the unbiased stride sample (24) — measures the true base rate,
                   so PRECISION is computed here only. Mixing hand-picked positives
                   in would inflate the base rate and weaken the precision gate.
-  split="recall"  12 extra hand-picked real conventions — enrich the positive
-                  class so RECALL (over all 15 label==1 spans) is stable. Recall is
+  split="recall"  6 extra hand-picked real conventions (after a strict re-audit
+                  dropped 6 earlier picks that were feature-requests / one-off
+                  decisions, not standing conventions) — enrich the positive class
+                  so RECALL (over all 9 label==1 spans) is stable. Recall is
                   base-rate-insensitive, so enrichment is the right tool for it.
 
 Rubric for the labels:
@@ -154,9 +156,12 @@ def test_judge_spans_no_key_is_noop():
 @pytest.mark.skipif(not RUFF_CACHE.exists(), reason="ruff cache not fetched")
 def test_after_precision_gate():
     """THE S1 gate: the judge lifts precision (on the unbiased sample) to >= 0.8
-    without collapsing recall (over all 15 real conventions). Each span is judged
+    without collapsing recall (over all 9 real conventions). Each span is judged
     once with strict=True so an API error never counts as a keep. Runs only when a
-    key is present; otherwise skipped and recorded Blocked in SHARED_TASK_NOTES."""
+    key is present; otherwise skipped and recorded Blocked in SHARED_TASK_NOTES.
+
+    Live status 2026-07-22 (gemini-flash-lite-latest): precision 1.000, recall
+    0.778 (7/9) — precision PASS, recall just under the 0.8 floor. Not met."""
     from praxis.compiler.providers.llm_extract import judge_spans
 
     _, chunks = ingest(RUFF_CACHE, WS, REPO)

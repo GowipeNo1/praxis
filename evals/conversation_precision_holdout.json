@@ -175,13 +175,6 @@
     "note": "codebase requirement: always include source when passing Messages"
   },
   {
-    "url": "https://github.com/astral-sh/ruff/issues/1904#issuecomment-1734178346",
-    "span": "That is, we don't plan to make the formatter any more configurable in the initial release.",
-    "label": 1,
-    "split": "recall",
-    "note": "project decision: formatter not more configurable in the initial release"
-  },
-  {
     "url": "https://github.com/astral-sh/ruff/pull/16319#issuecomment-2720844446",
     "span": "Changes the behavior for user-level configurations: A `pyproject.toml` now always overrides the `target-version` from the user-level configuration.",
     "label": 1,
@@ -194,41 +187,6 @@
     "label": 1,
     "split": "recall",
     "note": "dev workflow: regenerate docs after every change to the Rust code"
-  },
-  {
-    "url": "https://github.com/astral-sh/ruff/issues/283#issuecomment-2998679175",
-    "span": "We want to add a rule that requires calls to `pd.merge(...)` or `df.merge(...)` to include the `validate=...` parameter where `validate` is one of `1:1`, `m:1`, `1:m` or `m:m`.",
-    "label": 1,
-    "split": "recall",
-    "note": "coding convention: require validate= on pd/df.merge calls"
-  },
-  {
-    "url": "https://github.com/astral-sh/ruff/issues/283#issuecomment-2329103310",
-    "span": "We need to be able to implement bespoke rules to support our own coding style - stuff like forbidding top-level statements not guarded by `if __name__ == \"__main__\":`, for example.",
-    "label": 1,
-    "split": "recall",
-    "note": "coding convention: forbid top-level statements not guarded by __main__"
-  },
-  {
-    "url": "https://github.com/astral-sh/ruff/pull/12141",
-    "span": "- When checking whether standard-library paths \"exist\", we need to take account of typeshed's `VERSIONS` file as well as simply checking whether the path exists on disk.",
-    "label": 1,
-    "split": "recall",
-    "note": "impl requirement: honor typeshed VERSIONS file when checking stdlib paths"
-  },
-  {
-    "url": "https://github.com/astral-sh/ruff/issues/970#issuecomment-1331661582",
-    "span": "In either case, though, we have to allow four-digit codes, as opposed to our current three-digit codes.",
-    "label": 1,
-    "split": "recall",
-    "note": "decision: allow four-digit rule codes (vs three-digit)"
-  },
-  {
-    "url": "https://github.com/astral-sh/ruff/issues/970#issuecomment-1433485448",
-    "span": "To power something like that, we need to move to a model in which we do some analysis of the available members in each module as a first pass, then enforce lint rules as a second pass.",
-    "label": 1,
-    "split": "recall",
-    "note": "architecture decision: two-pass — analyze members, then enforce rules"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16512#issuecomment-2699768529",

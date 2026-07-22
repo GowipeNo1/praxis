@@ -92,15 +92,20 @@ def gemini_select_spans(
 # preserved by construction (kept spans are a subset of already-verbatim spans).
 
 _JUDGE_INSTRUCTION = (
-    "You are a strict reviewer deciding which candidate statements from an "
-    "engineering discussion are REAL TEAM CONVENTIONS worth recording — a rule, "
-    "policy, requirement, or concrete decision about how the team does its work "
-    "(releasing, merging, testing, reviewing, versioning, code structure, tooling).\n"
-    "KEEP a candidate ONLY if it states such a standing, actionable convention or "
-    "decision.\n"
-    "DROP opinions, speculation, questions, one-off status updates, narration, "
-    "CI/error output, quoted code, and generic tooling how-tos.\n"
-    "Do not rewrite anything — judge the candidates exactly as given.\n"
+    "You are a strict reviewer selecting which candidate statements from an "
+    "engineering discussion are REAL TEAM CONVENTIONS worth certifying — a "
+    "STANDING, REUSABLE rule, policy, requirement, or established practice about "
+    "how the team does its work (releasing, merging, reviewing, testing, "
+    "versioning, code structure, tooling, or how a component must behave).\n"
+    "KEEP a candidate if it asserts such a standing rule — WHETHER phrased as an "
+    "imperative ('always X', 'never Y'), a requirement ('we need to / it is "
+    "necessary to X'), or a description of ESTABLISHED behavior ('X now always "
+    "overrides Y', \"that's what we generally do\", 'you'll have to X every time').\n"
+    "DROP: opinions and speculation; questions; one-off status ('ready for "
+    "review', 'I'll merge tomorrow'); feature requests and wishes ('we want to "
+    "add...', 'it would be nice if...'); descriptions of a single PR's change or a "
+    "debugging observation; CI/error output; and quoted code.\n"
+    "Judge each candidate exactly as given; do not rewrite.\n"
     'Respond as JSON: {"keep": [<indices to keep>]}. Empty list if none qualify.\n\n'
 )
 
