@@ -26,6 +26,26 @@ MIN_CLUSTER_CLAIMS = 2   # a single-claim topic isn't a skill
 NEAR_DUP_RATIO = 0.85    # difflib ratio at/above which two spans are the same rule
 MAX_STEPS = 12           # ponytail: keep a skill readable; strongest claims first
 UNCITED = "[uncited]"
+SUBSPLIT_MIN = 6         # only content-subsplit a topic group at least this large
+SUBSPLIT_SIM = 0.2       # token-Jaccard threshold for a same-topic edge (calibrated
+                         # by the two-sided over-fragmentation test — not a paper constant)
+
+# Function words folded out before content-similarity — a shared "the"/"we"/"must"
+# says nothing about topic. Small on purpose (zero-dep; no NLTK stopword corpus).
+# The second line is the normative-marker family + hyper-generic verbs: these are
+# shared across EVERY convention regardless of topic, so leaving them in makes
+# single-linkage chain unrelated rules into one glob (observed: a 74-claim "never"
+# component on the praxis probe). Excluding them keeps components topic-coherent.
+_STOP = frozenset(
+    "the a an of to and or is are be been being was were we you they it this that "
+    "for on in with as at by from our your their its not no all any can will would "
+    "should must may might have has had do does did if then than so when while into "
+    "onto out up down over under after before only just also every each some most "
+    "more less which who whom whose what where how why "
+    "never always require requires required requiring shall need needs needed "
+    "avoid ensure ensures don doesn isn aren wasn cannot cant use uses used using "
+    "make makes made get gets got add added set sets run runs".split()
+)
 
 # predicate -> (section heading, order). requires/prohibits/convention/decision.
 _SECTIONS = {
@@ -84,8 +104,68 @@ def _slug(topic: str) -> str:
     return slug or "skill"
 
 
+def _content_tokens(text: str) -> set:
+    """Topic-bearing tokens: words (len>2) minus function words. The signal
+    `_subsplit` clusters on — NOT `difflib`, which rewards surface char overlap."""
+    return {w for w in _WORD.findall(text.lower()) if len(w) > 2 and w not in _STOP}
+
+
+def _jaccard(a: set, b: set) -> float:
+    return len(a & b) / len(a | b) if a and b else 0.0
+
+
+def _subsplit(members: List[ClaimContract]) -> List[List[ClaimContract]]:
+    """Split a large, heterogeneous topic group into content-coherent components via
+    connected components over a token-Jaccard graph (single-linkage-at-threshold —
+    deterministic, no k, stdlib). Returns [members] UNCHANGED unless the group is
+    large AND splits into >=2 components of >= MIN_CLUSTER_CLAIMS that together keep
+    most claims — so we never 'clean up' by stranding claims in dropped singletons.
+    ponytail: single-linkage can chain (A-B-C via weak links); raise SUBSPLIT_SIM or
+    move to average-linkage HAC (still stdlib) if a real corpus re-globs."""
+    n = len(members)
+    if n < SUBSPLIT_MIN:
+        return [members]
+    toks = [_content_tokens(c.object) for c in members]
+    parent = list(range(n))
+
+    def find(x: int) -> int:
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]
+            x = parent[x]
+        return x
+
+    for i in range(n):
+        for j in range(i + 1, n):
+            if _jaccard(toks[i], toks[j]) >= SUBSPLIT_SIM:
+                ri, rj = find(i), find(j)
+                if ri != rj:
+                    parent[max(ri, rj)] = min(ri, rj)
+
+    comps: Dict[int, List[ClaimContract]] = {}
+    for i in range(n):
+        comps.setdefault(find(i), []).append(members[i])  # roots in index order → deterministic
+    usable = [p for p in comps.values() if len(p) >= MIN_CLUSTER_CLAIMS]
+    if len(usable) >= 2 and sum(len(p) for p in usable) >= 0.6 * n:
+        return usable
+    return [members]
+
+
+def _component_label(base: str, claims: List[ClaimContract]) -> str:
+    """Disambiguate a split component's topic by its most common content token, so
+    two components under one subject don't collide on skill name (_slug). Ties break
+    alphabetically — NOT by set-iteration order, which is hash-seed-dependent."""
+    from collections import Counter
+    cnt = Counter(w for c in claims for w in _content_tokens(c.object))
+    if not cnt:
+        return base
+    top = max(cnt.values())
+    token = min(t for t, n in cnt.items() if n == top)  # deterministic tie-break
+    return f"{base} {token}"
+
+
 def cluster_claims(claims: List[ClaimContract]) -> List[Cluster]:
-    """Group claims by normalized topic; drop clusters below MIN_CLUSTER_CLAIMS.
+    """Group claims by normalized topic; drop clusters below MIN_CLUSTER_CLAIMS;
+    content-subsplit oversized heterogeneous groups (see _subsplit).
 
     Deterministic: clusters are ordered by (descending claim count, topic) and the
     claims within each keep their first-seen order regardless of input order."""
@@ -105,8 +185,11 @@ def cluster_claims(claims: List[ClaimContract]) -> List[Cluster]:
         if len(members) < MIN_CLUSTER_CLAIMS:
             continue
         members = sorted(members, key=lambda c: order[c.id])
-        verbs = frozenset().union(*(_verbs(c.object) for c in members)) if members else frozenset()
-        clusters.append(Cluster(topic=labels[key], claims=members, verbs=verbs))
+        parts = _subsplit(members)
+        for part in parts:
+            verbs = frozenset().union(*(_verbs(c.object) for c in part)) if part else frozenset()
+            topic = labels[key] if len(parts) == 1 else _component_label(labels[key], part)
+            clusters.append(Cluster(topic=topic, claims=part, verbs=verbs))
     # strongest (most claims) first; topic breaks ties for stable ordering
     clusters.sort(key=lambda cl: (-len(cl.claims), _normalize_topic(cl.topic)))
     return clusters

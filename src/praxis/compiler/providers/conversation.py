@@ -55,12 +55,27 @@ _OPINION = re.compile(
     re.IGNORECASE,
 )
 
+# Curated irregular past participles ending in neither -ed nor -en (regular ones
+# already match \w+(?:ed|en); -en forms like given/written/taken also already
+# match). Transitive-action verbs ONLY — epistemic/stative forms (gone, come,
+# become, grown, been) are excluded so "must be gone" stays an idiom. Factual word
+# forms (cf. Wiktionary CC-BY-SA; cross-checked against ClarityNLP's
+# irregular_verbs.py, MPL-2.0 — NOT imported). Referenced by BOTH _IDIOM (so these
+# no longer hard-reject) and _PASSIVE_DEONTIC (so they accept).
+_IRREG_PP = (
+    r"sent|done|kept|held|made|paid|built|told|brought|bought|caught|taught|"
+    r"left|lost|found|gotten|got|read|cut|put|set|met|run|split|spread|shut|"
+    r"sold|felt|meant|dealt|sought|bound|won|shown|thrown|drawn|worn|torn|blown"
+)
+
 # Marker word used non-normatively (idiom / narration) → reject. "must be" is
 # only an idiom when epistemic ("must be the reason"); when it introduces a
-# passive obligation ("must be scheduled") it's a real convention, so the
-# lookahead excludes -ed/-en participles from the idiom match.
+# passive obligation ("must be scheduled" / "must be sent") it's a real convention,
+# so the lookahead excludes participles — regular -ed/-en AND the curated irregular
+# set — from the idiom match.
 _IDIOM = re.compile(
-    r"\b(must\s+be(?!\s+\w+(?:ed|en)\b)|must\s+have|must\s+admit|must\s+say|"
+    r"\b(must\s+be(?!\s+(?:\w+(?:ed|en)|(?:" + _IRREG_PP + r"))\b)|"
+    r"must\s+have|must\s+admit|must\s+say|"
     r"never\s+mind|never\s+expected|never\s+thought|never\s+knew|never\s+really|"
     r"always\s+been|always\s+wanted|always\s+knew|would\s+have|should\s+have|"
     r"could\s+have)\b",
@@ -157,7 +172,7 @@ _PROCESS_VERB = re.compile(
 # recurs.
 _PASSIVE_DEONTIC = re.compile(
     r"\b(?:must|should|shall|need(?:s)?\s+to|has\s+to|have\s+to)\s+"
-    r"(?:not\s+)?be\s+\w+(?:ed|en)\b",
+    r"(?:not\s+)?be\s+(?:\w+(?:ed|en)|(?:" + _IRREG_PP + r"))\b",
     re.IGNORECASE,
 )
 
