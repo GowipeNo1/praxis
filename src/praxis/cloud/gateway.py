@@ -162,7 +162,8 @@ def main():  # pragma: no cover — `python -m praxis.cloud.gateway`
     store = BlobStore(os.environ.get("PRAXIS_CLOUD_STORE", "./praxis-cloud-store"))
     token = os.environ.get("PRAXIS_CLOUD_TOKEN") or None
     host = os.environ.get("PRAXIS_CLOUD_HOST", "127.0.0.1")
-    port = int(os.environ.get("PRAXIS_CLOUD_PORT", "8899"))
+    # Honor Cloud Run's injected $PORT first; fall back to our own var locally.
+    port = int(os.environ.get("PORT") or os.environ.get("PRAXIS_CLOUD_PORT", "8899"))
     httpd = _make_server(store, token, host, port)
     print(f"praxis cloud gateway on http://{host}:{port} (auth={'on' if token else 'OFF'})")
     httpd.serve_forever()
