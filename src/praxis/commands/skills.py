@@ -140,14 +140,28 @@ def compile_repo_docs(repo_path, repo: str):
 
 @app.command()
 def draft(
+    docs: Path = typer.Option(
+        None, help="Draft from a repo's own markdown docs (offline, no LLM) instead of cached threads."
+    ),
     cache: Path = typer.Option(DEFAULT_CACHE, help="Cached threads dir to source claims from."),
-    repo: str = typer.Option(DEFAULT_REPO, help="Repo slug for the cached threads."),
+    repo: str = typer.Option(DEFAULT_REPO, help="Repo slug for the cached threads (or docs source label)."),
 ) -> None:
-    """Cluster surviving claims and draft one SKILL.md per topic into drafts/."""
-    if not cache.exists():
-        typer.echo(f"No cache at {cache} — run the connector fetch first.", err=True)
-        raise typer.Exit(1)
-    _, claims = compile_cached_threads(cache, repo)
+    """Cluster surviving claims and draft one SKILL.md per topic into drafts/.
+
+    Default: the cached spike threads. `--docs <repo>`: the repo's own markdown
+    (CONTRIBUTING/ADRs/README) via local_docs — the deterministic, third-party-LLM-free
+    partner path (ADR-0005), mirroring `build --docs`."""
+    if docs is not None:
+        if not docs.exists():
+            typer.echo(f"No repo at {docs}", err=True)
+            raise typer.Exit(1)
+        source_repo = repo if repo != DEFAULT_REPO else f"local/{docs.resolve().name}"
+        _, claims = compile_repo_docs(docs, source_repo)
+    else:
+        if not cache.exists():
+            typer.echo(f"No cache at {cache} — run the connector fetch first.", err=True)
+            raise typer.Exit(1)
+        _, claims = compile_cached_threads(cache, repo)
     drafts = distill(claims)
     store = skills_store()
     names = write_drafts(drafts, store)

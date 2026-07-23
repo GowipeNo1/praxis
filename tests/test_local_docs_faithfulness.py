@@ -98,6 +98,25 @@ def test_build_seals_a_brain_from_repo_docs(tmp_path):
     assert loaded.manifest.claims == len(claims)
 
 
+def test_draft_cli_accepts_docs_source(tmp_path, monkeypatch):
+    """S-C onboarding gap: `praxis skills draft` must accept --docs, mirroring
+    `build --docs` — otherwise a partner's repo can be sealed into a brain
+    (compile_repo_docs) but never distilled into a draft skill to certify."""
+    from typer.testing import CliRunner
+    from praxis.commands.skills import app as skills_app
+
+    repo = tmp_path / "his_repo"
+    repo.mkdir()
+    (repo / "CONTRIBUTING.md").write_text(DOC, encoding="utf-8")
+    store = tmp_path / "store"
+    monkeypatch.setenv("PRAXIS_SKILLS_DIR", str(store))
+
+    result = CliRunner().invoke(skills_app, ["draft", "--docs", str(repo)])
+    assert result.exit_code == 0, result.output
+    assert "Drafted" in result.output
+    assert any((store / "drafts").glob("*.md")), "expected >=1 draft written from docs"
+
+
 def test_prose_without_conventions_yields_nothing(tmp_path):
     (tmp_path / "NOTES.md").write_text(
         "# Notes\n\nThis project is really cool. Thanks everyone!\n", encoding="utf-8"
