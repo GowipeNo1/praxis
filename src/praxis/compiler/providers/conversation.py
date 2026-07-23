@@ -91,6 +91,33 @@ _NON_NORMATIVE = re.compile(
 _HYPOTHETICAL = re.compile(r"^\s*(?:also[:,]|and )?\s*if\b.*\bthen\b", re.IGNORECASE)
 _PLEA = re.compile(r"^\s*\W*please\b", re.IGNORECASE)
 
+# ── Per-occurrence cue disambiguation (model-free, hedge-detection style) ──────
+# The same marker word is normative in one context and idle in another, so trust
+# the LOCAL context of the occurrence, not the word's mere presence. Motivated by
+# Vincze et al. hedge-cue disambiguation (CoNLL-2010, PMC3239307): restrict to the
+# marker words already treated as cues, then reject occurrences whose local
+# context shows a non-normative function. Each class is validated to reject ZERO
+# labeled real conventions on the holdout — recall stays 1.0.
+#
+# (1) Interrogative mood: a sentence that OPENS with modal + subject + "be" is a
+#     question/proposal ("Should queries be allowed to ..."), not a stated rule —
+#     even when the author drops the "?".
+_INTERROGATIVE = re.compile(
+    r"^\s*\W*(?:should|shall|must|can|could|would|will|do|does)\s+\w+\s+be\b",
+    re.IGNORECASE,
+)
+# (2) Negated cognition: "don't/doesn't <know|think|mean|...>" is a mental hedge,
+#     not a team prohibition ("laypersons who don't know the nuances").
+_NEG_COGNITION = re.compile(
+    r"\b(?:do|does|did)(?:n['’]?t|\s+not)\s+"
+    r"(?:know|think|mean|realis[ez]e|understand|see|feel|believe|expect)\b",
+    re.IGNORECASE,
+)
+# (3) Narrative requirement: "required/requires/needed <gerund>" (no "to") narrates
+#     a past or technical cause ("it required looking outside the file", "which
+#     requires building the index"), unlike the standing "required TO <do X>".
+_NARRATIVE_REQ = re.compile(r"\b(?:require[sd]|needed)\s+\w+ing\b", re.IGNORECASE)
+
 # Work-process verbs — a real convention is about *doing* work. SWE-specific,
 # kept for topic precision on software discussion.
 _PROCESS_VERB = re.compile(
@@ -142,10 +169,14 @@ def _score(span: str) -> int:
     s = span.lower()
     if _OPINION.search(s) or _IDIOM.search(s):
         return 0
-    # Deterministic precision filter (model-free): machine output and non-normative
-    # discourse hard-reject. Lifts sample precision 0.125 -> 0.333 at recall 1.0 on
-    # the ruff holdout — reaching for LLM-judge precision without the LLM dependency.
-    if _NOISE.search(span) or _NON_NORMATIVE.search(s) or _HYPOTHETICAL.search(span) or _PLEA.search(span):
+    # Deterministic precision filter (model-free): machine output, non-normative
+    # discourse, and per-occurrence cue-disambiguation rejects (interrogative mood,
+    # negated cognition, narrative "required"). Lifts sample precision 0.125 -> 0.60
+    # at recall 1.0 on the ruff holdout — reaching for LLM-judge precision without
+    # the LLM dependency.
+    if (_NOISE.search(span) or _NON_NORMATIVE.search(s) or _HYPOTHETICAL.search(span)
+            or _PLEA.search(span) or _INTERROGATIVE.search(s)
+            or _NEG_COGNITION.search(s) or _NARRATIVE_REQ.search(s)):
         return 0
     if not _MARKER.search(s):
         return 0

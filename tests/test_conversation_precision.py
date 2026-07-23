@@ -102,7 +102,7 @@ def test_base_rate_pinned():
 
 
 # ── THE model-free precision gate: rules, not a model, lift precision ─────────
-DET_PRECISION_FLOOR = 0.30   # 0.333 achieved (kept 9/24, 3 real); pinned as a floor
+DET_PRECISION_FLOOR = 0.50   # 0.600 achieved (kept 5/24, 3 real) after cue-disambiguation; pinned as a floor
 DET_RECALL_FLOOR = 1.0       # the deterministic filter must not drop any true positive
 
 
