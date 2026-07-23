@@ -107,9 +107,11 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(404, b'{"error": "not found"}')
 
     def do_GET(self):
+        route = urlparse(self.path).path
+        if route == "/health":  # unauthenticated liveness probe for deploy platforms
+            return self._send(200, b'{"status": "ok"}')
         if not self._authed():
             return self._reject()
-        route = urlparse(self.path).path
         if route == "/pull":
             try:
                 brain_hash = self.server.store.get_ref(self._workspace())

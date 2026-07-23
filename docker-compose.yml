@@ -1,0 +1,20 @@
+# Self-host the praxis serving gateway (ADR-0006) — the privacy-max partner path.
+#   PRAXIS_CLOUD_TOKEN=<a-strong-secret> docker compose up -d --build
+#
+# SECURITY: the gateway speaks plain HTTP; the bearer token is only as safe as
+# the transport. In production, terminate TLS in front of it (a Caddy/nginx
+# reverse proxy, or a platform that provides HTTPS — see fly.toml / deploy docs).
+services:
+  gateway:
+    build: .
+    image: praxis-gateway
+    ports:
+      - "8899:8899"
+    environment:
+      PRAXIS_CLOUD_TOKEN: ${PRAXIS_CLOUD_TOKEN:?set a bearer token — export PRAXIS_CLOUD_TOKEN or use an .env file}
+    volumes:
+      - praxis-brain-store:/data   # blobs + workspace refs persist across restarts
+    restart: unless-stopped
+
+volumes:
+  praxis-brain-store:

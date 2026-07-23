@@ -1,0 +1,36 @@
+# Deploy the praxis serving gateway to Fly.io (free-tier friendly).
+#   fly launch --no-deploy --copy-config      # or `fly apps create praxis-gateway`
+#   fly volume create praxis_brain_store --size 1
+#   fly secrets set PRAXIS_CLOUD_TOKEN=<a-strong-secret>   # never in this file
+#   fly deploy
+#
+# Fly terminates TLS and force_https carries the bearer token over HTTPS.
+app = "praxis-gateway"
+primary_region = "iad"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  PRAXIS_CLOUD_STORE = "/data"
+  PRAXIS_CLOUD_HOST = "0.0.0.0"
+  PRAXIS_CLOUD_PORT = "8899"
+
+# Persistent blob store — brains survive restarts/redeploys.
+[[mounts]]
+  source = "praxis_brain_store"
+  destination = "/data"
+
+[http_service]
+  internal_port = 8899
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/health"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "5s"

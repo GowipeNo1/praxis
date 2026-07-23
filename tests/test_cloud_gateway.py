@@ -169,6 +169,10 @@ def test_auth_rejects_missing_and_invalid_bearer(tmp_path):
         # valid token still served
         assert "result" in client.remote_call(base_url, TOKEN, WS, req)
 
+        # /health is an unauthenticated liveness probe (no token) — but only /health
+        with urllib.request.urlopen(f"{base_url}/health") as r:
+            assert r.status == 200 and json.loads(r.read())["status"] == "ok"
+
 
 # ── 4. privacy-boundary: push payload is ONLY artifact files ─────────────────────
 

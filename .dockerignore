@@ -1,0 +1,17 @@
+# Keep the image lean + never ship anything but the package source.
+.git
+.venv
+**/__pycache__
+**/*.pyc
+tests
+evals
+data
+docs
+scratchpad
+.claude
+*.md
+!README.md
+.pytest_cache
+dist
+build
+*.egg-info
