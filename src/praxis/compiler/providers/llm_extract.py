@@ -27,6 +27,8 @@ _ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:gen
 # pins 429 (no quota) and gemini-2.5-flash* is 404 for new keys.
 _DEFAULT_MODEL = "gemini-flash-lite-latest"
 
+_UNSET = object()  # distinguishes "api_key not passed" (-> read env) from explicit api_key=None (-> no key)
+
 _INSTRUCTION = (
     "You extract engineering-team conventions from a single discussion turn.\n"
     "Return ONLY statements that assert how the team does its work — a rule, "
@@ -43,13 +45,14 @@ _INSTRUCTION = (
 def gemini_select_spans(
     text: str,
     *,
-    api_key: Optional[str] = None,
+    api_key: Optional[str] = _UNSET,
     model: str = _DEFAULT_MODEL,
     timeout: int = 30,
 ) -> List[str]:
     """Ask Gemini to SELECT verbatim convention spans. Returns [] on any failure
     or if no key — the caller still re-checks each span is a substring of `text`."""
-    api_key = api_key or os.environ.get("GEMINI_API_KEY")
+    if api_key is _UNSET:
+        api_key = os.environ.get("GEMINI_API_KEY")
     if not api_key or not text.strip():
         return []
 
@@ -150,7 +153,7 @@ def judge_spans(
     spans: List[str],
     turn: str,
     *,
-    api_key: Optional[str] = None,
+    api_key: Optional[str] = _UNSET,
     model: str = _DEFAULT_MODEL,
     timeout: int = 30,
     strict: bool = False,
@@ -162,7 +165,8 @@ def judge_spans(
     so a blip never silently drops real claims — unless `strict`, which raises so
     an eval never miscounts an API error as a keep.
     """
-    api_key = api_key or os.environ.get("GEMINI_API_KEY")
+    if api_key is _UNSET:
+        api_key = os.environ.get("GEMINI_API_KEY")
     if not spans:
         return []
     if not api_key:
