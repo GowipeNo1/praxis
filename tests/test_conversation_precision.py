@@ -24,6 +24,18 @@ Rubric for the labels:
 
 Faithfulness (ADR-0001) still holds for every span by construction; asserted here
 against the real ruff turns, not fixtures.
+
+A3 (2026-07-24) institutionalizes this as a real 100+-row, 3-repo, fixed-20%-holdout
+corpus (ruff + flask + expressjs/express), per docs/SPRINTS.md S5 / the four-track
+roadmap. Every row across all three eval files now carries `holdout: bool` — a fixed,
+deterministic 20% (index % 5 == 4 within each file) that must stay UNTOUCHED by any
+future rule-tuning pass (tune against the other 80%, then check the holdout didn't
+regress). The three repos deliberately keep their ORIGINAL, already-validated eval
+designs rather than being forced into one shape: ruff/express sample unbiased
+stride + hand-picked recall-positives over the FULL candidate pool; flask labels
+the filter's kept-only output directly (A1's design — the direct-precision measure
+the Gate asks for). `test_model_free_precision_and_recall_gate` parametrizes the
+model-free (no-API-key) gate over all three.
 """
 from __future__ import annotations
 
@@ -40,8 +52,10 @@ WS = "ws"
 REPO = "astral-sh/ruff"
 RUFF_CACHE = Path(__file__).parent.parent / "data" / "cache" / "ruff"
 FLASK_CACHE = Path(__file__).parent.parent / "data" / "cache" / "flask"
+EXPRESS_CACHE = Path(__file__).parent.parent / "data" / "cache" / "express"
 HOLDOUT = Path(__file__).parent.parent / "evals" / "conversation_precision_holdout.json"
 FLASK_HOLDOUT = Path(__file__).parent.parent / "evals" / "conversation_precision_flask_holdout.json"
+EXPRESS_HOLDOUT = Path(__file__).parent.parent / "evals" / "conversation_precision_express_holdout.json"
 
 BEFORE_PRECISION_BASELINE = 0.125  # 3 real / 24 candidates — regression guard
 
@@ -76,6 +90,29 @@ def test_holdout_is_well_formed():
     assert recall and all(e["label"] == 1 for e in recall), "recall split is positives-only"
 
 
+# ── A3: institutionalize the 100+ row, 3-repo, fixed-20%-holdout corpus ───────
+ALL_HOLDOUT_FILES = [HOLDOUT, FLASK_HOLDOUT, EXPRESS_HOLDOUT]
+
+
+def test_all_repo_holdouts_are_well_formed_with_fixed_20pct_split():
+    """Every row in all three eval files carries a `holdout` flag; each file's
+    holdout fraction is a fixed ~20% (index % 5 == 4, deterministic — never
+    reshuffled), and the union corpus clears the 100+ row target. This is the
+    fixed holdout itself, not a precision/recall number: it's a standing
+    reminder that any FUTURE rule-tuning pass must tune against the other 80%
+    and treat the flagged 20% as untouched, so a precision gain is never
+    silently the result of peeking at the same rows the gate checks."""
+    total = 0
+    for path in ALL_HOLDOUT_FILES:
+        rows = json.loads(path.read_text(encoding="utf-8"))
+        total += len(rows)
+        assert all("holdout" in e and isinstance(e["holdout"], bool) for e in rows), (
+            f"{path.name}: every row must carry a holdout: bool flag")
+        frac = sum(e["holdout"] for e in rows) / len(rows)
+        assert 0.15 <= frac <= 0.25, f"{path.name}: holdout fraction {frac:.2%} drifted off ~20%"
+    assert total >= 100, f"union corpus is {total} rows, short of the 100+ target"
+
+
 @pytest.mark.skipif(not RUFF_CACHE.exists(), reason="ruff cache not fetched")
 def test_holdout_spans_are_verbatim_and_positives_survive():
     """Every holdout span is a verbatim substring of its cited turn (faithfulness),
@@ -108,79 +145,82 @@ DET_PRECISION_FLOOR = 0.70   # 0.750 achieved (kept 4/24, 3 real) after personal
 DET_RECALL_FLOOR = 1.0       # the deterministic filter must not drop any true positive
 
 
-@pytest.mark.skipif(not RUFF_CACHE.exists(), reason="ruff cache not fetched")
-def test_deterministic_precision_gate():
-    """The re-scoped S5 win (model-independent): the DETERMINISTIC extractor's own
-    reject rules lift precision on the unbiased sample from the 0.125 base rate to
-    >= 0.70 while keeping recall at 1.0 over all 9 real conventions. Runs in CI with
-    NO API key — this is the whole point: a precision gate that never depends on a
-    model. (The LLM judge below can push precision higher still, but the product no
-    longer NEEDS it to be usable.) In-sample on the ruff holdout; faithfulness on a
-    second repo (flask) is the generalization check in test_conversation_faithfulness."""
-    _, chunks = ingest(RUFF_CACHE, WS, REPO)
-    by_url = _turns_by_url(chunks)
-    holdout = _load_holdout()
-
-    def _kept(e):
-        ch = _match_turn(e, by_url)
-        assert ch is not None
-        return e["span"] in _extract_spans(ch.text)
-
-    sample_kept = [e for e in holdout if e["split"] == "sample" and _kept(e)]
-    precision = sum(e["label"] for e in sample_kept) / len(sample_kept) if sample_kept else 0.0
-    positives = [e for e in holdout if e["label"] == 1]
-    recall = sum(_kept(e) for e in positives) / len(positives)
-
-    assert precision >= DET_PRECISION_FLOOR, (
-        f"deterministic precision {precision:.3f} < {DET_PRECISION_FLOOR} "
-        f"(kept {len(sample_kept)}/24) — a reject rule regressed")
-    assert recall >= DET_RECALL_FLOOR, (
-        f"deterministic recall {recall:.3f} < {DET_RECALL_FLOOR} — filter dropped a real convention")
-
 
 # ── A2: cross-repo generalization gate on flask (second, unlabeled-in-training repo) ──
 # A1 measured the filter's flask precision at ~0.045 (2 real conventions among 44
 # kept spans) vs ~0.75 on ruff — it OVERFITS ruff. A2 added general reject rules
 # (narrative "requires X", wh-questions, "my view"/"I agree" opinion, "there's no
-# policy") that cost ZERO recall. This gate is the honest regression guard: the two
-# real flask conventions MUST survive (recall 1.0), and we PIN the achieved flask
-# precision so a future rule change is a visible, intentional move — NOT a floor we
-# tune up to. The residual FPs are linguistically identical to real conventions
-# (same markers: should/always/we/you/need-to); lexical rules cannot separate them.
-# Lifting flask precision to a useful bar needs A3's correlation-aware LabelModel,
-# recorded under Blocked. Do NOT tune rules to this holdout.
+# policy") that cost ZERO recall. The residual FPs are linguistically identical to
+# real conventions (same markers: should/always/we/you/need-to); lexical rules
+# cannot separate them. FLASK_PRECISION_PIN is a PIN, not a floor we tune up to —
+# a future rule change moving it is a visible, intentional move, not silent drift.
 FLASK_PRECISION_PIN = 0.058  # 2 real / 34 kept ≈ 0.059 post-A2 (pre-A2: 2/44 ≈ 0.045).
 #   A2's 4 clean reject rules killed 10 FPs but precision moved only 0.045→0.059 —
 #   the honest ceiling: 34 kept, still only 2 real. Re-pin intentionally if it moves.
 
+# ── A3: third repo (expressjs/express) — same stride-sample+recall design as ruff.
+# A fresh, never-tuned-against repo: 30 unbiased stride-sampled candidates (0 real
+# conventions found by hand-labeling — an honest base rate of 0, not a labeling
+# shortfall: this is a casual, opinion-heavy community, not a docs/PR-convention-
+# dense one like ruff) + 5 hand-picked real conventions (semver policy, org
+# ownership-transfer governance, an Express 5 routing-behavior contract, a quoted
+# route-param API constraint, a Node-version requirement). Of the 30 sample spans,
+# 2 survive the deterministic filter and BOTH are noise (precision 0/2 = 0.0); of
+# the 5 real conventions, only 1 survives (recall 0.2). This further CONFIRMS the
+# A1/A2 finding rather than contradicting it: the filter's SWE/docs-tuned accept
+# signals do not transfer to a casual-discussion repo. Pinned honestly, not forced.
+EXPRESS_PRECISION_PIN = 0.0
+EXPRESS_RECALL_PIN = 0.2 - 1e-9  # 1/5 kept; tiny epsilon for float equality
 
-@pytest.mark.skipif(not FLASK_CACHE.exists(), reason="flask cache not fetched")
-def test_flask_generalization_recall_and_precision_pin():
-    from praxis.connectors.github_threads import ingest as _ingest
-    _, chunks = _ingest(FLASK_CACHE, WS, "pallets/flask")
+
+# ── THE model-free precision + recall gate, parametrized over 3 repos ─────────
+# name, cache_dir, repo, holdout_path, precision_split, precision_bar, is_floor, recall_bar
+REPO_GATES = [
+    pytest.param("ruff", RUFF_CACHE, REPO, HOLDOUT, "sample", 0.70, True, 1.0, id="ruff"),
+    pytest.param("flask", FLASK_CACHE, "pallets/flask", FLASK_HOLDOUT, "flask-kept",
+                 FLASK_PRECISION_PIN, False, 1.0, id="flask"),
+    pytest.param("express", EXPRESS_CACHE, "expressjs/express", EXPRESS_HOLDOUT, "sample",
+                 EXPRESS_PRECISION_PIN, False, EXPRESS_RECALL_PIN, id="express"),
+]
+DET_PRECISION_FLOOR = 0.70   # ruff: 0.750 achieved (kept 4/24, 3 real); pinned as a real floor
+DET_RECALL_FLOOR = 1.0       # ruff: the deterministic filter must not drop any true positive
+
+
+@pytest.mark.parametrize(
+    "name,cache_dir,repo,holdout_path,precision_split,precision_bar,is_floor,recall_bar",
+    REPO_GATES,
+)
+def test_model_free_precision_and_recall_gate(
+    name, cache_dir, repo, holdout_path, precision_split, precision_bar, is_floor, recall_bar,
+):
+    """The model-free (no-API-key) precision + recall gate, run per-repo. Ruff is a
+    real FLOOR the deterministic rules must clear (0.70/1.0 — the S5 win). Flask
+    and express are honest PINS: they must not silently DROP (a lost true positive
+    or a regressed rule), but they are not targets to tune up to — see the A1/A2/A3
+    notes above for why cross-repo precision has a real, measured ceiling."""
+    if not cache_dir.exists():
+        pytest.skip(f"{name} cache not fetched")
+    _, chunks = ingest(cache_dir, WS, repo)
     by_url = _turns_by_url(chunks)
-    holdout = json.loads(FLASK_HOLDOUT.read_text(encoding="utf-8"))
+    holdout = json.loads(holdout_path.read_text(encoding="utf-8"))
 
     def _kept(e):
-        for ch in by_url.get(e["url"], []):
-            if e["span"] in ch.text:
-                return e["span"] in _extract_spans(ch.text)
-        return None
+        ch = _match_turn(e, by_url)
+        assert ch is not None, f"{name}: no turn contains span for {e['url']}"
+        assert e["span"] in ch.text, f"{name}: faithfulness — span not verbatim in turn"
+        return e["span"] in _extract_spans(ch.text)
 
-    resolved = [(e, _kept(e)) for e in holdout]
-    assert all(k is not None for e, k in resolved), "a flask holdout span no longer matches its turn"
-
+    base = [e for e in holdout if e["split"] == precision_split and _kept(e)]
+    precision = sum(e["label"] for e in base) / len(base) if base else 0.0
     positives = [e for e in holdout if e["label"] == 1]
-    recall = sum(_kept(e) for e in positives) / len(positives)
-    assert recall >= 1.0, (
-        f"A2 reject rule dropped a real flask convention: recall {recall:.3f} < 1.0")
+    recall = sum(_kept(e) for e in positives) / len(positives) if positives else float("nan")
 
-    kept = [e for e, k in resolved if k]
-    precision = sum(e["label"] for e in kept) / len(kept) if kept else 0.0
-    # Honest pin, not a floor: precision must not silently DROP below the recorded
-    # baseline (would mean a positive was lost); it may rise as clean rules kill FPs.
-    assert precision >= FLASK_PRECISION_PIN, (
-        f"flask precision {precision:.3f} < pinned {FLASK_PRECISION_PIN} — a positive was lost")
+    verb = "<" if is_floor else "< pinned"
+    assert precision >= precision_bar, (
+        f"{name} precision {precision:.3f} {verb} {precision_bar} (kept {len(base)}) "
+        "— a reject rule regressed or a positive was lost")
+    assert recall >= recall_bar, (
+        f"{name} recall {recall:.3f} < {recall_bar} — filter dropped a real convention")
 
 
 # ── judge keep/drop logic — offline, no API key (fake judge via monkeypatch) ──

@@ -81,3 +81,29 @@ def test_real_probe_runs_and_is_sane():
         assert 0.0 <= est["class_prior"] <= 1.0
         prec = est["detectors"]["lexical"]["precision"]
         assert 0.0 <= prec <= 1.0 or prec != prec  # in-range or NaN, never absurd
+
+
+@pytest.mark.skipif(not FLASK_CACHE.exists(), reason="flask cache not fetched")
+def test_flask_estimate_diverges_from_direct_precision():
+    """A3 Gate item: 'direct flask precision computed + compared to the estimate.'
+
+    A1's finding, institutionalized as a real regression-guarding assertion instead
+    of prose only: the agreement-based estimator (zero flask labels) put flask
+    precision at ~0.45; the direct hand-labeled measurement (44 kept spans,
+    conversation_precision_flask_holdout.json) is FLASK_PRECISION_PIN (~0.058) —
+    a 5-9x over-estimate. That gap means the 3 detectors' errors are CORRELATED on
+    flask (the method's conditional-independence assumption fails here), so the
+    cheap unlabeled estimate is an optimistic upper bound, not a trustworthy
+    substitute for direct labeling on a new repo. Locks the divergence in: if a
+    future change to the detectors or the direct label set closes this gap, that's
+    news worth a deliberate re-look, not silent drift."""
+    from tests.test_conversation_precision import FLASK_PRECISION_PIN
+
+    result = agreement.probe_repo(FLASK_CACHE, "pallets/flask")
+    est = result["estimate"]
+    assert est is not None, "estimator degenerated on flask — re-examine before trusting either number"
+    estimated = est["detectors"]["lexical"]["precision"]
+    direct = FLASK_PRECISION_PIN
+    assert estimated > direct * 2, (
+        f"estimate {estimated} is no longer wildly optimistic vs direct {direct} — "
+        "the independence assumption may no longer be violated the same way; re-check")

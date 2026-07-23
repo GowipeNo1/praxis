@@ -4,209 +4,239 @@
     "span": "(Also: while I _do_ want Ruff to be a viable all-in-one solution, I _also_ want it to be incrementally useable and incrementally adoptable -- so, e.g., even if we were to complete this, my intention is that it'd always be possible to use Black alongside Ruff.",
     "label": 0,
     "note": "hedged design intention inside discussion, not a firm norm",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/1904#issuecomment-1516714840",
-    "span": "Please don’t build a formatter that people can’t use for accessibility reasons.",
+    "span": "Please don\u2019t build a formatter that people can\u2019t use for accessibility reasons.",
     "label": 0,
     "note": "plea/opinion",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/1904#issuecomment-1733026079",
     "span": "- The [network effect](https://en.wikipedia.org/wiki/Network_effect) makes laypersons (who don't know the nuances of Python code formats or formatters) just gravitate towards the repo with the most stars",
     "label": 0,
     "note": "narration: a network-effect argument",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/283#issuecomment-1397295716",
     "span": "But I'm not merging in plugins with the expectation that others are required to maintain them in perpetuity.",
     "label": 1,
     "note": "maintainer merge policy: won't merge plugins expecting others to maintain them",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/283#issuecomment-3169228331",
     "span": "And in order to really be useful, you're almost certainly going to need to associate that interpreter with a python environment (venv or otherwise).",
     "label": 0,
     "note": "technical speculation ('almost certainly going to need')",
-    "split": "sample"
+    "split": "sample",
+    "holdout": true
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/970#issuecomment-1333479746",
     "span": "`unexpected-keyword-arg` because it required looking outside of the current file for imported functions.",
     "label": 0,
     "note": "narration explaining a past flake8 choice",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/970#issuecomment-1554820540",
     "span": "If you have it in a branch on your fork, then GitHub should give you the option to create a pull request.",
     "label": 0,
     "note": "generic GitHub how-to, not a ruff-specific convention",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/12269#issuecomment-2226805843",
     "span": "The only extra cost is that we need to test for every expression if it has already been inferred.",
     "label": 0,
     "note": "technical cost discussion",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/15565#issuecomment-2601414084",
     "span": "It's always preferable to include the `--generate-docs` when running this script just to make sure that it's running on the latest docs version.",
     "label": 1,
     "note": "actionable convention: always include --generate-docs when running the script",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16319",
     "span": "The reasoning here is that we have already found or decided upon a perfectly good configuration, and this is just a \"bonus\" to find a better guess for the target version.",
     "label": 0,
     "note": "rationale narration in a PR description",
-    "split": "sample"
+    "split": "sample",
+    "holdout": true
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16512#issuecomment-2699768529",
     "span": "(We don't have to model things totally correctly on the first PR, but we'll want to have TODO comments for the correct modeling, and we shouldn't put too much work into workarounds to model things wrongly, if we can avoid it.)",
     "label": 1,
     "note": "PR norm: leave TODO comments, don't over-invest in wrong workarounds",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16512#issuecomment-2784630098",
     "span": "Actually I might try a few things to see if we can bring down the perf regression before merging this.",
     "label": 0,
     "note": "one-off intention ('I might try')",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/18041#issuecomment-2942179207",
     "span": "There are some more things I still want to explore and understand better here, but I don't think it's a net gain to keep this un-merged any longer; better to merge and iterate on it.",
     "label": 0,
     "note": "one-off merge status, not reusable guidance",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/20566#issuecomment-3431249986",
     "span": "Should queries be allowed to customize `converged` so that we can use an operation other than `Eq`.",
     "label": 0,
     "note": "open question / musing",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/20566#issuecomment-3481242151",
     "span": "+ cwltool/builder.py:241:58: error[invalid-argument-type] Method `__getitem__` of type `bound method Top[MutableMapping[Unknown, Unknown]].__getitem__(key: Never, /) -> object` cannot be called with key of type `Literal[\"name\"]` on object of type `Top[MutableMapping[Unknown, Unknown]]`",
     "label": 0,
     "note": "CI diagnostic output",
-    "split": "sample"
+    "split": "sample",
+    "holdout": true
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21157#issuecomment-3471068420",
     "span": "_directives_deprecated_library.py:15:31: error[invalid-return-type] Function always implicitly returns `None`, which is not assignable to return type `int`",
     "label": 0,
     "note": "CI diagnostic output",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21385#issuecomment-3606033190",
     "span": "This suggests that `ExprCall::needs_parentheses` returns `Never`.",
     "label": 0,
     "note": "debugging observation",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21445#issuecomment-3531566663",
     "span": "- src/async_utils/corofunc_cache.py:50:58: error[invalid-return-type] Function always implicitly returns `None`, which is not assignable to return type `CoroFunc[Unknown]`",
     "label": 0,
     "note": "CI diff output",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21467#issuecomment-3552203021",
     "span": "We still panic when checking pydantic, even with that patch applied, however, so @oconnor663 will have to find a new minimal repro if he applies the patch ;)",
     "label": 0,
     "note": "status / narration",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21551#issuecomment-3604811510",
     "span": "The first attempt at the hack only engaged when walking the overload chain, which meant that it never engaged for the implementation of an overloaded function, or for non-overloaded functions.",
     "label": 0,
     "note": "debugging narration",
-    "split": "sample"
+    "split": "sample",
+    "holdout": true
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21551#issuecomment-3658577988",
     "span": "Here's the even-more-simplified example (removing `Never` and `Any` and typevar defaults):",
     "label": 0,
     "note": "narration introducing a code example",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/22291#issuecomment-3721542989",
     "span": "I don't think those are non-determinism, and it looks like we are now failing to specialize away a type variable from a method call.",
     "label": 0,
     "note": "debugging discussion",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/22327#issuecomment-3703692009",
     "span": "+ alerta/database/backends/mongodb/base.py:507:26: error[missing-argument] No arguments provided for required parameters `where`, `sort`, `group`",
     "label": 0,
     "note": "CI diagnostic output",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/3931",
     "span": "Enabling the logical line rules regresses performance by as much as 50% because the rules need to slice into the source string, which requires building and querying the `LineIndex`.",
     "label": 0,
     "note": "technical finding/explanation, not a convention",
-    "split": "sample"
+    "split": "sample",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/3931",
     "span": "It is now necessary to always include the source code when passing `Message`s because the source text is necessary to re-compute the row and column positions for byte offsets (`TextSize`).",
     "label": 1,
     "split": "recall",
-    "note": "codebase requirement: always include source when passing Messages"
+    "note": "codebase requirement: always include source when passing Messages",
+    "holdout": true
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16319#issuecomment-2720844446",
     "span": "Changes the behavior for user-level configurations: A `pyproject.toml` now always overrides the `target-version` from the user-level configuration.",
     "label": 1,
     "split": "recall",
-    "note": "behavioral rule: pyproject.toml always overrides user-level target-version"
+    "note": "behavioral rule: pyproject.toml always overrides user-level target-version",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/15565#issuecomment-2601414084",
     "span": "The script runs on the generated docs which means that you'll have to generate the docs every time you make a change in the Rust code.",
     "label": 1,
     "split": "recall",
-    "note": "dev workflow: regenerate docs after every change to the Rust code"
+    "note": "dev workflow: regenerate docs after every change to the Rust code",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16512#issuecomment-2699768529",
     "span": "It's both possible and common to have a `CallOutcome` that both includes binding errors and has a return type -- in fact that's what we generally do for function calls, as this test will show:",
     "label": 1,
     "split": "recall",
-    "note": "codebase convention: CallOutcome carries both binding errors and a return type"
+    "note": "codebase convention: CallOutcome carries both binding errors and a return type",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16319#issuecomment-2676923994",
     "span": "- [x] (from the issue) If we find a ruff.toml without a target-version, fallback to the pyproject.toml's requires-python at the same level (if there's any).",
     "label": 1,
     "split": "recall",
-    "note": "agreed behavior: fall back to pyproject requires-python when ruff.toml lacks target-version"
+    "note": "agreed behavior: fall back to pyproject requires-python when ruff.toml lacks target-version",
+    "holdout": false
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/1904#issuecomment-1778432895",
     "span": "@Samreay the pre-commit repo is automatically tagged on each release of Ruff, so you don't need to wait for GitHub releases to be published in order to use the latest version.",
     "label": 1,
     "split": "recall",
-    "note": "release convention: pre-commit repo auto-tagged on each Ruff release"
+    "note": "release convention: pre-commit repo auto-tagged on each Ruff release",
+    "holdout": true
   }
 ]

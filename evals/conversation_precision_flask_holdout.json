@@ -5,7 +5,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "doc-todo fragment",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/1291#issuecomment-91842383",
@@ -13,7 +14,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "one-off doc clarify",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/1291#issuecomment-91845928",
@@ -21,7 +23,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "one-off doc task",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1361#issuecomment-121752229",
@@ -29,7 +32,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "fix narration",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220822219",
@@ -37,7 +41,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "technical opinion",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
   },
   {
     "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220823213",
@@ -45,7 +50,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "question fragment",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220823327",
@@ -53,7 +59,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "discussion",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220823729",
@@ -61,7 +68,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "design narration",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220826169",
@@ -69,7 +77,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "narration/opinion",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220853048",
@@ -77,7 +86,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "usage detail",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
   },
   {
     "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220853048",
@@ -85,7 +95,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "technical narration",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1361#issuecomment-238086191",
@@ -93,7 +104,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "changelog narration",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/1416#issuecomment-90025272",
@@ -101,7 +113,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "behavior-change narration",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/1416#issuecomment-90163395",
@@ -109,7 +122,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "one-off status",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/1416#issuecomment-143870082",
@@ -117,7 +131,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "explicitly: no policy",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
   },
   {
     "url": "https://github.com/pallets/flask/pull/1416#issuecomment-213522111",
@@ -125,7 +140,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "opinion/status",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-145775504",
@@ -133,7 +149,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "discussion",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-146029478",
@@ -141,7 +158,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "opinion",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-146367626",
@@ -149,7 +167,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "opinion",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-146464905",
@@ -157,7 +176,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "speculation",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-146470248",
@@ -165,7 +185,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "chit-chat",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-149619773",
@@ -173,7 +194,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "reviewed 1->0: anecdotal meeting note (an idea was agreed), not an actionable standing rule; borderline, founder may override",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-149633866",
@@ -181,7 +203,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "personal intent",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-149642308",
@@ -189,7 +212,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "generic advice",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-156083240",
@@ -197,7 +221,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "argument/opinion",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-156083240",
@@ -205,7 +230,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "argument/opinion",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-156083240",
@@ -213,7 +239,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "offer",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-156087488",
@@ -221,7 +248,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "technical narration",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-164061499",
@@ -229,7 +257,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "rhetoric",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-164176010",
@@ -237,7 +266,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "strategy opinion",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
   },
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-223390834",
@@ -245,7 +275,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "reviewed 1->0: verbatim span is a situational justification, not a clean standing convention; most likely founder-override candidate",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/2164#issuecomment-275950198",
@@ -253,7 +284,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "PERSONAL convention (not team)",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/3412",
@@ -261,7 +293,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "speculation",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/3412#issuecomment-548763042",
@@ -269,7 +302,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "one-off",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/3412#issuecomment-548999963",
@@ -277,7 +311,8 @@
     "label": 1,
     "split": "flask-kept",
     "note": "support policy: v2 drops Python 2.7",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
   },
   {
     "url": "https://github.com/pallets/flask/pull/3412#issuecomment-654431976",
@@ -285,7 +320,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "technical narration",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/3412#issuecomment-654498460",
@@ -293,7 +329,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "general fact",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/3412#issuecomment-654498460",
@@ -301,7 +338,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "narration",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/3412#issuecomment-654814449",
@@ -309,7 +347,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "\"my view\" opinion",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/3412#issuecomment-655013589",
@@ -317,7 +356,8 @@
     "label": 0,
     "split": "flask-kept",
     "note": "technical argument",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
   },
   {
     "url": "https://github.com/pallets/flask/pull/4969",
@@ -325,7 +365,8 @@
     "label": 1,
     "split": "flask-kept",
     "note": "testing convention: a fix's tests should fail without the change",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/4969#issuecomment-1444138496",
@@ -333,15 +374,17 @@
     "label": 0,
     "split": "flask-kept",
     "note": "one-off bug status",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/4969#issuecomment-1472741921",
-    "span": "Since we don't currently have a workaround for the extension loading issue, I also reenabled the `environmentChangesRelaunch` setting to make sure contributors have the instructions to activate the venv in front of them at launch.",
+    "span": "Since we don't currently have a workaround for the extension loading issue, I also reenabled the\u00a0`environmentChangesRelaunch`\u00a0setting to make sure contributors have the instructions to activate the venv in front of them at launch.",
     "label": 0,
     "split": "flask-kept",
     "note": "one-off config change",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   },
   {
     "url": "https://github.com/pallets/flask/pull/4969#issuecomment-1507246594",
@@ -349,6 +392,7 @@
     "label": 0,
     "split": "flask-kept",
     "note": "one-off status",
-    "label_provenance": "agent-proposed, pending founder certification"
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
   }
 ]

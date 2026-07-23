@@ -1,0 +1,317 @@
+[
+  {
+    "url": "https://github.com/expressjs/express/issues/561",
+    "span": "Searched through the issues and found another (555) about this, but I am experiencing a completely different error with the 2.0 beta, perhaps related to interaction with Mongoose.",
+    "label": 0,
+    "split": "sample",
+    "note": "one-off bug report narration",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/936#issuecomment-3659675",
+    "span": "It's only 7 lines of code (in express/lib/http.js).",
+    "label": 0,
+    "split": "sample",
+    "note": "technical fact about code size, not a convention",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/1304#issuecomment-8138296",
+    "span": "try http://cl.ly/J6K5 and run `make`, unless im delirious it works fine if you visit localhost:3000",
+    "label": 0,
+    "split": "sample",
+    "note": "informal one-off debugging instruction to a specific user",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/1362#issuecomment-9318603",
+    "span": "bin/express could be an up to date tool that gets you started; like it is",
+    "label": 0,
+    "split": "sample",
+    "note": "hedged suggestion (\"could be\"), not a firm rule",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/1838#issuecomment-36789850",
+    "span": "On Mar 5, 2014 3:22 PM, \"Douglas Christopher Wilson\" <",
+    "label": 0,
+    "split": "sample",
+    "note": "quoted email header fragment, not a sentence",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/2211#issuecomment-60531359",
+    "span": "others have really porr documentation, coding standard and low maintenance and many issues.",
+    "label": 0,
+    "split": "sample",
+    "note": "opinion about other projects",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/2237",
+    "span": "- [x] `res.jsonp(status, obj)` #2940",
+    "label": 0,
+    "split": "sample",
+    "note": "checklist item fragment",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/2237#issuecomment-338002196",
+    "span": "*NOTE: @dougwilson I think once this conversation has run it's course it would be worth just deleting all of these comments, including mine.*",
+    "label": 0,
+    "split": "sample",
+    "note": "one-off personal opinion about the thread itself",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/2259#issuecomment-341604767",
+    "span": "It is lined up for the 2.x version of router, which will land in express 5.",
+    "label": 0,
+    "split": "sample",
+    "note": "one-off roadmap status narration",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/2264#issuecomment-50578289",
+    "span": "you guys can move any non-loopback modules into the expressjs org if you'd like",
+    "label": 0,
+    "split": "sample",
+    "note": "situational permission grant (\"if you would like\"), not a standing rule",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/2437#issuecomment-62752756",
+    "span": "Thank you for your feedback.",
+    "label": 0,
+    "split": "sample",
+    "note": "courtesy, no content",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/2755#issuecomment-144536368",
+    "span": "In the case when someone creates new apps, one needs to sanity check if all deps (developer is used to) are compatible with higher node version which on the other hand is a positive exercise.",
+    "label": 0,
+    "split": "sample",
+    "note": "general opinion/narration about a hypothetical situation",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/2755#issuecomment-365011388",
+    "span": "But in most cases the things people are doing to \"improve developer experience\" is adding complicated tooling (like suggesting Babel).",
+    "label": 0,
+    "split": "sample",
+    "note": "opinion about a general industry trend",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/2818#issuecomment-161127574",
+    "span": "@blakeembrey , that is absolutely reasonable!",
+    "label": 0,
+    "split": "sample",
+    "note": "reaction/agreement, no content",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/2844#issuecomment-171732176",
+    "span": "$ npm owner ls express",
+    "label": 0,
+    "split": "sample",
+    "note": "shell command example, not a sentence",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/2844#issuecomment-172390452",
+    "span": "@RnbWd if there is one thing JavaScript has an abundance of, it is [diversity](https://github.com/pillarjs/node-frameworks).",
+    "label": 0,
+    "split": "sample",
+    "note": "rhetorical opinion",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/2871#issuecomment-177004136",
+    "span": "sometime early next week.",
+    "label": 0,
+    "split": "sample",
+    "note": "one-off ETA status",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/3251#issuecomment-288236222",
+    "span": "If you feel that checking for error message is not that important, I can go ahead with fixing as you suggested.",
+    "label": 0,
+    "split": "sample",
+    "note": "hypothetical one-off offer",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/3390#issuecomment-331749215",
+    "span": "If you have those changes anywhere I can access, I can always take a look at the failing tests as well.",
+    "label": 0,
+    "split": "sample",
+    "note": "hypothetical one-off offer",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/3552#issuecomment-363226370",
+    "span": "Program is using 7430704 bytes of Heap.",
+    "label": 0,
+    "split": "sample",
+    "note": "CI/benchmark diagnostic output",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/3552#issuecomment-363462331",
+    "span": "- The third is after a second autocannon run and the memory has been stabilized.",
+    "label": 0,
+    "split": "sample",
+    "note": "benchmark narration",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/3730#issuecomment-421228486",
+    "span": "https://github.com/nodejs/node/issues/22855",
+    "label": 0,
+    "split": "sample",
+    "note": "bare URL, not a sentence",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/3913#issuecomment-481939112",
+    "span": "but also API stability, for people to continue to use it and use it well without unnecessary API churn.",
+    "label": 0,
+    "split": "sample",
+    "note": "goal-statement fragment (mid-sentence continuation), not an actionable rule",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/4208#issuecomment-616357082",
+    "span": "I expect we will have a path forward with all these things by tomorrow night (my reference frame) to get the 4.18 PR open and, if this deprecation is not landing, the related 5.0 change merge to that respective branch.",
+    "label": 0,
+    "split": "sample",
+    "note": "one-off status/plan narration",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/4211#issuecomment-618161766",
+    "span": "OK, but so does the other 4.18 changes...",
+    "label": 0,
+    "split": "sample",
+    "note": "one-off remark",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/4477#issuecomment-755536292",
+    "span": "Yeah, I want to debunk that.",
+    "label": 0,
+    "split": "sample",
+    "note": "personal intent (\"I want to\"), one-off",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/5205#issuecomment-1636800880",
+    "span": "Unless there are comtribs to add anything more, I plan to just run the train to get it out.",
+    "label": 0,
+    "split": "sample",
+    "note": "personal plan (\"I plan to\"), one-off intent",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/5449#issuecomment-1934804480",
+    "span": "We are watching the repos and are well aware without the direct ping's, they are only causing more notification spam.",
+    "label": 0,
+    "split": "sample",
+    "note": "team status/reassurance narration, not an actionable rule",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/pull/5595#issuecomment-2246268275",
+    "span": "At this point I have gone through the changes in all the sub packages I see with obvious pending work and am starting to remove the CI for old node versions, so I am not sure the original reason holds up anymore.",
+    "label": 0,
+    "split": "sample",
+    "note": "one-off status narration about ongoing maintenance work",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/5955#issuecomment-2360381032",
+    "span": "Add a warning, keep it as it was, increase major, but _do_ _not_ _break_ with minor, please.",
+    "label": 0,
+    "split": "sample",
+    "note": "frustrated plea/opinion urging a policy (leading toward \"please\") -- reviewed: advocacy for what the asker wants, not a statement of adopted team policy (the ACTUAL semver policy is separately confirmed in the recall split)",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/5955#issuecomment-2346864269",
+    "span": "we always try to follow strict semver unless it is a critical security issue.",
+    "label": 1,
+    "split": "recall",
+    "note": "standing release policy: strict semver except critical security fixes",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/4477#issuecomment-746054922",
+    "span": "ownership must be transferred to an expressjs org member (even better if its an account with an @expressjs.com email address)",
+    "label": 1,
+    "split": "recall",
+    "note": "org governance policy: package ownership transfers go to an expressjs org member",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/6428#issuecomment-2831534899",
+    "span": "In Express 5, `*` behaves differently and must be followed by name - wildcards are no longer unnamed and match at least one character.",
+    "label": 1,
+    "split": "recall",
+    "note": "documented Express 5 routing behavior change (breaking API contract)",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/6428#issuecomment-2768481966",
+    "span": "Parameter names must be provided after : or *, and they must be a valid JavaScript identifier.",
+    "label": 1,
+    "split": "recall",
+    "note": "documented API constraint on route parameter names (quoted from the actual error/README text)",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": false
+  },
+  {
+    "url": "https://github.com/expressjs/express/issues/6428#issuecomment-2768481966",
+    "span": "please note that express v5 requires node v18.",
+    "label": 1,
+    "split": "recall",
+    "note": "version-compatibility requirement: Express v5 requires Node v18+",
+    "label_provenance": "agent-proposed, pending founder certification",
+    "holdout": true
+  }
+]
