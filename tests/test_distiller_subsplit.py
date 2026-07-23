@@ -68,3 +68,21 @@ def test_subsplit_is_deterministic():
     a = [c.topic for c in cluster_claims(_GLOB)]
     b = [c.topic for c in cluster_claims(list(reversed(_GLOB)))]
     assert a == b, "sub-split ordering must be order-independent"
+
+
+def test_split_clusters_have_unique_slugs():
+    """Two split components sharing a top content token must not collide on skill
+    filename (else write_drafts silently overwrites a draft)."""
+    from praxis.distiller.skill_distiller import _slug
+    # many single-subject claims that will split into components with repeated
+    # top tokens (all about 'cache', 'cache', ... but two distinct rules each)
+    claims = [
+        _claim("Handbook", f"The cache layer stores entry {w} for reuse.", i)
+        for i, w in enumerate(["alpha", "beta", "gamma", "delta"])
+    ] + [
+        _claim("Handbook", f"The queue drains job {w} in order.", 10 + i)
+        for i, w in enumerate(["alpha", "beta", "gamma", "delta"])
+    ]
+    clusters = cluster_claims(claims)
+    slugs = [_slug(c.topic) for c in clusters]
+    assert len(slugs) == len(set(slugs)), f"slug collision: {slugs}"

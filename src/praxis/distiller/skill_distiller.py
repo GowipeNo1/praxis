@@ -192,6 +192,17 @@ def cluster_claims(claims: List[ClaimContract]) -> List[Cluster]:
             clusters.append(Cluster(topic=topic, claims=part, verbs=verbs))
     # strongest (most claims) first; topic breaks ties for stable ordering
     clusters.sort(key=lambda cl: (-len(cl.claims), _normalize_topic(cl.topic)))
+    # Guarantee unique slugs: a split subject can yield two components with the same
+    # top content token (e.g. two "praxis data" clusters), which would collide on
+    # skill filename and silently overwrite a draft in write_drafts. Suffix the
+    # 2nd+ occurrence deterministically (also covers pre-existing cross-subject
+    # slug collisions).
+    seen: Dict[str, int] = {}
+    for cl in clusters:
+        n = seen.get(_slug(cl.topic), 0) + 1
+        seen[_slug(cl.topic)] = n
+        if n > 1:
+            cl.topic = f"{cl.topic} {n}"
     return clusters
 
 
