@@ -16,6 +16,7 @@ brain onto the CLI artifact brain — making (A) canonical for Phase 1.5.
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -27,6 +28,15 @@ import praxis.brain.sessions as _ses
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_NAME = "praxis-brain"
+
+# Pure function words only — never deontic/obligation terms (must, required,
+# approval, ...), which carry the signal this brain's claims are ranked on.
+_FTS_STOPWORDS = frozenset({
+    "a", "an", "and", "are", "as", "at", "be", "by", "do", "does", "for",
+    "from", "how", "in", "is", "it", "its", "of", "on", "or", "that", "the",
+    "this", "to", "was", "were", "what", "when", "where", "which", "who",
+    "why", "will", "with",
+})
 
 _TOOLS = [
     # ── Original 4 tools ────────────────────────────────────────────────────
@@ -181,10 +191,16 @@ class BrainMCPServer:
 
     @staticmethod
     def _fts_match_expr(query: str) -> str:
-        """Quote each token so FTS5 operator syntax in free-text queries (e.g. a
-        stray '-' or ':') can't break the MATCH parse; OR them for recall parity
-        with the old any-term substring scan."""
-        terms = [t for t in query.split() if t.strip()]
+        """Split on non-word characters (not `.split()`) so a hyphenated token
+        like 'sync-tool' becomes two independent OR terms, not a quoted phrase
+        FTS5 would read as a strict adjacency match; quoting each surviving
+        token keeps FTS5 operator syntax (stray '-'/':') from breaking the
+        MATCH parse. Function words are dropped so they can't out-vote the few
+        specific terms that actually distinguish one claim from another —
+        keeping every deontic/obligation word (must, required, approval, ...),
+        since that's exactly the signal claims are ranked on here."""
+        tokens = [t for t in re.findall(r"\w+", query.lower())]
+        terms = [t for t in tokens if t not in _FTS_STOPWORDS] or tokens
         return " OR ".join('"' + t.replace('"', '""') + '"' for t in terms)
 
     # ── MCP tool surface ─────────────────────────────────────────────────────

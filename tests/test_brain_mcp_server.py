@@ -36,6 +36,64 @@ def brain(tmp_path):
     return load_artifact(brain_dir)
 
 
+def _claim(i, human_readable, confidence=0.85):
+    return ClaimContract(id=f"claim-{i}", subject=f"s{i}", predicate="p", object="o",
+                          confidence=confidence, evidence="ev",
+                          metadata={"human_readable": human_readable, "source": "compiler"})
+
+
+@pytest.fixture
+def compound_question_brain(tmp_path):
+    """20-claim brain mirroring a real regression: a short, specific claim
+    sharing several terms with a compound question must not be crowded out
+    of the top-5 by longer claims that only share incidental function words."""
+    brain_dir = tmp_path / "brain"
+    claims = [
+        _claim(0, "Commits from sync tools must use the commit message pattern "
+                  "`vault backup: YYYY-MM-DD HH:MM:SS`."),
+        _claim(1, "Running local terminal commands requires explicit human approval before execution."),
+        _claim(2, "The platform hierarchy has three tiers: core, extension, and integration layers."),
+        _claim(3, "The product roadmap targets a Q3 milestone for the certification pipeline."),
+        _claim(4, "The product roadmap requires stakeholder sign-off before any milestone is marked complete."),
+        _claim(5, "The architecture defines module boundaries between compiler, distiller, and brain."),
+        _claim(6, "Skills are governance artifacts a named human approved."),
+        _claim(7, "Faithfulness is the CI gate: a claim's object must be a verbatim substring of its evidence."),
+        _claim(8, "The ADR process requires a written decision record before dependent code is merged."),
+        _claim(9, "Secrets must not be hardcoded in source code; use environment variables instead."),
+        _claim(10, "PRs require code review from a named human before merge."),
+        _claim(11, "Deploys require a green CI run before shipping to production."),
+        _claim(12, "Data residency is the enterprise trust story for the first partner delivery."),
+        _claim(13, "Partner data must not be sent to any third-party LLM API; use local Ollama instead."),
+        _claim(14, "Sprints require eval-first execution: evals exist and are baselined before implementation."),
+        _claim(15, "OSS adoption requires a permissive license verified in the actual repo at adoption time."),
+        _claim(16, "Commits require conventional commit format with a type prefix like feat or fix."),
+        _claim(17, "Session hygiene requires one sprint per session, with a fresh session on phase transition."),
+        _claim(18, "Governance tracks active violations and produces a composite health score."),
+        _claim(19, "The distiller module is a stub until sprint S2 lands the claims-to-skills pipeline."),
+    ]
+    write_artifact(
+        brain_dir, workspace_id="ws1", workspace_name="WS", repositories=[],
+        entities=[], claims=claims, relationships=[], skills={}, decisions={},
+    )
+    return load_artifact(brain_dir)
+
+
+class TestCompoundQuestionRanking:
+    QUESTION = ("What is the required commit message pattern for sync-tool commits, "
+                "and what approval is required before running local terminal commands?")
+
+    def test_search_keeps_specific_claim_in_top_5(self, compound_question_brain):
+        server = BrainMCPServer(compound_question_brain)
+        result = server.call_tool("search", {"query": self.QUESTION, "limit": 5})
+        statements = [r["statement"] for r in result["results"]]
+        assert any("vault backup" in s for s in statements), statements
+
+    def test_ask_cites_specific_claim_as_evidence(self, compound_question_brain):
+        server = BrainMCPServer(compound_question_brain)
+        result = server.call_tool("ask", {"question": self.QUESTION})
+        assert any("vault backup" in e["statement"] for e in result["evidence"])
+
+
 class TestTools:
     def test_list_tools_contains_all_tool_groups(self, brain):
         server = BrainMCPServer(brain)
