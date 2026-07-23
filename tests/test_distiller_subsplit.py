@@ -70,6 +70,20 @@ def test_subsplit_is_deterministic():
     assert a == b, "sub-split ordering must be order-independent"
 
 
+def test_synonym_expansion_bridges_abbreviations():
+    """'CI' and 'continuous integration' must share tokens (they don't lexically),
+    while an unrelated 'continuous' use must not spuriously merge with CI."""
+    from praxis.distiller.skill_distiller import _content_tokens, _jaccard, SUBSPLIT_SIM
+    ci = _content_tokens("The CI must stay green before we tag.")
+    spelled = _content_tokens("Continuous integration should pass before tagging.")
+    assert _jaccard(ci, spelled) >= SUBSPLIT_SIM, (ci, spelled, _jaccard(ci, spelled))
+    # 'ci' (2 chars) is no longer silently dropped
+    assert {"ci", "continuous", "integration"} <= ci
+    # a bare 'continuous' topic doesn't collapse into CI (only the abbrev expands)
+    other = _content_tokens("We run a continuous profiling dashboard.")
+    assert _jaccard(ci, other) < SUBSPLIT_SIM, (ci, other, _jaccard(ci, other))
+
+
 def test_split_clusters_have_unique_slugs():
     """Two split components sharing a top content token must not collide on skill
     filename (else write_drafts silently overwrites a draft)."""

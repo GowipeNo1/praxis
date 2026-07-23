@@ -48,6 +48,31 @@ _STOP = frozenset(
     "make makes made get gets got add added set sets run runs".split()
 )
 
+# Synonym / abbreviation canonicalization for the content-similarity graph, so
+# "CI" and "continuous integration" share tokens (lexical Jaccard alone can't see
+# it — and _content_tokens otherwise drops <=3-char tokens, discarding CI/PR/DB
+# entirely). Curated closed set — the functional-relations pattern, NOT an
+# embedding (zero-dep, deterministic, model-free; a local embedding would
+# generalize but adds a model to a model-free path — deliberately declined).
+# Abbreviations expand to their full-form tokens (an abbrev text then overlaps a
+# spelled-out one); single-word synonyms collapse to one canonical. Grow as real
+# corpora surface misses. Ceiling: only curated pairs, not arbitrary synonyms.
+_CANON: Dict[str, frozenset] = {
+    "ci": frozenset({"ci", "continuous", "integration"}),
+    "cd": frozenset({"cd", "continuous", "delivery"}),
+    "pr": frozenset({"pr", "pull", "request"}),
+    "prs": frozenset({"pr", "pull", "request"}),
+    "mr": frozenset({"mr", "merge", "request"}),
+    "vcs": frozenset({"vcs", "version", "control"}),
+    "repository": frozenset({"repo"}), "repo": frozenset({"repo"}), "repos": frozenset({"repo"}),
+    "documentation": frozenset({"docs"}), "docs": frozenset({"docs"}), "doc": frozenset({"docs"}),
+    "configuration": frozenset({"config"}), "config": frozenset({"config"}), "cfg": frozenset({"config"}),
+    "dependency": frozenset({"dep"}), "dependencies": frozenset({"dep"}), "deps": frozenset({"dep"}),
+    "database": frozenset({"db"}), "db": frozenset({"db"}),
+    "environment": frozenset({"env"}), "env": frozenset({"env"}), "envs": frozenset({"env"}),
+    "directory": frozenset({"dir"}), "dir": frozenset({"dir"}), "directories": frozenset({"dir"}),
+}
+
 # predicate -> (section heading, order). requires/prohibits/convention/decision.
 _SECTIONS = {
     "requires": ("Requirements", 0),
@@ -106,9 +131,18 @@ def _slug(topic: str) -> str:
 
 
 def _content_tokens(text: str) -> set:
-    """Topic-bearing tokens: words (len>2) minus function words. The signal
-    `_subsplit` clusters on — NOT `difflib`, which rewards surface char overlap."""
-    return {w for w in _WORD.findall(text.lower()) if len(w) > 2 and w not in _STOP}
+    """Topic-bearing tokens: content words minus function words, with abbreviations
+    and synonyms canonicalized via _CANON (so 'CI' and 'continuous integration'
+    share tokens). NOT `difflib`, which rewards surface char overlap."""
+    out: set = set()
+    for w in _WORD.findall(text.lower()):
+        if w in _STOP:
+            continue
+        if w in _CANON:
+            out |= _CANON[w]
+        elif len(w) > 2:
+            out.add(w)
+    return out
 
 
 def _jaccard(a: set, b: set) -> float:
