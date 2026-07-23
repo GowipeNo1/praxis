@@ -1,0 +1,354 @@
+[
+  {
+    "url": "https://github.com/pallets/flask/pull/1153",
+    "span": "The doc should be updated to include:",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "doc-todo fragment",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/1291#issuecomment-91842383",
+    "span": "From a quick glance at `errorhandling.rst` there doesn't seem to be anything contradictory in there, but we should definetly clarify the current behavior.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "one-off doc clarify",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/1291#issuecomment-91845928",
+    "span": "We need to document how Flask prioritizes errorhandlers, doesn't matter where.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "one-off doc task",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1361#issuecomment-121752229",
+    "span": "To fix this something would need to change in the app loader, which requires more work.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "fix narration",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220822219",
+    "span": "However, if you use them for extensions where templates could be overridden by a user you don't want it.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "technical opinion",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220823213",
+    "span": "How would you avoid the warning if you don't want any url rules in your main app (e.g.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "question fragment",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220823327",
+    "span": "@JelteF this will never happen for a few reasons:",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "discussion",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220823729",
+    "span": "However this would still require you to store the template as `templates/blueprint-name/index.html`.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "design narration",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220826169",
+    "span": "Everyone assumes it's like that and you don't notice for a while because it sometimes works until you get an error and find the load order is basically random.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "narration/opinion",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220853048",
+    "span": "But you don't have to type `blog/`.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "usage detail",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1361#issuecomment-220853048",
+    "span": "Of course, this just causes confusion because `extends` and `include` still require the whole path, and the templates still need to live in the `blog` subpath.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "technical narration",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1361#issuecomment-238086191",
+    "span": "It now has an additional arguement for a name/list of names of `Blueprint`s in which the template should be searched only.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "changelog narration",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/1416#issuecomment-90025272",
+    "span": "Now you have to do it explicitly.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "behavior-change narration",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/1416#issuecomment-90163395",
+    "span": "Just to clarify, this should be ready for the final review regardless of the result of that discussion.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "one-off status",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/1416#issuecomment-143870082",
+    "span": "Yeah, there's no policy.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "explicitly: no policy",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/1416#issuecomment-213522111",
+    "span": "I don't have any arguments for not merging it.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "opinion/status",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-145775504",
+    "span": "@davidism I agree that I don't have any major issues with the current version, but there are fixes here and there and a year ago that was written: https://github.com/mitsuhiko/flask/issues/1140#issuecomment-53157622, so in short I just wanted to check what is going on.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "discussion",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-146029478",
+    "span": "Hopefully I don't give the impression that I'm against more releases; I'm neither for nor against them.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "opinion",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-146367626",
+    "span": "I'm no saying that we need to make releases just to make them, but few patches here and there are always needed.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "opinion",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-146464905",
+    "span": "I know a 1.0 release and an updated website does not have to happen at the same time, but it kinda is expected :)",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "speculation",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-146470248",
+    "span": "Unfortunately I suck in documentation and I also have my own outdated documentation to finish one day :) So I'll just have to wait patiently..",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "chit-chat",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-149619773",
+    "span": "I have discussed making release candidates with @mitsuhiko and he agreed with the idea.",
+    "label": 1,
+    "split": "flask-kept",
+    "note": "process decision: adopt release candidates (agreed w/ maintainer) [borderline]",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-149633866",
+    "span": "I have some vague ideas about what needs to be done, but I need to sit down this weekend to create specific issues.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "personal intent",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-149642308",
+    "span": "@jwogrady Even if you are not familiar with the code base, you can always write sample apps that exercising features.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "generic advice",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-156083240",
+    "span": "3) Additionally it's less maintenance, since you don't have to maintain a docs server, just let them handle it.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "argument/opinion",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-156083240",
+    "span": "Plus you don't lose control of the docs because they're still in your repo and can switch back to your own sphinx build whenever you want.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "argument/opinion",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-156083240",
+    "span": "Anyway, if you want I'd be happy to port the docs over and cleanup any problems that crop up, but if you don't want to that's fine too.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "offer",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-156087488",
+    "span": "Which means if you want to change the theme you need to commit it to all active branches (as an example).",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "technical narration",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-164061499",
+    "span": "@mitsuhiko The community wants to help, but you have to help us help you.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "rhetoric",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-164176010",
+    "span": "By doing the release first and letting the docs catch up, people will then start using it and you will see, based on requests, what needs to be documented.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "strategy opinion",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/issues/1575#issuecomment-223390834",
+    "span": "we don't need an open issue to track progress when we already have the milestones in the issue tracker.",
+    "label": 1,
+    "split": "flask-kept",
+    "note": "workflow convention: track progress via milestones, not an open issue [borderline]",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/2164#issuecomment-275950198",
+    "span": "I started adopting this as a convention, so I can have a hardcoded `FLASK_APP=wsgi.app` set in my `.profile` file and switch from app to app without worries.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "PERSONAL convention (not team)",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/3412",
+    "span": "This will require Python 2 support to be dropped, which as I understand isn't likely to happen till 2020.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "speculation",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/3412#issuecomment-548763042",
+    "span": "This solution obviously does not address this problem, so this should be noted.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "one-off",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/3412#issuecomment-548999963",
+    "span": "And in v2, we don't support Python 2.7 anymore.",
+    "label": 1,
+    "split": "flask-kept",
+    "note": "support policy: v2 drops Python 2.7",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/3412#issuecomment-654431976",
+    "span": "This then requires an event loop to run and await the prime coroutine.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "technical narration",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/3412#issuecomment-654498460",
+    "span": "If you want to handle 1000 concurrent requests you need to allocate for 1000 threads or processes or a combination of them.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "general fact",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/3412#issuecomment-654498460",
+    "span": "Deep down it is always going to be asyncio+greenlet running the show.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "narration",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/3412#issuecomment-654814449",
+    "span": "My view at the moment is that Flask should support async/await without requiring any changes elsewhere (e.g.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "\"my view\" opinion",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/3412#issuecomment-655013589",
+    "span": "So you can't say that you need to \"add\" greenlets because greenlets are an integral part of this solution, and because of that scalability is not going to be something you need to decide if you want, you'll always have it whether you need it or not (as it should be, in my view).",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "technical argument",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/4969",
+    "span": "Tests should fail without the change.~",
+    "label": 1,
+    "split": "flask-kept",
+    "note": "testing convention: a fix's tests should fail without the change",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/4969#issuecomment-1444138496",
+    "span": "@davidism This should be fixed - this was an issue with the variable I used to set the github username for adding a remote fork.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "one-off bug status",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/4969#issuecomment-1472741921",
+    "span": "Since we don't currently have a workaround for the extension loading issue, I also reenabled the `environmentChangesRelaunch` setting to make sure contributors have the instructions to activate the venv in front of them at launch.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "one-off config change",
+    "label_provenance": "agent-proposed, pending founder certification"
+  },
+  {
+    "url": "https://github.com/pallets/flask/pull/4969#issuecomment-1507246594",
+    "span": "That's good for most users, except that I'm a maintainer so I should be able to push directly to your branch, but it's not recognizing that in the codespace.",
+    "label": 0,
+    "split": "flask-kept",
+    "note": "one-off status",
+    "label_provenance": "agent-proposed, pending founder certification"
+  }
+]
