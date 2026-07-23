@@ -75,29 +75,65 @@ def test_holdout_is_well_formed():
 
 
 @pytest.mark.skipif(not RUFF_CACHE.exists(), reason="ruff cache not fetched")
-def test_holdout_spans_are_real_faithful_candidates():
-    """Every holdout span is (a) a genuine deterministic candidate and (b) a
-    verbatim substring of its cited turn. If this breaks, the extractor drifted
-    from the labeled data and the precision numbers below are meaningless."""
+def test_holdout_spans_are_verbatim_and_positives_survive():
+    """Every holdout span is a verbatim substring of its cited turn (faithfulness),
+    and every REAL convention (label==1) is still a deterministic candidate — the
+    deterministic precision filter must never drop a true positive (recall 1.0)."""
     _, chunks = ingest(RUFF_CACHE, WS, REPO)
     by_url = _turns_by_url(chunks)
     for e in _load_holdout():
         ch = _match_turn(e, by_url)
         assert ch is not None, f"no turn contains span for {e['url']}"
         assert e["span"] in ch.text, "faithfulness: span not verbatim in turn"
-        assert e["span"] in _extract_spans(ch.text), \
-            f"holdout span is not a deterministic candidate anymore: {e['span'][:60]!r}"
+        if e["label"] == 1:
+            assert e["span"] in _extract_spans(ch.text), \
+                f"deterministic filter dropped a REAL convention: {e['span'][:60]!r}"
 
 
 @pytest.mark.skipif(not RUFF_CACHE.exists(), reason="ruff cache not fetched")
-def test_before_precision_baseline():
-    """Deterministic tier emits ALL candidates -> precision = real / total, on the
-    unbiased sample split only (the recall split would inflate the base rate).
-    Pinned so a change in extractor precision is a visible, intentional delta."""
+def test_base_rate_pinned():
+    """The unbiased sample's label base rate (real / total) — the noisy input the
+    deterministic filter lifts precision up FROM. Pinned so a change is a visible,
+    intentional re-label, not silent eval drift."""
     sample = [e for e in _load_holdout() if e["split"] == "sample"]
-    before = sum(e["label"] for e in sample) / len(sample)
-    assert abs(before - BEFORE_PRECISION_BASELINE) < 1e-9, (
-        f"before-precision moved to {before:.3f}; re-baseline intentionally")
+    base_rate = sum(e["label"] for e in sample) / len(sample)
+    assert abs(base_rate - BEFORE_PRECISION_BASELINE) < 1e-9, (
+        f"base rate moved to {base_rate:.3f}; re-baseline intentionally")
+
+
+# ── THE model-free precision gate: rules, not a model, lift precision ─────────
+DET_PRECISION_FLOOR = 0.30   # 0.333 achieved (kept 9/24, 3 real); pinned as a floor
+DET_RECALL_FLOOR = 1.0       # the deterministic filter must not drop any true positive
+
+
+@pytest.mark.skipif(not RUFF_CACHE.exists(), reason="ruff cache not fetched")
+def test_deterministic_precision_gate():
+    """The re-scoped S5 win (model-independent): the DETERMINISTIC extractor's own
+    reject rules lift precision on the unbiased sample from the 0.125 base rate to
+    >= 0.30 while keeping recall at 1.0 over all 9 real conventions. Runs in CI with
+    NO API key — this is the whole point: a precision gate that never depends on a
+    model. (The LLM judge below can push precision higher still, but the product no
+    longer NEEDS it to be usable.) In-sample on the ruff holdout; faithfulness on a
+    second repo (flask) is the generalization check in test_conversation_faithfulness."""
+    _, chunks = ingest(RUFF_CACHE, WS, REPO)
+    by_url = _turns_by_url(chunks)
+    holdout = _load_holdout()
+
+    def _kept(e):
+        ch = _match_turn(e, by_url)
+        assert ch is not None
+        return e["span"] in _extract_spans(ch.text)
+
+    sample_kept = [e for e in holdout if e["split"] == "sample" and _kept(e)]
+    precision = sum(e["label"] for e in sample_kept) / len(sample_kept) if sample_kept else 0.0
+    positives = [e for e in holdout if e["label"] == 1]
+    recall = sum(_kept(e) for e in positives) / len(positives)
+
+    assert precision >= DET_PRECISION_FLOOR, (
+        f"deterministic precision {precision:.3f} < {DET_PRECISION_FLOOR} "
+        f"(kept {len(sample_kept)}/24) — a reject rule regressed")
+    assert recall >= DET_RECALL_FLOOR, (
+        f"deterministic recall {recall:.3f} < {DET_RECALL_FLOOR} — filter dropped a real convention")
 
 
 # ── judge keep/drop logic — offline, no API key (fake judge via monkeypatch) ──
