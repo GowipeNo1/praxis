@@ -9,7 +9,7 @@ Company-brain compiler: fragmented team knowledge (code + threads + docs) → ev
 3. **Honesty gate:** only real numbers cited; fabricated benchmarks (`superiority_benchmark.py`, `jitter()` — left in eldrion-os TS submodules) never referenced.
 4. **Proprietary:** no LICENSE file, no OSS language, ever.
 5. **Reuse ladder:** ported engine → stdlib → already-installed dep → vetted permissive OSS.
-6. **Product LLM path = local/self-hosted (Ollama).** Gemini free-tier is spike-only, **public data only — never partner/private data** (partner pipelines run deterministic-only or Ollama). Data residency is the enterprise trust story. First-partner delivery is local-first (ADR-0005); hosted cloud is the post-YC scaling model (ADR-0004 as amended).
+6. **Product LLM path = local/self-hosted (Ollama), client-side (ADR-0006).** Compilation (extract/judge/distill) runs on the user's machine; **raw repo never reaches our cloud**, and our cloud runs no inference. Gemini free-tier is spike-only, **public data only — never partner/private data** (partner pipelines run deterministic-only or local Ollama). Residency (ADR-0006, amends ADR-0004): our cloud receives only the **sealed brain artifact** on explicit push and serves it statelessly (`load_artifact(verify=True)` — the ADR-0003 seal holds across the network); local-first stays the default and the gateway is self-hostable for privacy-max partners.
 
 ## Routing
 

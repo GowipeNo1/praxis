@@ -44,6 +44,20 @@ Goal: **ship a praxis the first design partner (committed; friend's startup) ins
 - **Reuse:** S4 docs + `tests/test_yc_gate.py`; the S-C artifacts.
 - **Gate:** ≥1 real design partner using it; ≥1 real attributed quote; video exists; 4 `docs/yc/` docs; honesty grep zero repo-wide (both repos). Submit.
 
+### S-F — Cloud serving gateway: local-compile → push sealed brain → serve (ADR-0006)
+
+- **Goal:** the CLI links a local IDE to a **hosted** praxis brain the way eldrion-cli did, but stronger: compilation stays client-side (raw repo never crosses), only the hash-sealed artifact is pushed, and a **stateless** gateway serves it. Single-tenant lean cut; multi-tenant/billing stay post-YC (S8–S9).
+- **Boundary (hard):** raw repo NEVER reaches our cloud; our cloud runs NO inference. Only the sealed `.tar.gz` (verbatim source spans inside) crosses, on explicit `push`. A mechanical eval asserts the push payload is the artifact and nothing else.
+- **Work (eval-first, RED→GREEN before any cloud code):**
+  1. **Round-trip eval:** compile → `package_artifact_in_memory` → push (to a test gateway) → pull → `load_artifact(verify=True)` succeeds and `brain_hash` matches; a byte-flipped blob fails closed (extends ADR-0003 across the network).
+  2. **Serving-parity eval:** the HTTP/SSE gateway returns byte-identical tool results to the stdio server for `initialize`/`tools/list`/`skills`/`ask` (reuse `tests/test_skill_serving_e2e.py` harness against the ASGI route).
+  3. **Auth eval:** missing/invalid bearer → 401; valid → served.
+  4. **Privacy-boundary eval:** the push payload contains only artifact files (claims/graph/skills/manifest) — no raw repo paths, no files outside the brain dir.
+  Then implement: content-addressed blob store keyed on `brain_hash` (`<hash>.tar.gz`, filesystem for single-tenant) + a `workspace_id → brain_hash` ref (instant rollback); a stateless ASGI gateway (FastAPI/Uvicorn) whose MCP route **reuses `BrainMCPServer.handle_request` verbatim** over HTTP/SSE; CLI `push`/`pull`/`connect --remote` (unpark the donor cloud commands — `connect --remote` already scaffolded in `connect_service.py`); bearer-token auth in `~/.praxis` config (never in-repo).
+- **Reuse:** `package_artifact_in_memory` + `load_artifact(verify=True)` (transport contract, exists); `BrainMCPServer.handle_request` (serving logic, exists); `connect_service` `remote=True` path (exists); eldrion `cloud/{mcp,storage,deploy}` **shape only** (read-only donor — harvest the shape, build lean, never port/edit).
+- **Tooling / OSS:** FastAPI (MIT) + Uvicorn (BSD-3); `boto3` (Apache-2.0) only if S3-compatible storage is used (bucket is a service, not vendored code). **BAN: MinIO server (AGPL-3.0)** — copyleft trigger on a networked proprietary service; use filesystem or a managed S3 bucket instead. MCP HTTP/SSE framing hand-rolled over the existing JSON-RPC `handle_request` first; `modelcontextprotocol` Python SDK (MIT) only if hand-rolling the SSE transport fights the spec.
+- **Gate:** all 4 evals green; a locally-run gateway serves a pushed brain to `connect --remote`-wired Claude Code with a certified skill returned; tamper + bad-auth fail closed; suite green; `/faithcheck` green. Commit + push `GowipeNo1/praxis`. (Deploy config — Dockerfile + a free host — is a follow-on; the gate is a working local gateway, not a live public URL.)
+
 ---
 
 ## S1 — Precision-judge repoint (closes extraction)
