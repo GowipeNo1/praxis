@@ -55,21 +55,39 @@ _OPINION = re.compile(
     re.IGNORECASE,
 )
 
-# Marker word used non-normatively (idiom / narration) → reject.
+# Marker word used non-normatively (idiom / narration) → reject. "must be" is
+# only an idiom when epistemic ("must be the reason"); when it introduces a
+# passive obligation ("must be scheduled") it's a real convention, so the
+# lookahead excludes -ed/-en participles from the idiom match.
 _IDIOM = re.compile(
-    r"\b(must\s+be|must\s+have|must\s+admit|must\s+say|never\s+mind|"
-    r"never\s+expected|never\s+thought|never\s+knew|never\s+really|always\s+been|"
-    r"always\s+wanted|always\s+knew|would\s+have|should\s+have|could\s+have)\b",
+    r"\b(must\s+be(?!\s+\w+(?:ed|en)\b)|must\s+have|must\s+admit|must\s+say|"
+    r"never\s+mind|never\s+expected|never\s+thought|never\s+knew|never\s+really|"
+    r"always\s+been|always\s+wanted|always\s+knew|would\s+have|should\s+have|"
+    r"could\s+have)\b",
     re.IGNORECASE,
 )
 
-# Work-process verbs — a real convention is about *doing* engineering work.
+# Work-process verbs — a real convention is about *doing* work. SWE-specific,
+# kept for topic precision on software discussion.
 _PROCESS_VERB = re.compile(
     r"\b(merg\w*|rebas\w*|releas\w*|land\w*|ship\w*|tag\w*|bump\w*|deploy\w*|"
     r"revert\w*|review\w*|approv\w*|test\w*|lint\w*|format\w*|commit\w*|push\w*|"
     r"build\w*|backport\w*|document\w*|updat\w*|regenerat\w*|"
     r"enforc\w*|requir\w*|check\w*|validat\w*|branch\w*|version\w*|"
     r"changelog|snapshot|ci)\b",
+    re.IGNORECASE,
+)
+
+# Passive deontic obligation ("must/should/shall (not) be <participle>") — a
+# domain-agnostic structural signal (found live on Sata-Solver: "must be
+# scheduled" / "must be allocated" carry no SWE vocabulary at all). Generalizes
+# via grammar, not a per-domain word list.
+# ponytail: only regular -ed/-en participles match (irregulars like "must be
+# sent/given/done" don't) — widen with an irregular-participle list if that
+# recurs.
+_PASSIVE_DEONTIC = re.compile(
+    r"\b(?:must|should|shall|need(?:s)?\s+to|has\s+to|have\s+to)\s+"
+    r"(?:not\s+)?be\s+\w+(?:ed|en)\b",
     re.IGNORECASE,
 )
 
@@ -103,7 +121,7 @@ def _score(span: str) -> int:
     if not _MARKER.search(s):
         return 0
     score = 2
-    if _PROCESS_VERB.search(s):
+    if _PROCESS_VERB.search(s) or _PASSIVE_DEONTIC.search(s):
         score += 1
     if _SUBJECT.search(s):
         score += 1
