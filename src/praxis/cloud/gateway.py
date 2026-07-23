@@ -48,6 +48,26 @@ class _Handler(BaseHTTPRequestHandler):
     def _read_body(self) -> bytes:
         return self.rfile.read(int(self.headers.get("Content-Length", 0)))
 
+    def _accepts_sse(self) -> bool:
+        return "text/event-stream" in self.headers.get("Accept", "")
+
+    def _send_sse(self, response: dict):
+        """One JSON-RPC message as an SSE event, then close the stream (MCP
+        Streamable HTTP: server closes the stream once the response is delivered)."""
+        body = f"data: {json.dumps(response)}\n\n".encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream")
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(body)
+        self.close_connection = True
+
+    def _send_status(self, code: int):
+        self.send_response(code)
+        self.send_header("Content-Length", "0")
+        self.end_headers()
+
     def _workspace(self) -> str:
         return parse_qs(urlparse(self.path).query).get("workspace_id", [""])[0]
 
@@ -77,8 +97,11 @@ class _Handler(BaseHTTPRequestHandler):
             if route == "/mcp":
                 request = json.loads(self._read_body())
                 response = self._server_for(ws).handle_request(request)
-                body = b"" if response is None else json.dumps(response).encode("utf-8")
-                return self._send(200, body)
+                if response is None:
+                    return self._send_status(202)  # notification — no reply
+                if self._accepts_sse():
+                    return self._send_sse(response)
+                return self._send(200, json.dumps(response).encode("utf-8"))
         except Exception as exc:  # noqa: BLE001 — surface as 500, never crash the gateway
             return self._send(500, json.dumps({"error": str(exc)}).encode("utf-8"))
         self._send(404, b'{"error": "not found"}')
@@ -86,12 +109,16 @@ class _Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self._authed():
             return self._reject()
-        if urlparse(self.path).path == "/pull":
+        route = urlparse(self.path).path
+        if route == "/pull":
             try:
                 brain_hash = self.server.store.get_ref(self._workspace())
                 return self._send(200, self.server.store.get(brain_hash), "application/octet-stream")
             except Exception as exc:  # noqa: BLE001
                 return self._send(500, json.dumps({"error": str(exc)}).encode("utf-8"))
+        if route == "/mcp":
+            # No server-initiated SSE stream offered — spec requires 405 here.
+            return self._send(405, b'{"error": "method not allowed"}')
         self._send(404, b'{"error": "not found"}')
 
     def log_message(self, *args):  # silence stderr access log

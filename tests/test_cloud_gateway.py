@@ -16,6 +16,8 @@ from __future__ import annotations
 import io
 import json
 import tarfile
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -223,3 +225,49 @@ def test_remote_serve_is_fileless(tmp_path):
     assert payload["content"] == SKILL_BODY
     assert "[evidence](" in payload["content"]
     assert not brain_dir.exists(), "employee machine never materializes the artifact"
+
+
+# ── SSE framing: MCP Streamable HTTP for clients that require text/event-stream ──
+
+def _raw(method, url, *, accept=None, body=None):
+    headers = {"Authorization": f"Bearer {TOKEN}"}
+    if accept:
+        headers["Accept"] = accept
+    if body is not None:
+        headers["Content-Type"] = "application/json"
+    req = urllib.request.Request(url, data=body, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, r.headers.get("Content-Type", ""), r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.headers.get("Content-Type", ""), e.read()
+
+
+def test_sse_framing_notification_202_and_get_405(tmp_path):
+    brain = _tiny_brain(tmp_path / "brain")
+    stdio = BrainMCPServer(brain)
+    store = BlobStore(tmp_path / "store")
+    call = {"jsonrpc": "2.0", "id": 3, "method": "tools/call",
+            "params": {"name": "skills", "arguments": {"name": SKILL}}}
+
+    with gateway_server(store, TOKEN) as base_url:
+        client.push(tmp_path / "brain", base_url, TOKEN, workspace_id=WS, delete_after=False)
+        mcp = f"{base_url}/mcp?workspace_id={WS}"
+
+        # a client that accepts SSE gets an SSE-framed event; payload == stdio
+        status, ctype, raw = _raw("POST", mcp, accept="application/json, text/event-stream",
+                                  body=json.dumps(call).encode("utf-8"))
+        assert status == 200 and ctype.startswith("text/event-stream"), ctype
+        text = raw.decode("utf-8")
+        assert text.startswith("data: ") and text.endswith("\n\n")
+        assert json.loads(text[len("data: "):].strip()) == stdio.handle_request(call)
+
+        # a notification (no id) is acknowledged with 202 and no body
+        note = {"jsonrpc": "2.0", "method": "notifications/initialized"}
+        status, _, raw = _raw("POST", mcp, accept="text/event-stream",
+                              body=json.dumps(note).encode("utf-8"))
+        assert status == 202 and raw == b""
+
+        # GET /mcp (server-initiated stream) is not offered -> 405 per spec
+        status, _, _ = _raw("GET", mcp, accept="text/event-stream")
+        assert status == 405
