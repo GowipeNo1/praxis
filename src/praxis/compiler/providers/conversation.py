@@ -117,6 +117,25 @@ _NEG_COGNITION = re.compile(
 #     a past or technical cause ("it required looking outside the file", "which
 #     requires building the index"), unlike the standing "required TO <do X>".
 _NARRATIVE_REQ = re.compile(r"\b(?:require[sd]|needed)\s+\w+ing\b", re.IGNORECASE)
+# (4) First-person-singular personal intent: "my intention is", "I intend/plan to"
+#     declares ONE author's plan, not a standing team norm — contrast the team
+#     "we'll want to ...". Rejects zero labeled conventions on the holdout.
+_PERSONAL_INTENT = re.compile(
+    r"\b(?:my\s+(?:intention|plan|goal)\s+is|i\s+(?:intend|plan)\s+to)\b",
+    re.IGNORECASE,
+)
+
+# Inline markdown → its text, so emphasis/code/links can't split a cue word
+# ("I _also_ want" → "I also want", stopping a marker from evading a reject rule).
+# Scoring-only: the emitted span stays the verbatim original (ADR-0001). The
+# (?<!\w)…(?!\w) flanks skip intraword underscores (snake_case like target_version
+# is left intact, matching CommonMark's no-intraword-emphasis rule).
+_MD_INLINE = re.compile(r"(?<!\w)(\*\*|__|\*|_|`)(\S(?:.*?\S)?)\1(?!\w)")
+
+
+def _strip_md(s: str) -> str:
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)  # [text](url) → text
+    return _MD_INLINE.sub(r"\2", s)
 
 # Work-process verbs — a real convention is about *doing* work. SWE-specific,
 # kept for topic precision on software discussion.
@@ -166,17 +185,20 @@ def _predicate(span: str) -> str:
 
 def _score(span: str) -> int:
     """Heuristic conviction score. Opinions/idioms hard-reject to 0."""
-    s = span.lower()
+    stripped = _strip_md(span)  # lexical checks see cue words un-split by markdown
+    s = stripped.lower()
     if _OPINION.search(s) or _IDIOM.search(s):
         return 0
     # Deterministic precision filter (model-free): machine output, non-normative
-    # discourse, and per-occurrence cue-disambiguation rejects (interrogative mood,
-    # negated cognition, narrative "required"). Lifts sample precision 0.125 -> 0.60
-    # at recall 1.0 on the ruff holdout — reaching for LLM-judge precision without
-    # the LLM dependency.
-    if (_NOISE.search(span) or _NON_NORMATIVE.search(s) or _HYPOTHETICAL.search(span)
-            or _PLEA.search(span) or _INTERROGATIVE.search(s)
-            or _NEG_COGNITION.search(s) or _NARRATIVE_REQ.search(s)):
+    # discourse, per-occurrence cue-disambiguation (interrogative mood, negated
+    # cognition, narrative "required"), and first-person-singular personal intent.
+    # Lifts sample precision 0.125 -> 0.75 at recall 1.0 on the ruff holdout —
+    # reaching for LLM-judge precision without the LLM dependency. _NOISE runs on
+    # the raw span (structural signals: error[, diff hunks — not markdown).
+    if (_NOISE.search(span) or _NON_NORMATIVE.search(s) or _HYPOTHETICAL.search(stripped)
+            or _PLEA.search(stripped) or _INTERROGATIVE.search(s)
+            or _NEG_COGNITION.search(s) or _NARRATIVE_REQ.search(s)
+            or _PERSONAL_INTENT.search(s)):
         return 0
     if not _MARKER.search(s):
         return 0

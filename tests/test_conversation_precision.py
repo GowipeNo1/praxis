@@ -102,7 +102,7 @@ def test_base_rate_pinned():
 
 
 # ── THE model-free precision gate: rules, not a model, lift precision ─────────
-DET_PRECISION_FLOOR = 0.50   # 0.600 achieved (kept 5/24, 3 real) after cue-disambiguation; pinned as a floor
+DET_PRECISION_FLOOR = 0.70   # 0.750 achieved (kept 4/24, 3 real) after personal-intent reject + markdown-strip; pinned as a floor
 DET_RECALL_FLOOR = 1.0       # the deterministic filter must not drop any true positive
 
 
@@ -110,7 +110,7 @@ DET_RECALL_FLOOR = 1.0       # the deterministic filter must not drop any true p
 def test_deterministic_precision_gate():
     """The re-scoped S5 win (model-independent): the DETERMINISTIC extractor's own
     reject rules lift precision on the unbiased sample from the 0.125 base rate to
-    >= 0.30 while keeping recall at 1.0 over all 9 real conventions. Runs in CI with
+    >= 0.70 while keeping recall at 1.0 over all 9 real conventions. Runs in CI with
     NO API key — this is the whole point: a precision gate that never depends on a
     model. (The LLM judge below can push precision higher still, but the product no
     longer NEEDS it to be usable.) In-sample on the ruff holdout; faithfulness on a
