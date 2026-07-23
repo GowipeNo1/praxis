@@ -15,6 +15,7 @@ Pipeline: cluster_claims -> draft_skill -> critique_skill -> render_skill.
 """
 from __future__ import annotations
 
+import heapq
 import re
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher
@@ -116,35 +117,65 @@ def _jaccard(a: set, b: set) -> float:
 
 def _subsplit(members: List[ClaimContract]) -> List[List[ClaimContract]]:
     """Split a large, heterogeneous topic group into content-coherent components via
-    connected components over a token-Jaccard graph (single-linkage-at-threshold —
-    deterministic, no k, stdlib). Returns [members] UNCHANGED unless the group is
-    large AND splits into >=2 components of >= MIN_CLUSTER_CLAIMS that together keep
-    most claims — so we never 'clean up' by stranding claims in dropped singletons.
-    ponytail: single-linkage can chain (A-B-C via weak links); raise SUBSPLIT_SIM or
-    move to average-linkage HAC (still stdlib) if a real corpus re-globs."""
+    AVERAGE-LINKAGE agglomerative clustering (UPGMA) over token-Jaccard, cut at
+    SUBSPLIT_SIM. Deterministic, no k, stdlib. Average linkage merges two clusters
+    only when the MEAN similarity across all cross-pairs clears the threshold, so a
+    single weak edge can't chain unrelated rules together (the failure mode of the
+    earlier connected-components/single-linkage pass). Lance-Williams incremental
+    update + a lazy-deletion heap keep it ~O(n^2 log n) — no numpy/scipy.
+
+    Returns [members] UNCHANGED unless the group is large AND splits into >=2
+    components of >= MIN_CLUSTER_CLAIMS that together keep most claims — so we never
+    'clean up' by stranding claims in dropped singletons."""
     n = len(members)
     if n < SUBSPLIT_MIN:
         return [members]
     toks = [_content_tokens(c.object) for c in members]
-    parent = list(range(n))
 
-    def find(x: int) -> int:
-        while parent[x] != x:
-            parent[x] = parent[parent[x]]
-            x = parent[x]
-        return x
-
+    # d[a][b] = current average-linkage similarity between clusters a and b.
+    d: Dict[int, Dict[int, float]] = {i: {} for i in range(n)}
+    heap: list = []
     for i in range(n):
         for j in range(i + 1, n):
-            if _jaccard(toks[i], toks[j]) >= SUBSPLIT_SIM:
-                ri, rj = find(i), find(j)
-                if ri != rj:
-                    parent[max(ri, rj)] = min(ri, rj)
+            s = _jaccard(toks[i], toks[j])
+            d[i][j] = d[j][i] = s
+            if s >= SUBSPLIT_SIM:
+                heapq.heappush(heap, (-s, i, j))  # tuple order → deterministic tie-break
 
-    comps: Dict[int, List[ClaimContract]] = {}
-    for i in range(n):
-        comps.setdefault(find(i), []).append(members[i])  # roots in index order → deterministic
-    usable = [p for p in comps.values() if len(p) >= MIN_CLUSTER_CLAIMS]
+    size = {i: 1 for i in range(n)}
+    membs: Dict[int, List[int]] = {i: [i] for i in range(n)}
+    alive = set(range(n))
+    nxt = n
+    while heap:
+        neg, a, b = heapq.heappop(heap)
+        if a not in alive or b not in alive:
+            continue  # stale (an endpoint already merged away)
+        if -neg < SUBSPLIT_SIM:
+            break  # best remaining valid pair is below the cut → stop merging
+        u = nxt
+        nxt += 1
+        su = size[a] + size[b]
+        size[u] = su
+        membs[u] = membs[a] + membs[b]
+        alive.discard(a)
+        alive.discard(b)
+        d[u] = {}
+        for k in alive:  # order-independent: UPGMA weighted average
+            avg = (size[a] * d[a].get(k, 0.0) + size[b] * d[b].get(k, 0.0)) / su
+            d[u][k] = d[k][u] = avg
+            if avg >= SUBSPLIT_SIM:
+                heapq.heappush(heap, (-avg, min(u, k), max(u, k)))
+        alive.add(u)
+        for k in list(d[a]):
+            d[k].pop(a, None)
+        for k in list(d[b]):
+            d[k].pop(b, None)
+        d.pop(a, None)
+        d.pop(b, None)
+
+    comps = sorted((sorted(membs[cid]) for cid in alive), key=lambda m: m[0])
+    parts = [[members[i] for i in comp] for comp in comps]
+    usable = [p for p in parts if len(p) >= MIN_CLUSTER_CLAIMS]
     if len(usable) >= 2 and sum(len(p) for p in usable) >= 0.6 * n:
         return usable
     return [members]
