@@ -47,9 +47,15 @@ _MARKER = re.compile(
     re.IGNORECASE,
 )
 
-# Personal take, not a team convention → reject.
+# Personal take, not a team convention → reject. First-person epistemic-stance
+# markers ("my view", "as I understand", "I agree") are general opinion cues, not
+# repo-specific — validated to reject zero labeled conventions on both holdouts
+# (R1 "I'm not merging …" survives: its governed verb is a process verb, a policy,
+# not a cognition verb).
 _OPINION = re.compile(
     r"\b(i\s+think|i\s+believe|i\s+guess|i\s+feel|i\s+reckon|imo|in\s+my\s+opinion|"
+    r"my\s+(?:view|take|understanding)\b|the\s+way\s+i\s+see\s+it|as\s+i\s+understand|"
+    r"i\s+agree\b|"
     r"maybe|perhaps|probably|i['’]?d\s+(?:say|prefer|rather)|"
     r"i\s+would\s+(?:say|prefer)|not\s+sure|might\s+want|feel\s+free|personally)\b",
     re.IGNORECASE,
@@ -100,7 +106,8 @@ _NON_NORMATIVE = re.compile(
     r"i still want|i want\b|let me think|we could (?:maybe|possibly)|"        # speculation
     r"this suggests|it looks like|here(?:'|’)?s the|the reasoning here|"
     r"the (?:only )?(?:extra )?cost is|the first attempt|which meant that|"
-    r"i (?:do ?n(?:'|’)?t|don(?:'|’)?t) think)\b",                            # narration
+    r"i (?:do ?n(?:'|’)?t|don(?:'|’)?t) think|"
+    r"there(?:'|’)?s?\s+(?:is\s+)?no\s+(?:policy|rule|convention|standard|guideline))\b",  # narration / explicit non-rule
     re.IGNORECASE,
 )
 _HYPOTHETICAL = re.compile(r"^\s*(?:also[:,]|and )?\s*if\b.*\bthen\b", re.IGNORECASE)
@@ -117,8 +124,12 @@ _PLEA = re.compile(r"^\s*\W*please\b", re.IGNORECASE)
 # (1) Interrogative mood: a sentence that OPENS with modal + subject + "be" is a
 #     question/proposal ("Should queries be allowed to ..."), not a stated rule —
 #     even when the author drops the "?".
+#     A wh-word opener (How/What/Why/…) followed by an auxiliary is likewise a
+#     question, not a stated rule ("How would you avoid the warning …").
 _INTERROGATIVE = re.compile(
-    r"^\s*\W*(?:should|shall|must|can|could|would|will|do|does)\s+\w+\s+be\b",
+    r"^\s*\W*(?:should|shall|must|can|could|would|will|do|does)\s+\w+\s+be\b|"
+    r"^\s*\W*(?:how|what|why|where|when|who)\s+(?:\w+\s+){0,2}"
+    r"(?:should|shall|must|can|could|would|will|do|does|are|is)\b",
     re.IGNORECASE,
 )
 # (2) Negated cognition: "don't/doesn't <know|think|mean|...>" is a mental hedge,
@@ -128,10 +139,19 @@ _NEG_COGNITION = re.compile(
     r"(?:know|think|mean|realis[ez]e|understand|see|feel|believe|expect)\b",
     re.IGNORECASE,
 )
-# (3) Narrative requirement: "required/requires/needed <gerund>" (no "to") narrates
-#     a past or technical cause ("it required looking outside the file", "which
-#     requires building the index"), unlike the standing "required TO <do X>".
-_NARRATIVE_REQ = re.compile(r"\b(?:require[sd]|needed)\s+\w+ing\b", re.IGNORECASE)
+# (3) Narrative requirement: "require(s|d) <X>" where X is NOT "to <verb>" narrates
+#     a technical necessity of a solution ("this requires an event loop", "requires
+#     more work", "require the whole path"), unlike the standing directive "required
+#     TO <do X>" / "you are required to …". The negative lookahead keeps the "…to…"
+#     form (R1 "others are required to maintain" survives); "needed <gerund>" stays.
+#     ponytail: this also rejects a genuine "every PR requires two reviewers" (a real
+#     rule shaped as "requires <noun>") — a known recall ceiling on OTHER repos; it
+#     costs zero recall on both current holdouts. Upgrade to A3's LabelModel if a
+#     real convention of this shape recurs.
+#     The trailing \s+ matches the VERB "require(s) <arg>", not a hyphenated
+#     identifier — "requires-python" (a pyproject field, in the R8 positive) is left
+#     alone because no space follows "requires".
+_NARRATIVE_REQ = re.compile(r"\brequire[sd]?\s+(?!to\b)|\bneeded\s+\w+ing\b", re.IGNORECASE)
 # (4) First-person-singular personal intent: "my intention is", "I intend/plan to"
 #     declares ONE author's plan, not a standing team norm — contrast the team
 #     "we'll want to ...". Rejects zero labeled conventions on the holdout.

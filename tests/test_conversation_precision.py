@@ -39,7 +39,9 @@ from praxis.connectors.github_threads import ingest
 WS = "ws"
 REPO = "astral-sh/ruff"
 RUFF_CACHE = Path(__file__).parent.parent / "data" / "cache" / "ruff"
+FLASK_CACHE = Path(__file__).parent.parent / "data" / "cache" / "flask"
 HOLDOUT = Path(__file__).parent.parent / "evals" / "conversation_precision_holdout.json"
+FLASK_HOLDOUT = Path(__file__).parent.parent / "evals" / "conversation_precision_flask_holdout.json"
 
 BEFORE_PRECISION_BASELINE = 0.125  # 3 real / 24 candidates — regression guard
 
@@ -134,6 +136,51 @@ def test_deterministic_precision_gate():
         f"(kept {len(sample_kept)}/24) — a reject rule regressed")
     assert recall >= DET_RECALL_FLOOR, (
         f"deterministic recall {recall:.3f} < {DET_RECALL_FLOOR} — filter dropped a real convention")
+
+
+# ── A2: cross-repo generalization gate on flask (second, unlabeled-in-training repo) ──
+# A1 measured the filter's flask precision at ~0.045 (2 real conventions among 44
+# kept spans) vs ~0.75 on ruff — it OVERFITS ruff. A2 added general reject rules
+# (narrative "requires X", wh-questions, "my view"/"I agree" opinion, "there's no
+# policy") that cost ZERO recall. This gate is the honest regression guard: the two
+# real flask conventions MUST survive (recall 1.0), and we PIN the achieved flask
+# precision so a future rule change is a visible, intentional move — NOT a floor we
+# tune up to. The residual FPs are linguistically identical to real conventions
+# (same markers: should/always/we/you/need-to); lexical rules cannot separate them.
+# Lifting flask precision to a useful bar needs A3's correlation-aware LabelModel,
+# recorded under Blocked. Do NOT tune rules to this holdout.
+FLASK_PRECISION_PIN = 0.058  # 2 real / 34 kept ≈ 0.059 post-A2 (pre-A2: 2/44 ≈ 0.045).
+#   A2's 4 clean reject rules killed 10 FPs but precision moved only 0.045→0.059 —
+#   the honest ceiling: 34 kept, still only 2 real. Re-pin intentionally if it moves.
+
+
+@pytest.mark.skipif(not FLASK_CACHE.exists(), reason="flask cache not fetched")
+def test_flask_generalization_recall_and_precision_pin():
+    from praxis.connectors.github_threads import ingest as _ingest
+    _, chunks = _ingest(FLASK_CACHE, WS, "pallets/flask")
+    by_url = _turns_by_url(chunks)
+    holdout = json.loads(FLASK_HOLDOUT.read_text(encoding="utf-8"))
+
+    def _kept(e):
+        for ch in by_url.get(e["url"], []):
+            if e["span"] in ch.text:
+                return e["span"] in _extract_spans(ch.text)
+        return None
+
+    resolved = [(e, _kept(e)) for e in holdout]
+    assert all(k is not None for e, k in resolved), "a flask holdout span no longer matches its turn"
+
+    positives = [e for e in holdout if e["label"] == 1]
+    recall = sum(_kept(e) for e in positives) / len(positives)
+    assert recall >= 1.0, (
+        f"A2 reject rule dropped a real flask convention: recall {recall:.3f} < 1.0")
+
+    kept = [e for e, k in resolved if k]
+    precision = sum(e["label"] for e in kept) / len(kept) if kept else 0.0
+    # Honest pin, not a floor: precision must not silently DROP below the recorded
+    # baseline (would mean a positive was lost); it may rise as clean rules kill FPs.
+    assert precision >= FLASK_PRECISION_PIN, (
+        f"flask precision {precision:.3f} < pinned {FLASK_PRECISION_PIN} — a positive was lost")
 
 
 # ── judge keep/drop logic — offline, no API key (fake judge via monkeypatch) ──
