@@ -170,9 +170,9 @@
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-149619773",
     "span": "I have discussed making release candidates with @mitsuhiko and he agreed with the idea.",
-    "label": 1,
+    "label": 0,
     "split": "flask-kept",
-    "note": "process decision: adopt release candidates (agreed w/ maintainer) [borderline]",
+    "note": "reviewed 1->0: anecdotal meeting note (an idea was agreed), not an actionable standing rule; borderline, founder may override",
     "label_provenance": "agent-proposed, pending founder certification"
   },
   {
@@ -242,9 +242,9 @@
   {
     "url": "https://github.com/pallets/flask/issues/1575#issuecomment-223390834",
     "span": "we don't need an open issue to track progress when we already have the milestones in the issue tracker.",
-    "label": 1,
+    "label": 0,
     "split": "flask-kept",
-    "note": "workflow convention: track progress via milestones, not an open issue [borderline]",
+    "note": "reviewed 1->0: verbatim span is a situational justification, not a clean standing convention; most likely founder-override candidate",
     "label_provenance": "agent-proposed, pending founder certification"
   },
   {
