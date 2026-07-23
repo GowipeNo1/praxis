@@ -134,3 +134,25 @@ def test_invariant_holds_on_real_ruff_data():
             assert c.metadata["evidence_url"]  # every real claim is citable
             total_claims += 1
     assert total_claims > 0, "expected some decision claims across real ruff threads"
+
+
+# S5 gate: faithfulness holds on a SECOND high-discussion public repo (pallets/flask)
+# with zero ruff-specific tuning. Same gitignored-cache pattern as ruff above — runs
+# where the cache was fetched (`fetch_threads('pallets/flask', FLASK_CACHE)`), skips in CI.
+FLASK_CACHE = Path(__file__).parent.parent / "data" / "cache" / "flask"
+FLASK_REPO = "pallets/flask"
+
+
+@pytest.mark.skipif(not FLASK_CACHE.exists(), reason="flask cache not fetched")
+def test_invariant_holds_on_second_repo():
+    """Extraction generalizes: 100% faithful on a different repo, no per-repo tuning."""
+    _, chunks = ingest(FLASK_CACHE, WS, FLASK_REPO)
+    compiler = ConversationCompiler()
+    total_claims = 0
+    for chunk in chunks:
+        _, claims, _ = compiler.compile_chunk(chunk, WS)
+        for c in claims:
+            assert c.object in chunk.text, f"unfaithful on {c.metadata.get('evidence_url')}"
+            assert c.metadata["evidence_url"]
+            total_claims += 1
+    assert total_claims > 0, "expected some decision claims across real flask threads"

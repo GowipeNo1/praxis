@@ -99,6 +99,11 @@ _TOOLS = [
         "description": "Lists claims with low confidence that warrant human review.",
         "inputSchema": {"type": "object", "properties": {}},
     },
+    {
+        "name": "governance.skill_drift",
+        "description": "Flags certified skills gone stale — a claim contradicts a skill step's rule.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
     # ── Session tools (Sprint 55) ────────────────────────────────────────────
     {
         "name": "session.create",
@@ -226,6 +231,8 @@ class BrainMCPServer:
             return _gov.governance_adrs(self._brain, arguments)
         if name == "governance.drift":
             return _gov.governance_drift(self._brain, arguments)
+        if name == "governance.skill_drift":
+            return _gov.skill_drift(self._brain, arguments)
         if name == "governance.reviews":
             return _gov.governance_reviews(self._brain, arguments)
 

@@ -122,6 +122,26 @@ def governance_drift(brain: LoadedBrain, args: Dict) -> Dict:
     }
 
 
+def skill_drift(brain: LoadedBrain, _args: Dict) -> Dict:
+    """Flag certified skills gone stale: a claim contradicts a skill step's rule.
+
+    Projection over the brain's certified skills (skills/*.md) + claims. Drift v0
+    (S5) catches polarity flips only — see distiller.skill_distiller.detect_drift."""
+    from praxis.distiller.skill_distiller import detect_drift, parse_skill_steps
+
+    skills_dir = brain.brain_dir / "skills"
+    skills = {}
+    if skills_dir.exists():
+        for path in sorted(skills_dir.glob("*.md")):
+            skills[path.stem] = parse_skill_steps(path.read_text(encoding="utf-8", errors="replace"))
+    stale = detect_drift(skills, brain.claims)
+    return {
+        "stale_skills": stale,
+        "total": len(stale),
+        "note": "Drift v0: a claim contradicts a certified rule with opposite polarity.",
+    }
+
+
 def governance_reviews(brain: LoadedBrain, _args: Dict) -> Dict:
     """List claims with low confidence that warrant human review."""
     threshold = 0.6

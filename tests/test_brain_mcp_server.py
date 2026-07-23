@@ -102,9 +102,11 @@ class TestTools:
         assert {"search", "ask", "graph", "skills"}.issubset(names)
         # Sprint 55: governance tools
         assert {"governance.status", "governance.adrs", "governance.drift", "governance.reviews"}.issubset(names)
+        # S5: skill drift
+        assert "governance.skill_drift" in names
         # Sprint 55: session tools
         assert {"session.create", "session.list", "session.get", "session.messages", "session.add_message", "session.context"}.issubset(names)
-        assert len(names) == 14
+        assert len(names) == 15
 
     def test_search_finds_matching_claim(self, brain):
         server = BrainMCPServer(brain)
@@ -174,7 +176,7 @@ class TestJsonRpcFraming:
         server = BrainMCPServer(brain)
         resp = server.handle_request({"jsonrpc": "2.0", "method": "tools/list", "id": 2})
         # 4 original + 4 governance + 6 session = 14
-        assert len(resp["result"]["tools"]) == 14
+        assert len(resp["result"]["tools"]) == 15
 
     def test_tools_call_wraps_result_as_text_content(self, brain):
         server = BrainMCPServer(brain)

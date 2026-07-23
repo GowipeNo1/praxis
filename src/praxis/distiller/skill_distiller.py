@@ -192,6 +192,78 @@ def is_certifiable(markdown: str) -> bool:
     return UNCITED not in markdown
 
 
+# ---------------------------------------------------------------------------
+# Drift v0 (S5) — a certified skill goes stale when a claim contradicts it.
+# Deterministic projection over claims, no LLM, no new object types.
+# v0 catches polarity flips only ("X must be Y" vs "X must NOT be Y"); a value
+# swap ("use tabs" vs "use spaces") needs semantics and is a known ceiling.
+# ---------------------------------------------------------------------------
+
+_NEGATION = re.compile(r"\b(not|never|no longer|cannot|can't|won't|don't|doesn't|shouldn't|mustn't|n't)\b",
+                       re.IGNORECASE)
+_STEP_RE = re.compile(r"^- (.+)$")
+_CITE_RE = re.compile(r"^\s+— \[[^\]]*\]\((\S+)\)\s*$")
+
+
+def _strip_negation(text: str) -> str:
+    """Fold negation words out so two objects that differ only in polarity match."""
+    stripped = _NEGATION.sub(" ", text.lower())
+    return re.sub(r"[^a-z0-9]+", " ", stripped).strip()
+
+
+def _has_negation(text: str) -> bool:
+    return bool(_NEGATION.search(text))
+
+
+def parse_skill_steps(markdown: str) -> List[SkillStep]:
+    """Parse a rendered SKILL.md back into its cited steps (object + permalink).
+
+    Mirrors render_skill's `- {object}` / `  — [evidence](url)` shape so drift can
+    project over certified skills stored as markdown in a brain artifact."""
+    steps: List[SkillStep] = []
+    lines = markdown.splitlines()
+    for i, line in enumerate(lines):
+        m = _STEP_RE.match(line)
+        if not m:
+            continue
+        url = ""
+        if i + 1 < len(lines):
+            c = _CITE_RE.match(lines[i + 1])
+            if c:
+                url = c.group(1)
+        steps.append(SkillStep(predicate="", object=m.group(1), evidence_url=url))
+    return steps
+
+
+def detect_drift(skills: Dict[str, List[SkillStep]], claims: List[ClaimContract]) -> List[Dict]:
+    """Return skills gone stale: a claim asserts a step's rule with opposite polarity.
+
+    A claim contradicts a step when their negation-stripped objects are near-identical
+    (difflib >= NEAR_DUP_RATIO) but their negation polarity differs."""
+    stale: List[Dict] = []
+    for name, steps in skills.items():
+        for step in steps:
+            step_core = _strip_negation(step.object)
+            if not step_core:
+                continue
+            step_neg = _has_negation(step.object)
+            for c in claims:
+                if _has_negation(c.object) == step_neg:
+                    continue  # same polarity => agreement, not contradiction
+                if SequenceMatcher(None, step_core, _strip_negation(c.object)).ratio() >= NEAR_DUP_RATIO:
+                    stale.append({
+                        "skill": name,
+                        "step": step.object,
+                        "contradicting_claim": c.object,
+                        "claim_evidence": (c.metadata or {}).get("evidence_url", ""),
+                    })
+                    break
+            else:
+                continue
+            break  # one contradiction is enough to mark the skill stale
+    return stale
+
+
 def distill(claims: List[ClaimContract]) -> List[SkillDraft]:
     """Full pipeline: cluster -> draft -> critique(faithfulness). Drafts that fail
     critique still return (with uncited steps intact) so `approve` — not the
