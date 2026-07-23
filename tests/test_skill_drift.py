@@ -1,10 +1,13 @@
 """S5 drift v0 — a certified skill goes stale when a new claim contradicts it.
 
-Drift v0 is a deterministic projection over claims (no LLM, no new object types):
-a certified skill step asserts a rule verbatim; a later claim that asserts the
-SAME rule with opposite polarity ("PRs must be reviewed" -> "PRs must NOT be
-reviewed") flags that skill stale. Value-swap contradictions ("use tabs" vs
-"use spaces") are an explicit v0 ceiling — polarity flip only.
+Drift is a deterministic projection over claims (no LLM, no new object types):
+a certified skill step asserts a rule verbatim; a later claim contradicting it
+flags the skill stale. Two shallow-feature shapes are caught (de Marneffe et al.
+ACL'08 "simpler" contradictions): polarity flip ("PRs must be reviewed" -> "must
+NOT be reviewed") and value swap on a functional attribute ("use tabs" -> "use
+spaces", "line length 88" -> "100"). Value swap fires only on curated single-
+valued attributes (Ritter et al. EMNLP'08 guardrail). Open-paraphrase antonyms
+outside the closed sets remain the ceiling (WordNet / NLI, model-backed).
 """
 from __future__ import annotations
 
@@ -55,10 +58,39 @@ def test_unrelated_claim_does_not_flag():
     assert detect_drift(skills, claims) == []
 
 
-def test_value_swap_is_a_known_v0_gap():
-    # v0 ceiling: a value swap on the same subject is NOT caught (needs semantics).
+def test_value_swap_closed_set_flags_stale():
+    # Closed-set functional attribute (indent-style): tabs vs spaces contradicts.
     skills = _skill("indent", "Use tabs for indentation")
     claims = [_claim("indent", "has_convention", "Use spaces for indentation")]
+    stale = detect_drift(skills, claims)
+    assert [s["skill"] for s in stale] == ["indent"]
+
+
+def test_value_swap_numeric_flags_stale():
+    skills = _skill("line-length", "Set the max line length to 88")
+    claims = [_claim("line-length", "has_convention", "Set the max line length to 100")]
+    assert [s["skill"] for s in detect_drift(skills, claims)] == ["line-length"]
+
+
+def test_non_functional_multivalue_does_not_flag():
+    # Guardrail (Ritter et al.): naming BOTH values isn't asserting a single one.
+    skills = _skill("indent", "Use tabs for indentation")
+    claims = [_claim("indent", "has_convention", "Use tabs and spaces are both fine for indentation")]
+    assert detect_drift(skills, claims) == []
+
+
+def test_value_swap_different_rule_does_not_flag():
+    # Same exclusive values but DIFFERENT rule (different subject) => not a conflict.
+    skills = _skill("indent", "Use tabs for indentation in the Makefile")
+    claims = [_claim("editorconfig", "has_convention", "Use spaces to align the changelog columns")]
+    assert detect_drift(skills, claims) == []
+
+
+def test_open_paraphrase_value_swap_is_the_ceiling():
+    # Not in any closed set (semantic antonym) — deterministic drift can't catch it;
+    # this is the documented WordNet/NLI escalation boundary, asserted as a gap.
+    skills = _skill("ci", "Deploys should be gradual")
+    claims = [_claim("ci", "has_convention", "Deploys should be immediate")]
     assert detect_drift(skills, claims) == []
 
 

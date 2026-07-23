@@ -195,14 +195,43 @@ def is_certifiable(markdown: str) -> bool:
 # ---------------------------------------------------------------------------
 # Drift v0 (S5) — a certified skill goes stale when a claim contradicts it.
 # Deterministic projection over claims, no LLM, no new object types.
-# v0 catches polarity flips only ("X must be Y" vs "X must NOT be Y"); a value
-# swap ("use tabs" vs "use spaces") needs semantics and is a known ceiling.
+# Two contradiction shapes, both shallow-feature (de Marneffe et al., ACL'08 —
+# antonymy + numeric mismatch are the "simpler", non-inferential category):
+#   1. polarity flip   — "X must be Y" vs "X must NOT be Y"
+#   2. value swap       — same rule, mutually-exclusive value ("tabs" vs "spaces",
+#                         "line length 88" vs "line length 100")
+# Value swap fires ONLY on a curated set of *functional* attributes (one value per
+# subject) — the false-positive guardrail from Ritter et al. (EMNLP'08): "we use
+# pytest AND unittest" must not flag, because that attribute isn't single-valued.
+# Ceiling: open-paraphrase antonyms outside the closed sets still need WordNet
+# (NLTK, Apache-2.0) or an NLI cross-encoder — the model-backed escalation rung.
 # ---------------------------------------------------------------------------
 
 _NEGATION = re.compile(r"\b(not|never|no longer|cannot|can't|won't|don't|doesn't|shouldn't|mustn't|n't)\b",
                        re.IGNORECASE)
 _STEP_RE = re.compile(r"^- (.+)$")
 _CITE_RE = re.compile(r"^\s+— \[[^\]]*\]\((\S+)\)\s*$")
+
+# Functional attributes with mutually-exclusive value buckets. An attribute fires
+# only when its `ctx` anchor is present in BOTH texts (so we're comparing the same
+# attribute) and each text draws from a DIFFERENT bucket. Curate conservatively —
+# every entry is a claim that this attribute takes exactly one value per project.
+_VALUE_FAMILIES = [
+    ("indent-style", re.compile(r"\b(indent\w*|tab\w*|space\w*)\b", re.IGNORECASE),
+     [{"tab", "tabs"}, {"space", "spaces"}]),
+    ("quote-style", re.compile(r"\bquot\w*\b", re.IGNORECASE),
+     [{"single"}, {"double"}]),
+    ("merge-strategy", re.compile(r"\b(merg\w*|rebas\w*|squash\w*)\b", re.IGNORECASE),
+     [{"merge"}, {"rebase"}, {"squash"}]),
+]
+# Numeric attributes: same attribute keyword in both + different number => conflict.
+_NUM_ATTRS = re.compile(
+    r"\b(line[\s-]?length|max[\s-]?line[\s-]?length|line[\s-]?width|"
+    r"tab[\s-]?width|indent(?:ation)?[\s-]?(?:width|size))\b",
+    re.IGNORECASE,
+)
+_NUM = re.compile(r"\b(\d+)\b")
+_WORD = re.compile(r"[a-z0-9]+")
 
 
 def _strip_negation(text: str) -> str:
@@ -213,6 +242,50 @@ def _strip_negation(text: str) -> str:
 
 def _has_negation(text: str) -> bool:
     return bool(_NEGATION.search(text))
+
+
+def _norm_attr(text: str) -> str:
+    return re.sub(r"[\s-]+", "", text.lower())
+
+
+def _devalue(text: str) -> str:
+    """Strip value tokens + numbers so the REMAINING rule text can be compared for
+    same-subject-ness (a value swap must otherwise be the same rule)."""
+    words = _WORD.findall(text.lower())
+    bucket_tokens = {w for _, _, buckets in _VALUE_FAMILIES for b in buckets for w in b}
+    return " ".join(w for w in words if w not in bucket_tokens and not w.isdigit())
+
+
+def _values_differ(a: str, b: str) -> bool:
+    """True iff a and b assign mutually-exclusive values to the same functional
+    attribute — a closed-set bucket mismatch or a numeric mismatch."""
+    for _, ctx, buckets in _VALUE_FAMILIES:
+        if not (ctx.search(a) and ctx.search(b)):
+            continue
+        ta, tb = set(_WORD.findall(a.lower())), set(_WORD.findall(b.lower()))
+        ba = {i for i, bk in enumerate(buckets) if ta & bk}
+        bb = {i for i, bk in enumerate(buckets) if tb & bk}
+        # each names exactly one bucket, and they differ. (If either names >1 —
+        # "tabs and spaces both fine" — it isn't asserting a single value: skip.)
+        if len(ba) == 1 and len(bb) == 1 and ba != bb:
+            return True
+    am, bm = _NUM_ATTRS.search(a), _NUM_ATTRS.search(b)
+    if am and bm and _norm_attr(am.group(1)) == _norm_attr(bm.group(1)):
+        na, nb = set(_NUM.findall(a)), set(_NUM.findall(b))
+        if na and nb and na.isdisjoint(nb):
+            return True
+    return False
+
+
+def _value_conflict(a: str, b: str) -> bool:
+    """a and b contradict by value swap: they disagree on a functional attribute's
+    value AND are otherwise the same rule (devalued cores near-duplicate)."""
+    if not _values_differ(a, b):
+        return False
+    ca, cb = _devalue(a), _devalue(b)
+    if not ca or not cb:
+        return False
+    return SequenceMatcher(None, ca, cb).ratio() >= NEAR_DUP_RATIO
 
 
 def parse_skill_steps(markdown: str) -> List[SkillStep]:
@@ -235,22 +308,26 @@ def parse_skill_steps(markdown: str) -> List[SkillStep]:
     return steps
 
 
-def detect_drift(skills: Dict[str, List[SkillStep]], claims: List[ClaimContract]) -> List[Dict]:
-    """Return skills gone stale: a claim asserts a step's rule with opposite polarity.
+def _contradicts(step_obj: str, step_core: str, step_neg: bool, claim_obj: str) -> bool:
+    """A claim contradicts a step by EITHER shape: polarity flip (same rule, opposite
+    negation) or value swap (same rule, mutually-exclusive functional value)."""
+    if _has_negation(claim_obj) != step_neg and step_core and (
+        SequenceMatcher(None, step_core, _strip_negation(claim_obj)).ratio() >= NEAR_DUP_RATIO
+    ):
+        return True
+    return _value_conflict(step_obj, claim_obj)
 
-    A claim contradicts a step when their negation-stripped objects are near-identical
-    (difflib >= NEAR_DUP_RATIO) but their negation polarity differs."""
+
+def detect_drift(skills: Dict[str, List[SkillStep]], claims: List[ClaimContract]) -> List[Dict]:
+    """Return skills gone stale: a claim contradicts a step by polarity flip or value
+    swap (see the module header). One contradiction marks a skill stale."""
     stale: List[Dict] = []
     for name, steps in skills.items():
         for step in steps:
             step_core = _strip_negation(step.object)
-            if not step_core:
-                continue
             step_neg = _has_negation(step.object)
             for c in claims:
-                if _has_negation(c.object) == step_neg:
-                    continue  # same polarity => agreement, not contradiction
-                if SequenceMatcher(None, step_core, _strip_negation(c.object)).ratio() >= NEAR_DUP_RATIO:
+                if _contradicts(step.object, step_core, step_neg, c.object):
                     stale.append({
                         "skill": name,
                         "step": step.object,
