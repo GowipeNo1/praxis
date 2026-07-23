@@ -29,7 +29,9 @@ amended explicitly. Two boundaries were on the table:
 
 **Compilation runs entirely on the client (praxis-cli on the user's machine); the cloud
 receives only the deterministic, hash-sealed brain artifact and serves it over a hosted
-MCP endpoint. Our cloud runs no model inference and never sees the raw repo.**
+MCP endpoint. Our cloud runs no model inference and never sees the raw repo. The local
+brain is transient: on a confirmed push it is deleted from the compiler's machine, and
+consuming employees never materialize it — they read from the cloud endpoint only.**
 
 Architecture (lean, single-tenant first — multi-tenant/billing stay post-YC per ADR-0004):
 
@@ -49,15 +51,25 @@ Architecture (lean, single-tenant first — multi-tenant/billing stay post-YC pe
    the **existing** `BrainMCPServer.handle_request` (`brain/mcp_server.py`) verbatim —
    HTTP/SSE is a transport wrapper, not a re-implementation. All state is the immutable
    blob + ref, so the gateway scales horizontally with no session store.
-4. **CLI as linker.** `praxis push` (compile locally → package → auth → PUT blob +
-   update ref), `praxis pull` (GET blob → verify hash → write local brain dir),
-   `praxis connect --remote` (already scaffolded in `connect_service.py`: writes the
-   hosted MCP entry instead of local stdio). Auth = a bearer workspace-API-key in the
-   CLI config (`~/.praxis`, never in-repo); server-issued, pasted once. No password
+4. **CLI as linker.** `praxis push` (compile locally → package → auth → PUT blob →
+   update ref → **on confirmed upload, securely delete `~/.praxis/brain/`**), `praxis
+   pull` (GET blob → verify hash → write local brain dir — an explicit opt-in for
+   offline/inspection, not the default consumption path), `praxis connect --remote`
+   (already scaffolded in `connect_service.py`: writes the hosted MCP entry instead of
+   local stdio, and **materializes no local brain dir** — the employee machine never
+   holds the artifact). Auth = a bearer workspace-API-key in the CLI config
+   (`~/.praxis`, never in-repo); server-issued, pasted once. No password
    handling in the CLI.
 5. **Max-privacy escape hatch.** The gateway is self-hostable — a partner who won't put
    even sealed source spans in our cloud runs the same gateway on their own infra. Same
    binary, same seal; only the host changes.
+6. **Transient local brain — delete is safe because compile is deterministic.** The
+   brain is a reproducible derivative of the repo (byte-identical rebuild from the same
+   commit — `artifact.py` guarantees it), so deleting it after a confirmed push loses no
+   precious state: `praxis build` regenerates it on demand. This makes the compiler's
+   machine hold the artifact only transiently, and consuming employees never hold it at
+   all (`connect --remote` writes no brain dir). The asset lives in one place — the
+   cloud (or self-hosted) endpoint — behind auth/subscription.
 
 ## Consequences
 
@@ -77,6 +89,15 @@ Architecture (lean, single-tenant first — multi-tenant/billing stay post-YC pe
   in our cloud — a real security boundary (bearer tokens in a managed secret store,
   per-workspace blob isolation, TLS). Recorded so the single-tenant cut is not mistaken
   for the finished trust surface. Multi-tenant auth/isolation = post-YC.
+- **Honest limit — anti-retention, not DRM.** Delete-after-push + fileless remote-serve
+  ensure *employees don't own the asset* — no one but the endpoint holds the brain file,
+  and access is gated by auth/subscription. This is deliberately **not** an
+  unbreakable-DRM claim: to be useful, served content (claims, certified skills) still
+  reaches the employee's IDE, where a determined user could capture what they're shown.
+  The design defends against casual retention and asset-walkaway, not against a
+  motivated exfiltrator with a live session. Recorded as a chosen trade, not an
+  oversight — the value is "the compiled brain is a subscription you consume, not a file
+  you keep," which holds even though rendered output is necessarily visible.
 - **Invariant 6 amendment (on record):** the product LLM path stays local/self-hosted —
   *unchanged and now stricter* (client-side, never our cloud). What changes is
   **residency**: the sealed brain may live in our cloud (opt-in push), or the partner
