@@ -406,3 +406,25 @@ def test_access_log_has_no_authorization_header(tmp_path, caplog):
     access = [r.getMessage() for r in caplog.records if "/push" in r.getMessage()]
     assert access, "an access line was logged"
     assert all(TOKEN not in m for m in access), "bearer token must never be logged"
+
+
+# ── rate limiting (per-IP token bucket on the open routes) ───────────────────────
+
+def test_token_bucket_refills_and_is_per_key():
+    from praxis.cloud.ratelimit import TokenBucketLimiter
+    lim = TokenBucketLimiter(rate_per_sec=1.0, burst=3)
+    assert [lim.allow("ip", now=0.0) for _ in range(4)] == [True, True, True, False]
+    assert lim.allow("ip", now=1.0) is True   # +1 token after 1s
+    assert lim.allow("ip", now=1.0) is False
+    assert lim.allow("other", now=1.0) is True  # independent key
+
+
+def test_gateway_rate_limits_then_429(tmp_path):
+    store = BlobStore(tmp_path / "store")
+    # tiny bucket, ~no refill within the test window
+    with gateway_server(store, TOKEN, rate_per_sec=0.0001, rate_burst=2) as base_url:
+        codes = [_raw("GET", f"{base_url}/pull?workspace_id={WS}")[0] for _ in range(5)]
+        assert 429 in codes, codes  # burst exhausted -> rate limited
+        # /health is exempt even under an exhausted bucket
+        with urllib.request.urlopen(f"{base_url}/health") as r:
+            assert r.status == 200

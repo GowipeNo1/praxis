@@ -22,6 +22,7 @@ from urllib.parse import urlparse, parse_qs
 
 from praxis.brain.artifact import load_artifact
 from praxis.brain.mcp_server import BrainMCPServer
+from praxis.cloud.ratelimit import TokenBucketLimiter
 from praxis.cloud.store import BlobStore
 from praxis.cloud.auth import (
     AuthError, issue_session, verify_session, workspace_id_for,
@@ -84,6 +85,23 @@ class _Handler(BaseHTTPRequestHandler):
 
     def _workspace(self) -> str:
         return parse_qs(urlparse(self.path).query).get("workspace_id", [""])[0]
+
+    def _client_key(self) -> str:
+        """Rate-limit key = the client IP. Behind a proxy, set PRAXIS_TRUST_XFF to the
+        number of trusted hops so we read that many entries from the RIGHT of
+        X-Forwarded-For (the left is client-supplied and spoofable). Unset => the direct
+        peer, which behind a proxy degrades per-IP fairness to a safe global cap."""
+        hops = self.server.trust_xff_hops
+        if hops:
+            parts = [p.strip() for p in
+                     self.headers.get("X-Forwarded-For", "").split(",") if p.strip()]
+            if len(parts) >= hops:
+                return parts[-hops]
+        return self.client_address[0]
+
+    def _rate_ok(self) -> bool:
+        lim = self.server.rate_limiter
+        return lim is None or lim.allow(self._client_key())
 
     def _server_for(self, workspace_id: str) -> BrainMCPServer:
         """Resolve workspace -> hash -> load once (cached by hash), verify seal.
@@ -192,6 +210,8 @@ class _Handler(BaseHTTPRequestHandler):
         if int(self.headers.get("Content-Length", 0)) > MAX_BODY:
             return self._send(413, b'{"error": "payload too large"}')
         self._read_body()  # drain the request body even on error paths (keep-alive safety)
+        if not self._rate_ok():
+            return self._send(429, b'{"error": "rate limited"}')
         route = urlparse(self.path).path
         if self.server.session_secret:
             return self._post_session(route)
@@ -237,8 +257,10 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         route = urlparse(self.path).path
-        if route == "/health":  # unauthenticated liveness probe for deploy platforms
+        if route == "/health":  # unauthenticated liveness probe — exempt from rate limiting
             return self._send(200, b'{"status": "ok"}')
+        if not self._rate_ok():
+            return self._send(429, b'{"error": "rate limited"}')
         if route == "/mcp":
             # No server-initiated SSE stream offered — spec requires 405 here.
             return self._send(405, b'{"error": "method not allowed"}')
@@ -307,7 +329,8 @@ def _verified_hash_from_tar(tar_bytes: bytes) -> str:
 
 def _make_server(store: BlobStore, token, host: str, port: int,
                  *, session_secret=None, authz=None, github_resolver=None,
-                 login_resolver=None) -> HTTPServer:
+                 login_resolver=None, rate_per_sec=None, rate_burst=None,
+                 trust_xff_hops=0) -> ThreadingHTTPServer:
     # Threaded so one slow request (notably the unauthenticated /auth/github outbound
     # GitHub call, 15s timeout) can't freeze every other tenant. Thread-safety rests on:
     # FTS conn is check_same_thread=False + lock-guarded (read-only after build);
@@ -325,17 +348,24 @@ def _make_server(store: BlobStore, token, host: str, port: int,
     httpd.authz = authz
     httpd.github_resolver = github_resolver
     httpd.login_resolver = login_resolver
+    # Off unless a positive rate is passed — the embedding/test API stays limiter-free;
+    # main() supplies production defaults from env (secure-by-default there).
+    httpd.rate_limiter = (TokenBucketLimiter(rate_per_sec, rate_burst)
+                          if rate_per_sec and rate_per_sec > 0 else None)
+    httpd.trust_xff_hops = trust_xff_hops
     return httpd
 
 
 @contextmanager
 def gateway_server(store: BlobStore, token, host: str = "127.0.0.1", port: int = 0,
                    *, session_secret=None, authz=None, github_resolver=None,
-                   login_resolver=None):
+                   login_resolver=None, rate_per_sec=None, rate_burst=None,
+                   trust_xff_hops=0):
     """Run the gateway in a background thread; yield its base_url. For tests + local runs."""
     httpd = _make_server(store, token, host, port, session_secret=session_secret,
                          authz=authz, github_resolver=github_resolver,
-                         login_resolver=login_resolver)
+                         login_resolver=login_resolver, rate_per_sec=rate_per_sec,
+                         rate_burst=rate_burst, trust_xff_hops=trust_xff_hops)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     try:
@@ -365,13 +395,19 @@ def main():  # pragma: no cover — `python -m praxis.cloud.gateway`
     # per-user GitHub auth + workspace ownership. Absent => ADR-0006 shared token.
     session_secret = os.environ.get("PRAXIS_SESSION_SECRET") or None
     _require_auth_configured(token, session_secret)
-    kwargs = {}
+    # Rate limiting ON by default in production (per-IP token bucket); set
+    # PRAXIS_RATE_PER_SEC=0 to disable. PRAXIS_TRUST_XFF = trusted proxy hops.
+    kwargs = {
+        "rate_per_sec": float(os.environ.get("PRAXIS_RATE_PER_SEC", "10")),
+        "rate_burst": float(os.environ.get("PRAXIS_RATE_BURST", "60")),
+        "trust_xff_hops": int(os.environ.get("PRAXIS_TRUST_XFF", "0")),
+    }
     if session_secret:
         from praxis.cloud.store import AuthStore
         from praxis.cloud.auth import resolve_github_identity, resolve_github_login
-        kwargs = {"session_secret": session_secret, "authz": AuthStore(store.root),
-                  "github_resolver": resolve_github_identity,
-                  "login_resolver": resolve_github_login}
+        kwargs.update({"session_secret": session_secret, "authz": AuthStore(store.root),
+                       "github_resolver": resolve_github_identity,
+                       "login_resolver": resolve_github_login})
     httpd = _make_server(store, token, host, port, **kwargs)
     logging.basicConfig(
         level=logging.INFO,

@@ -16,6 +16,9 @@ inference** and never receives a raw repo — only sealed artifacts, on explicit
 | `PRAXIS_CLOUD_PORT` | `8899` | Listen port (Cloud Run's injected `$PORT` wins). |
 | `PRAXIS_ALLOW_NO_AUTH` | *(unset)* | Escape hatch for local dev only. With **neither** `PRAXIS_CLOUD_TOKEN` nor `PRAXIS_SESSION_SECRET` set the gateway **refuses to boot**; set this to `1` to run wide-open deliberately. Never set it in a deployment. |
 | `PRAXIS_MAX_BRAIN_BYTES` | `2147483648` (2 GiB) | Decompressed-size ceiling on a pushed/materialized brain (decompression-bomb guard). Raise per deployment if legitimate brains ever approach it. |
+| `PRAXIS_RATE_PER_SEC` | `10` | Per-IP token-bucket refill rate (tokens/sec) on all non-`/health` routes. Set `0` to disable rate limiting. |
+| `PRAXIS_RATE_BURST` | `60` | Per-IP burst capacity — the most requests one IP can make back-to-back before the refill rate governs. |
+| `PRAXIS_TRUST_XFF` | `0` | Number of trusted proxy hops. `0` keys the rate limiter on the direct peer; behind a proxy set it so the client IP is read that many entries from the **right** of `X-Forwarded-For` (the left is spoofable). |
 
 **Two auth modes**, selected purely by whether `PRAXIS_SESSION_SECRET` is set:
 
