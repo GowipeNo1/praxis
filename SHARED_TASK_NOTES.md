@@ -246,3 +246,21 @@ the source of truth but NOT publicly installable as-is. (eldrion-cli no longer r
 
 **GCS note:** the `praxis-gw-fbfa3c-downloads` bucket I created earlier was the wrong mechanism and
 has been DELETED. No org-policy change needed.
+
+**HOST RESOLVED — eldrion.in = GowipeNo1/Eldrion, a Vite SPA on Vercel (private repo, TS).**
+The infra is already there: `vercel.json` has `{"/dist/(.*)" → "/dist/$1"}` BEFORE the SPA
+catch-all `{"/(.*)" → "/index.html"}`, and `public/` already serves `install.sh/ps1/bat` +
+an empty `public/dist/`. So the working index host is the eldrion.in Vercel site, NOT the
+aspirational releases.eldrion.ai. Concrete plan:
+  1. Copy praxis-cli's generated `dist/simple/` tree → Eldrion repo `public/dist/simple/`.
+     Served at https://www.eldrion.in/dist/simple/ ; the existing `/dist/(.*)` rewrite already
+     exempts it from the SPA fallback (likely NO vercel.json change). Vercel serves .whl as
+     octet-stream — fine for pip. PUBLIC (SPA password gate is client-side JS, doesn't cover
+     static /dist/ — same posture as the already-public install.sh there).
+  2. Repoint praxis-cli README `--extra-index-url` → https://www.eldrion.in/dist/simple/ praxis-cli
+  3. Website content: the existing public/install.sh (7KB) is ELDRION's installer — decide
+     replace-with-praxis vs add-alongside (brand-mixing: eldrion.in hosting praxis is the
+     user's explicit choice). Update the SPA page's install command + version too.
+  4. Push Eldrion repo → Vercel auto-deploys. Then verify `pip install --extra-index-url
+     https://www.eldrion.in/dist/simple/ praxis-cli` in a clean venv.
+  5. Still do: single-source praxis-cli version (kill hardcoded 1.9.0), bump.
