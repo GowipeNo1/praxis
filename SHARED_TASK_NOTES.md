@@ -264,3 +264,19 @@ aspirational releases.eldrion.ai. Concrete plan:
   4. Push Eldrion repo → Vercel auto-deploys. Then verify `pip install --extra-index-url
      https://www.eldrion.in/dist/simple/ praxis-cli` in a clean venv.
   5. Still do: single-source praxis-cli version (kill hardcoded 1.9.0), bump.
+
+**DONE (2026-07-24) — praxis-cli now installs from eldrion.in, live + verified.**
+Deployed to the Eldrion Vercel site (repo GowipeNo1/Eldrion, commit 4e3650c):
+`public/dist/simple/praxis-cli/` (PEP 503) added ALONGSIDE the existing eldrion index
+(root index lists both); `public/dist/praxis_cli-0.1.0…whl` + `latest.txt`→praxis;
+install.sh/.ps1/.bat rebranded eldrion→praxis (eldrion.in domain kept); cli-studio
+install cmd → `https://eldrion.in/dist/simple/ praxis-cli`. praxis-cli README repointed
+(commit 0966e77). VERIFIED: clean-venv `pip install --extra-index-url
+https://eldrion.in/dist/simple/ praxis-cli` → `praxis --help` works; direct wheel path 200.
+NOTE: eldrion's real release artifacts (wheels 1.9.6–1.9.10, EldrionAtlas.exe, dist/index.html)
+were PRESERVED, not deleted — so 1.9.x is eldrion's genuine version, and praxis-cli's
+hardcoded CURRENT_VERSION="1.9.0" is inherited donor cruft. STILL OPEN: single-source the
+praxis-cli version via importlib.metadata + bump; the `update` cmd checks GitHub Releases
+(praxis-cli private, no releases) — a separate channel from this pip index. Optional:
+purge the unreferenced eldrion loose wheels/exe from public/dist for a pure-praxis dist
+(needs explicit go-ahead — real artifacts).
