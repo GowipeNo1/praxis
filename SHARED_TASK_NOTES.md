@@ -305,3 +305,19 @@ shown against the live index yet — the fix ships IN 0.1.2, so only 0.1.2+ carr
 updater and 0.1.2 is currently the max published; it fires for real on the next release (0.1.3).
 Distribution thread is now fully coherent (install + update both via eldrion.in). GitHub-releases
 channel retired.
+
+**DONE (2026-07-24) — auto-sync on git push (0.1.3, live) + update-display fix (0.1.4, committed not deployed).**
+praxis-cli:
+- 7390ebb / a1130c1: `praxis push` now installs a fail-open git pre-push hook (new
+  stdlib-only `services/autosync_service.py`) so every subsequent `git push` runs
+  `praxis build && praxis push`. Team-wide as each dev's first push installs it. Re-entry
+  guarded (PRAXIS_AUTOSYNC). Extracted to a service to avoid a circular import that
+  corrupted command registration (root-caused via a "No such command 'push'" exit-2).
+  Shipped as 0.1.3, deployed to eldrion.in (Eldrion 37d1cbe), verified: clean install →
+  0.1.3 with autosync module present.
+- b8965cf: FOUND+FIXED a latent bug — `praxis update` consumed the status generator with a
+  `for` loop (swallows StopIteration) so it ALWAYS printed "up to date" even when a newer
+  wheel existed; now driven with next(). Regression test added. Bumped 0.1.4 — NOT yet
+  deployed (HEAD 0.1.4, published latest 0.1.3); deploy is a pending decision.
+Suite 1054/3. NOTE: all updater fixes only take effect from the version that ships them, so
+0.1.4 must be published before `praxis update` displays correctly for anyone.
