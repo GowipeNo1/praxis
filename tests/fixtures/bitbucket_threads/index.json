@@ -1,0 +1,9 @@
+{
+  "repo": "team/proj",
+  "host": "bitbucket",
+  "api_base": "https://api.bitbucket.org",
+  "thread_count": 1,
+  "threads": [
+    { "id": 7, "title": "Adopt squash-merge policy", "comments": 2 }
+  ]
+}

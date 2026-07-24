@@ -40,6 +40,13 @@ def test_ingest_routes_gitlab_by_index_host():
     assert any("/-/merge_requests/7#note_" in c.metadata["url"] for c in chunks)
 
 
+def test_ingest_routes_bitbucket_by_index_host():
+    docs, chunks = ingest(FIX / "bitbucket_threads", "ws", "team/proj")
+    assert len(docs) == 1 and len(chunks) == 3
+    # a bitbucket-routed chunk carries the bitbucket comment permalink shape
+    assert any("/pull-requests/7#comment-" in c.metadata["url"] for c in chunks)
+
+
 def test_ingest_legacy_cache_without_host_routes_github():
     # the github fixture predates the host field — it must still route to github.
     docs, chunks = ingest(FIX / "github_threads", "ws", "astral-sh/ruff")

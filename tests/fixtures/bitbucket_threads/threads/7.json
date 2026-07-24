@@ -1,0 +1,43 @@
+{
+  "pr": {
+    "id": 7,
+    "title": "Adopt squash-merge policy",
+    "description": "Contributors must squash their commits before merging.",
+    "state": "MERGED",
+    "author": { "display_name": "Alice" },
+    "created_on": "2023-11-14T10:00:00Z",
+    "updated_on": "2023-11-15T10:00:00Z",
+    "comment_count": 2,
+    "links": { "html": { "href": "https://bitbucket.org/team/proj/pull-requests/7" } }
+  },
+  "comments": [
+    {
+      "id": 101,
+      "content": { "raw": "You should always run the linter before pushing." },
+      "deleted": false,
+      "user": { "display_name": "Bob" },
+      "created_on": "2023-11-14T11:00:00Z"
+    },
+    {
+      "id": 102,
+      "content": { "raw": "This comment was removed." },
+      "deleted": true,
+      "user": { "display_name": "Bitbucket" },
+      "created_on": "2023-11-14T11:05:00Z"
+    },
+    {
+      "id": 103,
+      "content": { "raw": "" },
+      "deleted": false,
+      "user": { "display_name": "Carol" },
+      "created_on": "2023-11-14T11:10:00Z"
+    },
+    {
+      "id": 104,
+      "content": { "raw": "We must get approval from a maintainer before landing." },
+      "deleted": false,
+      "user": { "display_name": "Carol" },
+      "created_on": "2023-11-14T11:20:00Z"
+    }
+  ]
+}

@@ -13,7 +13,7 @@ import urllib.parse
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
-from praxis.connectors import github_threads, gitlab_threads
+from praxis.connectors import bitbucket_threads, github_threads, gitlab_threads
 from praxis.contracts.chunk_contract import ChunkContract
 from praxis.contracts.document_contract import DocumentContract
 
@@ -82,6 +82,8 @@ def fetch_threads(
     host, slug = parse_repo(url_or_slug, host)
     if host == "gitlab":
         gitlab_threads.fetch_threads(slug, cache_dir, api_base=api_base, **kw)
+    elif host == "bitbucket":
+        bitbucket_threads.fetch_threads(slug, cache_dir, api_base=api_base, **kw)
     elif host == "github":
         github_threads.fetch_threads(slug, cache_dir, **kw)
     else:
@@ -111,4 +113,6 @@ def ingest(
     host = _host_of(cache_dir)
     if host == "gitlab":
         return gitlab_threads.ingest(cache_dir, workspace, repo)
+    if host == "bitbucket":
+        return bitbucket_threads.ingest(cache_dir, workspace, repo)
     return github_threads.ingest(cache_dir, workspace, repo)
