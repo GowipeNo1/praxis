@@ -1,0 +1,9 @@
+{
+  "repo": "acme/widgets",
+  "host": "gitlab",
+  "api_base": "https://gitlab.com",
+  "thread_count": 1,
+  "threads": [
+    { "iid": 7, "title": "Adopt squash-merge policy", "comments": 2 }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "mr": {
+    "iid": 7,
+    "title": "Adopt squash-merge policy",
+    "description": "Contributors must squash their commits before merging.",
+    "web_url": "https://gitlab.com/acme/widgets/-/merge_requests/7",
+    "state": "merged",
+    "author": { "username": "alice" },
+    "created_at": "2023-11-14T10:00:00Z",
+    "updated_at": "2023-11-15T10:00:00Z",
+    "user_notes_count": 2
+  },
+  "notes": [
+    {
+      "id": 101,
+      "body": "You should always run the linter before pushing.",
+      "system": false,
+      "author": { "username": "bob" },
+      "created_at": "2023-11-14T11:00:00Z"
+    },
+    {
+      "id": 102,
+      "body": "changed milestone to %v1.0",
+      "system": true,
+      "author": { "username": "gitlab-bot" },
+      "created_at": "2023-11-14T11:05:00Z"
+    },
+    {
+      "id": 103,
+      "body": "",
+      "system": false,
+      "author": { "username": "carol" },
+      "created_at": "2023-11-14T11:10:00Z"
+    },
+    {
+      "id": 104,
+      "body": "We must get approval from a maintainer before landing.",
+      "system": false,
+      "author": { "username": "carol" },
+      "created_at": "2023-11-14T11:20:00Z"
+    }
+  ]
+}

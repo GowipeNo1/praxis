@@ -103,7 +103,7 @@ def compile_cached_threads(cache: Path, repo: str):
     """Compile cached threads -> (entities, claims). Entities deduped by id (one
     Process entity per thread). Shared by `draft` (claims only) and `build`."""
     from praxis.compiler.providers.conversation import ConversationCompiler
-    from praxis.connectors.github_threads import ingest
+    from praxis.connectors.dispatch import ingest
 
     _, chunks = ingest(cache, "ws", repo)
     comp = ConversationCompiler()
