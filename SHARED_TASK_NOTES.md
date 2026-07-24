@@ -321,3 +321,18 @@ praxis-cli:
   deployed (HEAD 0.1.4, published latest 0.1.3); deploy is a pending decision.
 Suite 1054/3. NOTE: all updater fixes only take effect from the version that ships them, so
 0.1.4 must be published before `praxis update` displays correctly for anyone.
+
+**DONE (2026-07-24) — praxis-cli bug audit (3 parallel agents, each finding verified against code).**
+Fixed (praxis-cli 4adcb19, at unreleased 0.1.4 so it bundles with the update-display fix):
+- HIGH is_workspace_locked() prefix-matched the `workspace="..."` pointer → every initialized
+  project reported "locked", breaking use/rename/delete. Exact-key match now; regression test.
+- HIGH missing `Optional` import → import crash on Py 3.10–3.13 (masked on dev's 3.14 by PEP 649).
+- MED get_active_workspace() same prefix flaw; identity.user_id→cloud_user_id (swallowed AttrErr).
+- MED chunk end_line off-by-one (counted trailing newline; ranges inclusive) → wrong citation ranges.
+- MED UTF-8 misdetected as latin-1 when a multibyte char straddles the 4096-byte sample → mojibake
+  + wrong sha256. Incremental decoder now.
+DEFERRED (owner's design call, NOT bugs to blind-fix): markdown "Document Preamble" non-verbatim
+claim object (ADR-0001 structural-claim intent); JSON chunk line-range guesses; KnowledgeCompiler
+silent chunk-drop (no-silent-caps); policy evaluator in-place mutation; github_auth hardcoded
+api.praxis.in host. Verify method caught a false alarm (agent said workspace crash happens "now";
+actually 3.14 masks it — bug real only on 3.10–3.13).
