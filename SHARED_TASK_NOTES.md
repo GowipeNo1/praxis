@@ -186,3 +186,24 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 - **ECC AgentShield** → S7 ingested-content guardrails (prompt-injection surface).
 - **modelcontextprotocol/inspector** (MIT, pin ≥ 0.14.1 — CVE-2025-49596) → S3 MCP testing.
 - **DeepEval** (Apache-2.0) + **Inspect AI** (MIT) → S5 evals; promptfoo optional-only (OpenAI-acquired Mar 2026).
+
+## 2026-07-24 — Gateway hardening (production-audit follow-up, off-sprint)
+
+`/production-audit` scored the cloud serving gateway 64/100 (Risky) — security fundamentals
+strong, gaps operational. Fixed all six findings across two green commits (38e130d, 624516d),
+faithcheck green, pushed main. Stdlib-only, no new deps.
+
+- **BLOCKER fail-open auth:** `gateway.main()` now refuses to boot with neither
+  `PRAXIS_CLOUD_TOKEN` nor `PRAXIS_SESSION_SECRET` (escape: `PRAXIS_ALLOW_NO_AUTH=1`).
+- **BLOCKER no CI:** added `.github/workflows/ci.yml` (Python 3.14, `pytest -q` = incl. the
+  faithfulness gate; live/cache tests self-skip on the runner). First actual CI behind the ADRs' "CI gate".
+- **DoS:** `HTTPServer`→`ThreadingHTTPServer`; FTS conn `check_same_thread=False`+lock (read-only
+  after build); `_server_for` cache_lock; AuthStore RMW locked + atomic `os.replace`.
+- **Decompression bomb:** streaming byte/member caps in `_verified_hash_from_tar` + `materialize`
+  (`PRAXIS_MAX_BRAIN_BYTES` 2 GiB default, `MAX_TAR_MEMBERS` 10k).
+- **Observability:** stdlib logging — access line (no Authorization header), 500 logs full trace
+  server-side + returns generic body (stop leaking `str(exc)`).
+- **Hermetic suite:** `test_after_precision_gate` now needs `PRAXIS_LIVE_GATE=1` **and**
+  `GEMINI_API_KEY` — a stale shell key no longer triggers an accidental live judge call (this
+  resolves the recurring env-coupling failure noted earlier). Suite: 287 passed, 4 skipped clean.
+- **Docs:** rollback/incident runbook appended to `docs/deploy-gateway.md`.
