@@ -280,3 +280,15 @@ praxis-cli version via importlib.metadata + bump; the `update` cmd checks GitHub
 (praxis-cli private, no releases) — a separate channel from this pip index. Optional:
 purge the unreferenced eldrion loose wheels/exe from public/dist for a pure-praxis dist
 (needs explicit go-ahead — real artifacts).
+
+**DONE (2026-07-24) — version single-sourced + bumped to 0.1.1, live.**
+praxis-cli 1d56b43: killed hardcoded CURRENT_VERSION="1.9.0" in update_service →
+current_version() via importlib.metadata; version.py _cli_version delegates to it
+(also fixed the old pkg_version("praxis") bug — pkg is "praxis-cli", always returned
+"dev"); update.py dynamic; update hint host-agnostic (no eldrion.in in the CLI); two
+version-coupled tests fixed. Suite 1049/3. Deployed to eldrion.in (Eldrion e162761):
+0.1.1 wheel + latest.txt→0.1.1; index lists 0.1.0 AND 0.1.1; 0.1.0 + eldrion preserved.
+VERIFIED: clean-venv install from eldrion.in → 0.1.1; `praxis version` → 0.1.1.
+Remaining: `praxis update` checks GitHub Releases (praxis-cli private, no releases) — a
+separate channel from the pip index; wire it to the index or cut GH releases if update-
+notifications are wanted. Optional eldrion loose-wheel/exe purge still needs go-ahead.
