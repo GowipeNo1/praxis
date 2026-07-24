@@ -95,6 +95,23 @@ def provision_workspace(base_url: str, session_token: str, name: Optional[str] =
     return json.loads(raw)["workspace_id"]
 
 
+def add_member(base_url: str, session_token: str, workspace_id: str, *,
+               login: Optional[str] = None, github_id: Optional[str] = None) -> Dict:
+    """Grant another GitHub user read access to a workspace you own (ADR-0007). The
+    member can then serve/pull the certified brain but never push. Returns the
+    gateway's {workspace_id, github_id, added}."""
+    body: Dict = {"workspace_id": workspace_id}
+    if github_id is not None:
+        body["github_id"] = str(github_id)
+    elif login is not None:
+        body["login"] = login
+    else:
+        raise ValueError("add_member needs a login or github_id")
+    raw = _request("POST", f"{base_url}/workspace/members", session_token,
+                   body=json.dumps(body).encode("utf-8"), content_type="application/json")
+    return json.loads(raw)
+
+
 def push_bytes(tar_bytes: bytes, base_url: str, token: Optional[str], *, workspace_id: str) -> str:
     raw = _request("POST", f"{base_url}/push?workspace_id={workspace_id}", token,
                    body=tar_bytes, content_type="application/octet-stream")

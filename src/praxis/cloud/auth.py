@@ -115,3 +115,23 @@ def resolve_github_identity(github_token: str) -> dict:  # pragma: no cover — 
     except Exception as exc:
         raise AuthError(f"github verification failed: {exc}") from None
     return {"id": str(data["id"]), "login": data["login"]}
+
+
+def resolve_github_login(login: str) -> str:  # pragma: no cover — network
+    """Public GET /users/<login> -> the account's numeric id, so an owner can add a
+    member by their GitHub handle. No token needed (public endpoint); ids are the
+    rename-stable key we actually store."""
+    import urllib.request
+
+    if not login:
+        raise AuthError("missing github login")
+    slug = normalize_workspace_name(login)  # reject anything but [a-z0-9-]
+    req = urllib.request.Request(
+        f"https://api.github.com/users/{slug}",
+        headers={"Accept": "application/vnd.github+json", "User-Agent": "praxis-gateway"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as r:
+            return str(json.loads(r.read())["id"])
+    except Exception as exc:
+        raise AuthError(f"github login lookup failed: {exc}") from None

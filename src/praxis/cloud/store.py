@@ -68,9 +68,10 @@ class BlobStore:
 class AuthStore:
     """Workspace ownership + session revocation (ADR-0007).
 
-    Two JSON files in the SAME root as the blobs — no new database, the gateway
-    stays "serverless with object state." owners.json: `workspace_id -> owner id`
-    (a future `members` list lands here too); revoked.json: revoked session jtis.
+    Three JSON files in the SAME root as the blobs — no new database, the gateway
+    stays "serverless with object state." owners.json: `workspace_id -> owner id`;
+    members.json: `workspace_id -> [member github_id, ...]` (read-only sharing,
+    ADR-0007); revoked.json: revoked session jtis.
 
     ponytail: read-through JSON, no in-process cache — single-tenant files are
     tiny; add a cache (invalidate-on-write) only if throughput ever demands it.
@@ -81,6 +82,7 @@ class AuthStore:
     def __init__(self, root: Path):
         self.root = Path(root)
         self._owners = self.root / "owners.json"
+        self._members = self.root / "members.json"
         self._revoked = self.root / "revoked.json"
 
     def _load(self, path: Path) -> dict:
@@ -109,6 +111,25 @@ class AuthStore:
 
     def owns(self, github_id: str, workspace_id: str) -> bool:
         return self._load(self._owners).get(workspace_id) == str(github_id)
+
+    # ── members (read-only sharing: B executes a skill A certified) ────────────
+    def add_member(self, workspace_id: str, github_id: str) -> bool:
+        """Grant read access. Idempotent; returns True if newly added. The owner is
+        already a reader via `owns`, so re-adding them is a no-op."""
+        members = self._load(self._members)
+        ids = members.setdefault(workspace_id, [])
+        if str(github_id) in ids or self.owns(github_id, workspace_id):
+            return False
+        ids.append(str(github_id))
+        self._write(self._members, members)
+        return True
+
+    def is_member(self, github_id: str, workspace_id: str) -> bool:
+        return str(github_id) in self._load(self._members).get(workspace_id, [])
+
+    def can_read(self, github_id: str, workspace_id: str) -> bool:
+        """Read gate (pull / mcp): owner OR a shared member. Write stays owner-only."""
+        return self.owns(github_id, workspace_id) or self.is_member(github_id, workspace_id)
 
     # ── revocation (immediate kill despite a still-valid signature) ───────────
     def revoke(self, jti: str) -> None:

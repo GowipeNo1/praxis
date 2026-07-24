@@ -127,8 +127,11 @@ class _Handler(BaseHTTPRequestHandler):
         return verify_session(self.server.session_secret, token,
                               is_revoked=self.server.authz.is_revoked)
 
-    def _authorize(self, ident: dict, ws: str) -> bool:
+    def _owns(self, ident: dict, ws: str) -> bool:
         return self.server.authz.owns(ident["sub"], ws)
+
+    def _can_read(self, ident: dict, ws: str) -> bool:
+        return self.server.authz.can_read(ident["sub"], ws)
 
     def _auth_github(self):
         """Exchange a GitHub user token for a praxis session token. Open route —
@@ -155,6 +158,28 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send(400, json.dumps({"error": str(exc)}).encode("utf-8"))
         ws, created = self.server.authz.provision(ws, ident["sub"])
         self._send(200, json.dumps({"workspace_id": ws, "created": created}).encode("utf-8"))
+
+    def _add_member(self, ident: dict):
+        """Owner grants read access to another GitHub user (by id or login). Only the
+        owner of the target workspace may add members (checked below)."""
+        try:
+            payload = json.loads(self._read_body() or b"{}")
+            ws = payload.get("workspace_id", "")
+            member_id = payload.get("github_id")
+            if member_id is None:
+                login = payload.get("login")
+                if not login:
+                    raise ValueError("github_id or login required")
+                member_id = self.server.login_resolver(login)
+        except AuthError as exc:
+            return self._send(400, json.dumps({"error": str(exc)}).encode("utf-8"))
+        except Exception as exc:  # noqa: BLE001 — malformed member request -> 400
+            return self._send(400, json.dumps({"error": f"invalid member request: {exc}"}).encode("utf-8"))
+        if not self._owns(ident, ws):  # only the owner may share their workspace
+            return self._send(403, b'{"error": "forbidden"}')
+        added = self.server.authz.add_member(ws, str(member_id))
+        self._send(200, json.dumps({"workspace_id": ws, "github_id": str(member_id),
+                                    "added": added}).encode("utf-8"))
 
     def do_POST(self):
         if int(self.headers.get("Content-Length", 0)) > MAX_BODY:
@@ -185,8 +210,12 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send(401, json.dumps({"error": str(exc)}).encode("utf-8"))
         if route == "/workspace":
             return self._provision_workspace(ident)
+        if route == "/workspace/members":
+            return self._add_member(ident)  # authorizes owner-only internally
         ws = self._workspace()
-        if not self._authorize(ident, ws):
+        # write (/push) stays owner-only; read (/mcp) allows shared members.
+        allowed = self._owns(ident, ws) if route == "/push" else self._can_read(ident, ws)
+        if not allowed:
             return self._send(403, b'{"error": "forbidden"}')
         try:
             if route == "/push":
@@ -212,7 +241,7 @@ class _Handler(BaseHTTPRequestHandler):
                 ident = self._identity()
             except AuthError as exc:
                 return self._send(401, json.dumps({"error": str(exc)}).encode("utf-8"))
-            if not self._authorize(ident, self._workspace()):
+            if not self._can_read(ident, self._workspace()):  # members may pull too
                 return self._send(403, b'{"error": "forbidden"}')
         elif not self._authed():
             return self._reject()
@@ -250,7 +279,8 @@ def _verified_hash_from_tar(tar_bytes: bytes) -> str:
 
 
 def _make_server(store: BlobStore, token, host: str, port: int,
-                 *, session_secret=None, authz=None, github_resolver=None) -> HTTPServer:
+                 *, session_secret=None, authz=None, github_resolver=None,
+                 login_resolver=None) -> HTTPServer:
     # ponytail: single-threaded — the cached BrainMCPServer holds a per-thread
     # sqlite (FTS) conn, and single-tenant needs no concurrency. Swap to a worker
     # pool / ASGI (with check_same_thread conns) if throughput matters (post-YC).
@@ -263,15 +293,18 @@ def _make_server(store: BlobStore, token, host: str, port: int,
     httpd.session_secret = session_secret
     httpd.authz = authz
     httpd.github_resolver = github_resolver
+    httpd.login_resolver = login_resolver
     return httpd
 
 
 @contextmanager
 def gateway_server(store: BlobStore, token, host: str = "127.0.0.1", port: int = 0,
-                   *, session_secret=None, authz=None, github_resolver=None):
+                   *, session_secret=None, authz=None, github_resolver=None,
+                   login_resolver=None):
     """Run the gateway in a background thread; yield its base_url. For tests + local runs."""
     httpd = _make_server(store, token, host, port, session_secret=session_secret,
-                         authz=authz, github_resolver=github_resolver)
+                         authz=authz, github_resolver=github_resolver,
+                         login_resolver=login_resolver)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     try:
@@ -294,9 +327,10 @@ def main():  # pragma: no cover — `python -m praxis.cloud.gateway`
     kwargs = {}
     if session_secret:
         from praxis.cloud.store import AuthStore
-        from praxis.cloud.auth import resolve_github_identity
+        from praxis.cloud.auth import resolve_github_identity, resolve_github_login
         kwargs = {"session_secret": session_secret, "authz": AuthStore(store.root),
-                  "github_resolver": resolve_github_identity}
+                  "github_resolver": resolve_github_identity,
+                  "login_resolver": resolve_github_login}
     httpd = _make_server(store, token, host, port, **kwargs)
     mode = "per-user" if session_secret else ("shared-token" if token else "OFF")
     print(f"praxis cloud gateway on http://{host}:{port} (auth={mode})")

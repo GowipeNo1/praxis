@@ -14,6 +14,7 @@ request; a tiny owners/revoked store gives ownership + immediate revocation.
 from __future__ import annotations
 
 import io
+import json
 import tarfile
 from pathlib import Path
 
@@ -41,6 +42,7 @@ SKILL_BODY = (
 _IDENTITIES = {
     "gho_alice": {"id": "1001", "login": "alice"},
     "gho_bob": {"id": "2002", "login": "bob"},
+    "gho_carol": {"id": "3003", "login": "carol"},
 }
 
 
@@ -49,6 +51,14 @@ def _resolver(github_token: str) -> dict:
     if ident is None:
         raise AuthError("bad github token")
     return ident
+
+
+def _login_resolver(login: str) -> str:
+    """login -> github_id, mirroring the public GET /users/<login> lookup. No network."""
+    for ident in _IDENTITIES.values():
+        if ident["login"] == login:
+            return ident["id"]
+    raise AuthError(f"no such github user: {login}")
 
 
 def _tiny_brain(brain_dir: Path):
@@ -73,7 +83,8 @@ def _session_gateway(tmp_path, *, secret=SECRET):
     store = BlobStore(tmp_path / "store")
     authz = AuthStore(tmp_path / "store")
     return gateway_server(store, None, session_secret=secret, authz=authz,
-                          github_resolver=_resolver), store, authz
+                          github_resolver=_resolver,
+                          login_resolver=_login_resolver), store, authz
 
 
 # ── 1. session issue + verify; tampered / expired -> 401 ─────────────────────────
@@ -243,3 +254,92 @@ def test_secret_rotation_invalidates_sessions(tmp_path):
             client.remote_call(base_url, s, ws,
                                {"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
         assert e.value.status == 401
+
+
+# ── 7. members / sharing: B executes a skill A certified (the SPRINTS S8 gate) ───
+
+def test_member_can_read_the_certified_skill_but_cannot_push(tmp_path):
+    """Alice certifies + pushes a brain, then shares her workspace with Bob. Bob's
+    agent serves (mcp) and pulls the certified skill, but Bob still cannot push —
+    read-only sharing. This is the docs/SPRINTS.md S8 gate: one user executes a
+    skill another certified."""
+    _tiny_brain(tmp_path / "brain")
+    gw, _, authz = _session_gateway(tmp_path)
+    with gw as base_url:
+        sa = client.authenticate(base_url, "gho_alice")["session_token"]
+        sb = client.authenticate(base_url, "gho_bob")["session_token"]
+        ws = client.provision_workspace(base_url, sa, "shared")
+        client.push(tmp_path / "brain", base_url, sa, workspace_id=ws, delete_after=False)
+
+        skill_req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                     "params": {"name": "skills", "arguments": {"name": SKILL}}}
+        # before sharing: bob is forbidden everywhere
+        with pytest.raises(client.CloudError) as e0:
+            client.remote_call(base_url, sb, ws, skill_req)
+        assert e0.value.status == 403
+
+        # alice adds bob as a member (by github_id)
+        out = client.add_member(base_url, sa, ws, github_id="2002")
+        assert out["added"] is True and out["github_id"] == "2002"
+        assert authz.is_member("2002", ws)
+
+        # bob now SERVES the certified skill (executes what alice certified) ...
+        served = client.remote_call(base_url, sb, ws, skill_req)
+        # the certified rule + its citation come back in the served payload
+        assert "Always branch before committing." in json.dumps(served)
+        assert "CONTRIBUTING.md#L10" in json.dumps(served)
+        # ... and can pull it ...
+        client.pull(ws, base_url, sb, tmp_path / "bob-pull")
+        # ... but still cannot push (write stays owner-only)
+        with pytest.raises(client.CloudError) as ew:
+            client.push(tmp_path / "brain", base_url, sb, workspace_id=ws, delete_after=False)
+        assert ew.value.status == 403
+
+
+def test_non_member_still_forbidden_everywhere(tmp_path):
+    """Sharing with Bob grants Carol nothing — a third identity is still 403 on
+    mcp / pull / push."""
+    _tiny_brain(tmp_path / "brain")
+    gw, _, _ = _session_gateway(tmp_path)
+    with gw as base_url:
+        sa = client.authenticate(base_url, "gho_alice")["session_token"]
+        sc = client.authenticate(base_url, "gho_carol")["session_token"]
+        ws = client.provision_workspace(base_url, sa, "shared")
+        client.push(tmp_path / "brain", base_url, sa, workspace_id=ws, delete_after=False)
+        client.add_member(base_url, sa, ws, github_id="2002")  # bob, not carol
+
+        mcp = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+        for call in (
+            lambda: client.remote_call(base_url, sc, ws, mcp),
+            lambda: client.pull(ws, base_url, sc, tmp_path / "c-pull"),
+            lambda: client.push(tmp_path / "brain", base_url, sc, workspace_id=ws, delete_after=False),
+        ):
+            with pytest.raises(client.CloudError) as e:
+                call()
+            assert e.value.status == 403
+
+
+def test_only_owner_may_add_members(tmp_path):
+    """Bob (a non-owner) cannot add himself — or anyone — to alice's workspace."""
+    _tiny_brain(tmp_path / "brain")
+    gw, _, authz = _session_gateway(tmp_path)
+    with gw as base_url:
+        sa = client.authenticate(base_url, "gho_alice")["session_token"]
+        sb = client.authenticate(base_url, "gho_bob")["session_token"]
+        ws = client.provision_workspace(base_url, sa, "shared")
+        with pytest.raises(client.CloudError) as e:
+            client.add_member(base_url, sb, ws, github_id="2002")
+        assert e.value.status == 403
+        assert not authz.is_member("2002", ws)
+
+
+def test_add_member_by_login_resolves_to_id(tmp_path):
+    """Owner can share by GitHub handle; the gateway resolves it to the stable id."""
+    _tiny_brain(tmp_path / "brain")
+    gw, _, authz = _session_gateway(tmp_path)
+    with gw as base_url:
+        sa = client.authenticate(base_url, "gho_alice")["session_token"]
+        ws = client.provision_workspace(base_url, sa, "shared")
+        out = client.add_member(base_url, sa, ws, login="bob")
+        assert out["github_id"] == "2002" and out["added"] is True
+        assert authz.is_member("2002", ws)
