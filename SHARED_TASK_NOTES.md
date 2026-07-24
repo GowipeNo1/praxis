@@ -292,3 +292,16 @@ VERIFIED: clean-venv install from eldrion.in → 0.1.1; `praxis version` → 0.1
 Remaining: `praxis update` checks GitHub Releases (praxis-cli private, no releases) — a
 separate channel from the pip index; wire it to the index or cut GH releases if update-
 notifications are wanted. Optional eldrion loose-wheel/exe purge still needs go-ahead.
+
+**DONE (2026-07-24) — `praxis update` wired to the eldrion.in index (0.1.2 live).**
+praxis-cli 418f9c5: fetch_latest_version() reads https://eldrion.in/dist/latest.txt and
+parses the version from the wheel name (was the GitHub Releases API — private repo, no
+releases, never fired). Rebrand test allows the eldrion.in domain; bumped 0.1.1→0.1.2
+(updater is a code change → needs a fresh wheel). Suite 1049/3. Deployed to eldrion.in
+(Eldrion 5bab37e): 0.1.2 wheel + latest.txt→0.1.2; index lists 0.1.0/0.1.1/0.1.2; nothing
+deleted. VERIFIED live: fresh install → 0.1.2; the new updater reads latest=0.1.2 from the
+index and reports up-to-date. NOTE: the "update available" path is unit-tested but can't be
+shown against the live index yet — the fix ships IN 0.1.2, so only 0.1.2+ carries the working
+updater and 0.1.2 is currently the max published; it fires for real on the next release (0.1.3).
+Distribution thread is now fully coherent (install + update both via eldrion.in). GitHub-releases
+channel retired.
