@@ -8,6 +8,7 @@ non-streaming Streamable-HTTP shape a local gateway needs (reuse ladder rung 3).
 """
 from __future__ import annotations
 
+import hmac
 import io
 import json
 import os
@@ -20,12 +21,17 @@ from urllib.parse import urlparse, parse_qs
 from praxis.brain.artifact import load_artifact
 from praxis.brain.mcp_server import BrainMCPServer
 from praxis.cloud.store import BlobStore
+from praxis.cloud.auth import (
+    AuthError, issue_session, verify_session, workspace_id_for,
+)
 
 MANIFEST_MEMBER = "manifest.json"
+MAX_BODY = 512 * 1024 * 1024  # reject oversized uploads before reading (DoS guard)
 
 
 class _Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    timeout = 30  # socket read timeout — a stalled connection can't hang the server
 
     # server-injected: self.server.store / .token / .cache
     def _authed(self) -> bool:
@@ -33,7 +39,7 @@ class _Handler(BaseHTTPRequestHandler):
         if not expected:
             return True
         auth = self.headers.get("Authorization", "")
-        return auth == f"Bearer {expected}"
+        return hmac.compare_digest(auth, f"Bearer {expected}")  # constant-time
 
     def _send(self, status: int, body: bytes, content_type: str = "application/json"):
         self.send_response(status)
@@ -46,7 +52,11 @@ class _Handler(BaseHTTPRequestHandler):
         self._send(401, b'{"error": "unauthorized"}')
 
     def _read_body(self) -> bytes:
-        return self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        # Read once and cache: error paths (401/403) must still consume the body,
+        # or HTTP/1.1 keep-alive resets the socket (WinError 10053 on Windows).
+        if getattr(self, "_body_cache", None) is None:
+            self._body_cache = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        return self._body_cache
 
     def _accepts_sse(self) -> bool:
         return "text/event-stream" in self.headers.get("Accept", "")
@@ -81,28 +91,109 @@ class _Handler(BaseHTTPRequestHandler):
             self.server.cache[brain_hash] = cached
         return cached
 
+    # ── serving bodies (reused verbatim by both auth modes) ──────────────────
+    def _do_push(self, ws: str):
+        tar_bytes = self._read_body()
+        try:
+            # Recompute the hash from the payload's OWN bytes and require it to
+            # match the declared manifest — never trust the client-declared key,
+            # or one tenant could overwrite another's content-addressed blob.
+            brain_hash = _verified_hash_from_tar(tar_bytes)
+        except Exception as exc:  # noqa: BLE001 — malformed/mismatched push -> 400
+            return self._send(400, json.dumps({"error": f"invalid push: {exc}"}).encode("utf-8"))
+        self.server.store.put(brain_hash, tar_bytes)
+        self.server.store.set_ref(ws, brain_hash)
+        self.server.cache.pop(brain_hash, None)
+        self._send(200, json.dumps({"brain_hash": brain_hash}).encode("utf-8"))
+
+    def _do_mcp(self, ws: str):
+        request = json.loads(self._read_body())
+        response = self._server_for(ws).handle_request(request)
+        if response is None:
+            return self._send_status(202)  # notification — no reply
+        if self._accepts_sse():
+            return self._send_sse(response)
+        self._send(200, json.dumps(response).encode("utf-8"))
+
+    def _do_pull(self, ws: str):
+        brain_hash = self.server.store.get_ref(ws)
+        self._send(200, self.server.store.get(brain_hash), "application/octet-stream")
+
+    # ── session mode (ADR-0007): identity + per-workspace ownership authz ────
+    def _identity(self) -> dict:
+        """Verify the bearer session token -> payload, or raise AuthError (->401)."""
+        auth = self.headers.get("Authorization", "")
+        token = auth[len("Bearer "):] if auth.startswith("Bearer ") else ""
+        return verify_session(self.server.session_secret, token,
+                              is_revoked=self.server.authz.is_revoked)
+
+    def _authorize(self, ident: dict, ws: str) -> bool:
+        return self.server.authz.owns(ident["sub"], ws)
+
+    def _auth_github(self):
+        """Exchange a GitHub user token for a praxis session token. Open route —
+        the GitHub token IS the credential; it is verified, used once, not stored."""
+        try:
+            github_token = json.loads(self._read_body()).get("github_token", "")
+            ident = self.server.github_resolver(github_token)
+        except AuthError as exc:
+            return self._send(401, json.dumps({"error": str(exc)}).encode("utf-8"))
+        except Exception:  # noqa: BLE001 — any resolver/parse failure is an auth failure
+            return self._send(401, b'{"error": "github auth failed"}')
+        session = issue_session(self.server.session_secret,
+                                github_id=ident["id"], login=ident["login"])
+        self._send(200, json.dumps({"session_token": session,
+                                    "login": ident["login"], "github_id": ident["id"]}).encode("utf-8"))
+
+    def _provision_workspace(self, ident: dict):
+        """Namespace the workspace under the CALLER's own login (so no one can
+        provision under another identity), record ownership, idempotent."""
+        try:
+            name = json.loads(self._read_body() or b"{}").get("name")
+            ws = workspace_id_for(ident["login"], name)
+        except AuthError as exc:
+            return self._send(400, json.dumps({"error": str(exc)}).encode("utf-8"))
+        ws, created = self.server.authz.provision(ws, ident["sub"])
+        self._send(200, json.dumps({"workspace_id": ws, "created": created}).encode("utf-8"))
+
     def do_POST(self):
+        if int(self.headers.get("Content-Length", 0)) > MAX_BODY:
+            return self._send(413, b'{"error": "payload too large"}')
+        self._read_body()  # drain the request body even on error paths (keep-alive safety)
+        route = urlparse(self.path).path
+        if self.server.session_secret:
+            return self._post_session(route)
+        # shared-token / open mode (ADR-0006, single operator) — unchanged
         if not self._authed():
             return self._reject()
-        route = urlparse(self.path).path
         ws = self._workspace()
         try:
             if route == "/push":
-                tar_bytes = self._read_body()
-                brain_hash = _hash_from_tar(tar_bytes)
-                self.server.store.put(brain_hash, tar_bytes)
-                self.server.store.set_ref(ws, brain_hash)
-                self.server.cache.pop(brain_hash, None)
-                return self._send(200, json.dumps({"brain_hash": brain_hash}).encode("utf-8"))
+                return self._do_push(ws)
             if route == "/mcp":
-                request = json.loads(self._read_body())
-                response = self._server_for(ws).handle_request(request)
-                if response is None:
-                    return self._send_status(202)  # notification — no reply
-                if self._accepts_sse():
-                    return self._send_sse(response)
-                return self._send(200, json.dumps(response).encode("utf-8"))
+                return self._do_mcp(ws)
         except Exception as exc:  # noqa: BLE001 — surface as 500, never crash the gateway
+            return self._send(500, json.dumps({"error": str(exc)}).encode("utf-8"))
+        self._send(404, b'{"error": "not found"}')
+
+    def _post_session(self, route: str):
+        if route == "/auth/github":
+            return self._auth_github()
+        try:
+            ident = self._identity()
+        except AuthError as exc:
+            return self._send(401, json.dumps({"error": str(exc)}).encode("utf-8"))
+        if route == "/workspace":
+            return self._provision_workspace(ident)
+        ws = self._workspace()
+        if not self._authorize(ident, ws):
+            return self._send(403, b'{"error": "forbidden"}')
+        try:
+            if route == "/push":
+                return self._do_push(ws)
+            if route == "/mcp":
+                return self._do_mcp(ws)
+        except Exception as exc:  # noqa: BLE001
             return self._send(500, json.dumps({"error": str(exc)}).encode("utf-8"))
         self._send(404, b'{"error": "not found"}')
 
@@ -110,30 +201,56 @@ class _Handler(BaseHTTPRequestHandler):
         route = urlparse(self.path).path
         if route == "/health":  # unauthenticated liveness probe for deploy platforms
             return self._send(200, b'{"status": "ok"}')
-        if not self._authed():
-            return self._reject()
-        if route == "/pull":
-            try:
-                brain_hash = self.server.store.get_ref(self._workspace())
-                return self._send(200, self.server.store.get(brain_hash), "application/octet-stream")
-            except Exception as exc:  # noqa: BLE001
-                return self._send(500, json.dumps({"error": str(exc)}).encode("utf-8"))
         if route == "/mcp":
             # No server-initiated SSE stream offered — spec requires 405 here.
             return self._send(405, b'{"error": "method not allowed"}')
-        self._send(404, b'{"error": "not found"}')
+        if route != "/pull":
+            return self._send(404, b'{"error": "not found"}')
+
+        if self.server.session_secret:
+            try:
+                ident = self._identity()
+            except AuthError as exc:
+                return self._send(401, json.dumps({"error": str(exc)}).encode("utf-8"))
+            if not self._authorize(ident, self._workspace()):
+                return self._send(403, b'{"error": "forbidden"}')
+        elif not self._authed():
+            return self._reject()
+        try:
+            return self._do_pull(self._workspace())
+        except Exception as exc:  # noqa: BLE001
+            return self._send(500, json.dumps({"error": str(exc)}).encode("utf-8"))
 
     def log_message(self, *args):  # silence stderr access log
         pass
 
 
-def _hash_from_tar(tar_bytes: bytes) -> str:
+def _verified_hash_from_tar(tar_bytes: bytes) -> str:
+    """Recompute the artifact hash from the tar's non-manifest members and require
+    it to equal the declared manifest.brainHash. A mismatch (or missing manifest)
+    raises — so a tenant cannot store bytes under someone else's hash (ADR-0007)."""
+    from praxis.brain.artifact import _compute_hash
+
+    files: dict[str, bytes] = {}
+    declared = None
     with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:gz") as tar:
-        manifest = json.loads(tar.extractfile(MANIFEST_MEMBER).read())
-    return manifest["brainHash"]
+        for m in tar.getmembers():
+            if not m.isfile():
+                continue
+            data = tar.extractfile(m).read()
+            if m.name == MANIFEST_MEMBER:
+                declared = json.loads(data)["brainHash"]
+            else:
+                files[m.name] = data
+    if declared is None:
+        raise ValueError("push payload has no manifest")
+    if _compute_hash(files) != declared:
+        raise ValueError("declared brain_hash does not match payload content")
+    return declared
 
 
-def _make_server(store: BlobStore, token, host: str, port: int) -> HTTPServer:
+def _make_server(store: BlobStore, token, host: str, port: int,
+                 *, session_secret=None, authz=None, github_resolver=None) -> HTTPServer:
     # ponytail: single-threaded — the cached BrainMCPServer holds a per-thread
     # sqlite (FTS) conn, and single-tenant needs no concurrency. Swap to a worker
     # pool / ASGI (with check_same_thread conns) if throughput matters (post-YC).
@@ -141,13 +258,20 @@ def _make_server(store: BlobStore, token, host: str, port: int) -> HTTPServer:
     httpd.store = store
     httpd.token = token
     httpd.cache = {}
+    # ADR-0007 per-user auth: set session_secret to switch from shared-token to
+    # session mode (identity + per-workspace ownership authz). None => ADR-0006.
+    httpd.session_secret = session_secret
+    httpd.authz = authz
+    httpd.github_resolver = github_resolver
     return httpd
 
 
 @contextmanager
-def gateway_server(store: BlobStore, token, host: str = "127.0.0.1", port: int = 0):
+def gateway_server(store: BlobStore, token, host: str = "127.0.0.1", port: int = 0,
+                   *, session_secret=None, authz=None, github_resolver=None):
     """Run the gateway in a background thread; yield its base_url. For tests + local runs."""
-    httpd = _make_server(store, token, host, port)
+    httpd = _make_server(store, token, host, port, session_secret=session_secret,
+                         authz=authz, github_resolver=github_resolver)
     thread = threading.Thread(target=httpd.serve_forever, daemon=True)
     thread.start()
     try:
@@ -164,8 +288,18 @@ def main():  # pragma: no cover — `python -m praxis.cloud.gateway`
     host = os.environ.get("PRAXIS_CLOUD_HOST", "127.0.0.1")
     # Honor Cloud Run's injected $PORT first; fall back to our own var locally.
     port = int(os.environ.get("PORT") or os.environ.get("PRAXIS_CLOUD_PORT", "8899"))
-    httpd = _make_server(store, token, host, port)
-    print(f"praxis cloud gateway on http://{host}:{port} (auth={'on' if token else 'OFF'})")
+    # ADR-0007: PRAXIS_SESSION_SECRET (env/Secret Manager, never in-repo) enables
+    # per-user GitHub auth + workspace ownership. Absent => ADR-0006 shared token.
+    session_secret = os.environ.get("PRAXIS_SESSION_SECRET") or None
+    kwargs = {}
+    if session_secret:
+        from praxis.cloud.store import AuthStore
+        from praxis.cloud.auth import resolve_github_identity
+        kwargs = {"session_secret": session_secret, "authz": AuthStore(store.root),
+                  "github_resolver": resolve_github_identity}
+    httpd = _make_server(store, token, host, port, **kwargs)
+    mode = "per-user" if session_secret else ("shared-token" if token else "OFF")
+    print(f"praxis cloud gateway on http://{host}:{port} (auth={mode})")
     httpd.serve_forever()
 
 

@@ -77,6 +77,24 @@ def _request(method: str, url: str, token: Optional[str], *,
 
 # ── operations ─────────────────────────────────────────────────────────────────
 
+def authenticate(base_url: str, github_token: str) -> Dict:
+    """Exchange a GitHub user token for a praxis session token (ADR-0007).
+    Returns {session_token, login, github_id}; persist the token in cloud config."""
+    raw = _request("POST", f"{base_url}/auth/github", None,
+                   body=json.dumps({"github_token": github_token}).encode("utf-8"),
+                   content_type="application/json")
+    return json.loads(raw)
+
+
+def provision_workspace(base_url: str, session_token: str, name: Optional[str] = None) -> str:
+    """Provision (or return the existing) workspace under the caller's own login.
+    Idempotent; the only place a workspace is created. Returns the workspace_id."""
+    raw = _request("POST", f"{base_url}/workspace", session_token,
+                   body=json.dumps({"name": name}).encode("utf-8"),
+                   content_type="application/json")
+    return json.loads(raw)["workspace_id"]
+
+
 def push_bytes(tar_bytes: bytes, base_url: str, token: Optional[str], *, workspace_id: str) -> str:
     raw = _request("POST", f"{base_url}/push?workspace_id={workspace_id}", token,
                    body=tar_bytes, content_type="application/octet-stream")

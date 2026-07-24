@@ -1,6 +1,6 @@
 # ADR-0007 — Per-user GitHub auth + workspace ownership on the gateway (S8 team-layer)
 
-**Status:** Proposed (2026-07-23) — design only; implementation is the S8 sprint, eval-first, in a fresh session.
+**Status:** Accepted (2026-07-24) — implemented as S8, eval-first (6 gates GREEN), security-reviewer pass applied (2 CRITICALs fixed: server-side push-hash verification + DoS guards). Locked scope = per-user auth + workspace ownership + isolation; the cross-user `members` sharing list stays deferred (see Consequences).
 **Amends:** ADR-0006 (the gateway stops being single-shared-token + fully stateless; it gains a scoped identity/authz store).
 
 ## Context
