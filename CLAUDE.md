@@ -49,4 +49,5 @@ No human reviews individual tool calls in auto mode, so these hold by mechanism 
 
 - Session start: read `SHARED_TASK_NOTES.md`. Session end: update it.
 - Tests: `.venv/Scripts/python.exe -m pytest` (system python cannot import praxis).
+- **Worktree footgun:** the shared `.venv` has an editable install pinned to the MAIN checkout's `src` (`__editable__.praxis-*.pth`), so running pytest from a git worktree silently imports MAIN's code, not the worktree's edits. In a worktree either set `PYTHONPATH=<worktree>/src` before pytest (it precedes the `.pth` path), or make a per-worktree venv: `python -m venv .venv && .venv/Scripts/pip install -e .[dev]`.
 - Env: `PRAXIS_LLM_BACKUP=1` (Gemini backup tier), `PRAXIS_LLM_JUDGE=1` (S1+ judge tier), `GEMINI_API_KEY` (env only, never in files), `PRAXIS_BRAIN_DIR` (brain artifact dir).
