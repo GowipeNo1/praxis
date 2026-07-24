@@ -218,3 +218,31 @@ LRU-capped). Wired into `do_POST`/`do_GET` before auth; `/health` exempt. OFF in
 289 passed / 4 skipped. Remaining non-blockers for public multi-tenant: multi-instance
 state consistency (AuthStore JSON is per-node) + DR/backup — both are the post-YC
 Redis/multi-tenant swap, flagged in code comments.
+
+### 2026-07-24 — praxis-cli private PyPI distribution (QUEUED, host on eldrion.in)
+
+**Done (praxis-cli commit 40b420b):** ported eldrion-cli's `scripts/build_private_pypi_index.py`
+(rebranded, PACKAGE_NAME=praxis-cli), generated + committed `dist/simple/` (gitignore now
+`dist/*` + `!dist/simple/`), fixed README install name `praxis`→`praxis-cli` (the wheel's real
+Name; entry-point command stays `praxis`), added `install.sh`. Suite 1049 pass / 3 skip, honesty green.
+
+**Blocker found:** `GowipeNo1/praxis-cli` is PRIVATE, so the README's
+`raw.githubusercontent.com/.../main/dist/simple/` install URL 404s (raw won't serve private
+repos unauthenticated). Same root cause as eldrion's dead pypi URLs. So the committed index is
+the source of truth but NOT publicly installable as-is. (eldrion-cli no longer resolves on GitHub.)
+
+**Next session — serve the index from eldrion.in (the domain with the password-unlock page):**
+1. Deploy `praxis-cli/dist/simple/` to eldrion.in's hosting at a path pip can reach. CRITICAL:
+   pip cannot pass the JS unlock page — expose `/simple/` as a PUBLIC path OR via HTTP Basic-auth
+   partner tokens (`https://<token>@releases.eldrion.in/simple/`), NOT behind the interactive gate.
+   Need: how eldrion.in is deployed (the GowipeNo1/Eldrion website repo + its host — Pages/Vercel/CF/bucket).
+2. Repoint README `--extra-index-url` from the GitHub-raw URL to the eldrion.in URL.
+3. Version hygiene (separate but do together): single-source the version via
+   `importlib.metadata.version("praxis-cli")` — kill the hardcoded `CURRENT_VERSION="1.9.0"` in
+   `surfaces/cli/services/update_service.py` (donor cruft; pyproject is 0.1.0) — then bump on release.
+   Note `update` checks GitHub Releases, a DIFFERENT channel from this pip index; reconcile or pick one.
+4. Also update the eldrion.in website page itself with the wheel/CLI download + version (the original
+   "update website about the wheel and cli file" ask).
+
+**GCS note:** the `praxis-gw-fbfa3c-downloads` bucket I created earlier was the wrong mechanism and
+has been DELETED. No org-policy change needed.
