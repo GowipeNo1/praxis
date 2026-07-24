@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+import threading
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -185,6 +186,11 @@ _TOOLS = [
 class BrainMCPServer:
     def __init__(self, brain: LoadedBrain):
         self._brain = brain
+        # ponytail: one lock guarding a read-only, __init__-built FTS conn. The conn
+        # is shared across the gateway's request threads (check_same_thread=False);
+        # CPython sqlite is serialized-mode, and nothing writes after __init__, so a
+        # single lock is sound. Per-thread conns only if FTS reads ever contend.
+        self._fts_lock = threading.Lock()
         self._fts_conn = self._build_fts_index()
 
     def _build_fts_index(self) -> Optional[sqlite3.Connection]:
@@ -193,7 +199,7 @@ class BrainMCPServer:
         this Python's sqlite3 (rare on Windows/macOS/manylinux); `_search` then
         falls back to the plain substring scan, so search always works."""
         try:
-            conn = sqlite3.connect(":memory:")
+            conn = sqlite3.connect(":memory:", check_same_thread=False)
             conn.execute("CREATE VIRTUAL TABLE claims_fts USING fts5(text, tokenize='porter')")
             conn.executemany(
                 "INSERT INTO claims_fts(rowid, text) VALUES (?, ?)",
@@ -272,12 +278,13 @@ class BrainMCPServer:
         match_expr = self._fts_match_expr(query)
         if self._fts_conn is not None and match_expr:
             try:
-                cur = self._fts_conn.execute(
-                    "SELECT rowid FROM claims_fts WHERE claims_fts MATCH ? "
-                    "ORDER BY bm25(claims_fts) LIMIT ?",
-                    (match_expr, limit),
-                )
-                rowids = [r[0] for r in cur.fetchall()]
+                with self._fts_lock:  # shared conn across gateway threads — serialize reads
+                    cur = self._fts_conn.execute(
+                        "SELECT rowid FROM claims_fts WHERE claims_fts MATCH ? "
+                        "ORDER BY bm25(claims_fts) LIMIT ?",
+                        (match_expr, limit),
+                    )
+                    rowids = [r[0] for r in cur.fetchall()]
                 if rowids:
                     return {"results": [self._claim_view(self._brain.claims[i]) for i in rowids]}
             except sqlite3.OperationalError:

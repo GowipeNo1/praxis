@@ -8,10 +8,23 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import tarfile
+import threading
 from pathlib import Path
 
 from praxis.errors import BrainError
+
+# Decompression-bomb guards (audit fix): brains are JSONL text — the largest real
+# corpus is single-digit MB, so a 2 GiB ceiling is generous headroom while bounding
+# worst-case unpack (a 512 MB zeros-bomb expands ~1000x). Enforced by streaming the
+# tar and aborting before the cap, not after a full scan (node-tar GHSA-23hp-3jrh-7fpw).
+MAX_TAR_MEMBERS = 10_000
+
+
+def max_brain_bytes() -> int:
+    """Decompressed-size ceiling (env-tunable so ops can raise it per deployment)."""
+    return int(os.environ.get("PRAXIS_MAX_BRAIN_BYTES", 2 * 1024**3))
 
 
 class BlobStore:
@@ -55,7 +68,14 @@ class BlobStore:
         if not (dest / "manifest.json").exists():
             dest.mkdir(parents=True, exist_ok=True)
             with tarfile.open(fileobj=io.BytesIO(self.get(brain_hash)), mode="r:gz") as tar:
-                tar.extractall(dest, filter="data")  # 3.12+ safe extraction (blocks traversal)
+                total = members = 0
+                for m in tar:  # lazy: abort mid-stream, never scan the whole archive first
+                    total += m.size
+                    members += 1
+                    if total > max_brain_bytes() or members > MAX_TAR_MEMBERS:
+                        raise BrainError(
+                            f"artifact {brain_hash[:12]}... exceeds decompressed size/member cap")
+                    tar.extract(m, dest, filter="data")  # 3.12+ safe extraction (blocks traversal)
         return dest
 
     @staticmethod
@@ -84,17 +104,22 @@ class AuthStore:
         self._owners = self.root / "owners.json"
         self._members = self.root / "members.json"
         self._revoked = self.root / "revoked.json"
+        self._lock = threading.Lock()  # serialize read-modify-write under the threaded gateway
 
     def _load(self, path: Path) -> dict:
         return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
     def _write(self, path: Path, data: dict) -> None:
+        # Atomic write: a concurrent reader never sees a torn JSON file. Write to a
+        # temp sibling, chmod it, then os.replace (atomic on POSIX and Windows).
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+        tmp = path.with_suffix(path.suffix + ".tmp")
+        tmp.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
         try:  # authorization source of truth — owner-only on POSIX (no-op on Windows)
-            path.chmod(0o600)
+            tmp.chmod(0o600)
         except OSError:
             pass
+        os.replace(tmp, path)
 
     # ── ownership (provision-on-setup; first push never implicitly creates) ───
     def owner_of(self, workspace_id: str) -> str | None:
@@ -102,12 +127,13 @@ class AuthStore:
 
     def provision(self, workspace_id: str, github_id: str) -> tuple[str, bool]:
         """Idempotent: set the owner if unset. Returns (workspace_id, created)."""
-        owners = self._load(self._owners)
-        if workspace_id not in owners:
-            owners[workspace_id] = str(github_id)
-            self._write(self._owners, owners)
-            return workspace_id, True
-        return workspace_id, False
+        with self._lock:
+            owners = self._load(self._owners)
+            if workspace_id not in owners:
+                owners[workspace_id] = str(github_id)
+                self._write(self._owners, owners)
+                return workspace_id, True
+            return workspace_id, False
 
     def owns(self, github_id: str, workspace_id: str) -> bool:
         return self._load(self._owners).get(workspace_id) == str(github_id)
@@ -116,13 +142,14 @@ class AuthStore:
     def add_member(self, workspace_id: str, github_id: str) -> bool:
         """Grant read access. Idempotent; returns True if newly added. The owner is
         already a reader via `owns`, so re-adding them is a no-op."""
-        members = self._load(self._members)
-        ids = members.setdefault(workspace_id, [])
-        if str(github_id) in ids or self.owns(github_id, workspace_id):
-            return False
-        ids.append(str(github_id))
-        self._write(self._members, members)
-        return True
+        with self._lock:
+            members = self._load(self._members)
+            ids = members.setdefault(workspace_id, [])
+            if str(github_id) in ids or self.owns(github_id, workspace_id):
+                return False
+            ids.append(str(github_id))
+            self._write(self._members, members)
+            return True
 
     def is_member(self, github_id: str, workspace_id: str) -> bool:
         return str(github_id) in self._load(self._members).get(workspace_id, [])
@@ -133,9 +160,10 @@ class AuthStore:
 
     # ── revocation (immediate kill despite a still-valid signature) ───────────
     def revoke(self, jti: str) -> None:
-        data = self._load(self._revoked)
-        data[jti] = True
-        self._write(self._revoked, data)
+        with self._lock:
+            data = self._load(self._revoked)
+            data[jti] = True
+            self._write(self._revoked, data)
 
     def is_revoked(self, jti: str) -> bool:
         return bool(self._load(self._revoked).get(jti))

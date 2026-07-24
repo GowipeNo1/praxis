@@ -13,8 +13,11 @@ across the network (served <=> certified <=> hashed).
 """
 from __future__ import annotations
 
+import concurrent.futures
 import io
 import json
+import logging
+import socket
 import tarfile
 import urllib.error
 import urllib.request
@@ -307,3 +310,99 @@ def test_allow_no_auth_escape_hatch_passes_guard(monkeypatch):
     monkeypatch.delenv("PRAXIS_ALLOW_NO_AUTH", raising=False)
     gateway._require_auth_configured("a-token", None)
     gateway._require_auth_configured(None, "a-secret")
+
+
+# ── threading: one slow/blocked request must not freeze the others ───────────────
+
+def test_concurrent_mcp_requests_succeed(tmp_path):
+    """Regression net for the cross-thread sqlite FTS conn: 8 simultaneous searches
+    must all return identical correct results (fails with ProgrammingError→500 if
+    check_same_thread=False is dropped)."""
+    _tiny_brain(tmp_path / "brain")
+    store = BlobStore(tmp_path / "store")
+    req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+           "params": {"name": "ask", "arguments": {"question": "branch before committing"}}}
+
+    with gateway_server(store, TOKEN) as base_url:
+        client.push(tmp_path / "brain", base_url, TOKEN, workspace_id=WS, delete_after=False)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+            results = list(pool.map(
+                lambda _: client.remote_call(base_url, TOKEN, WS, req), range(8)))
+    assert all("result" in r for r in results)
+    assert all(r == results[0] for r in results)  # deterministic under concurrency
+
+
+def test_slow_request_does_not_block_others(tmp_path):
+    """A stalled request (headers sent, body withheld) must not block /health —
+    the point of ThreadingHTTPServer over the old single-threaded server."""
+    store = BlobStore(tmp_path / "store")
+    with gateway_server(store, TOKEN) as base_url:
+        host_port = base_url.split("//", 1)[1]
+        host, port = host_port.split(":")
+        stall = socket.create_connection((host, int(port)))
+        try:
+            # promise a 1 MB body, then send nothing — the handler blocks reading it
+            stall.sendall(
+                f"POST /push?workspace_id={WS} HTTP/1.1\r\nHost: {host}\r\n"
+                f"Authorization: Bearer {TOKEN}\r\nContent-Length: 1048576\r\n\r\n".encode())
+            with urllib.request.urlopen(f"{base_url}/health", timeout=5) as r:
+                assert r.status == 200 and json.loads(r.read())["status"] == "ok"
+        finally:
+            stall.close()
+
+
+# ── decompression-bomb caps ──────────────────────────────────────────────────────
+
+def test_push_over_decompressed_cap_rejected(tmp_path, monkeypatch):
+    store = BlobStore(tmp_path / "store")
+    brain_hash, tar_bytes = _package_bytes()
+    monkeypatch.setenv("PRAXIS_MAX_BRAIN_BYTES", "10")  # below the real tiny brain
+    with gateway_server(store, TOKEN) as base_url:
+        with pytest.raises(client.CloudError) as e:
+            client.push_bytes(tar_bytes, base_url, TOKEN, workspace_id=WS)
+        assert e.value.status == 400
+        assert not store.has(brain_hash), "a rejected push must not be stored"
+
+
+def test_member_count_cap_rejected(tmp_path, monkeypatch):
+    from praxis.cloud import store as store_mod
+    store = BlobStore(tmp_path / "store")
+    _, tar_bytes = _package_bytes()  # the tiny brain has several members
+    monkeypatch.setattr(store_mod, "MAX_TAR_MEMBERS", 1)
+    with gateway_server(store, TOKEN) as base_url:
+        with pytest.raises(client.CloudError) as e:
+            client.push_bytes(tar_bytes, base_url, TOKEN, workspace_id=WS)
+        assert e.value.status == 400
+
+
+def test_materialize_over_cap_fails_closed(tmp_path, monkeypatch):
+    store = BlobStore(tmp_path / "store")
+    brain_hash, tar_bytes = _package_bytes()
+    store.put(brain_hash, tar_bytes)  # a legitimate blob already at rest
+    monkeypatch.setenv("PRAXIS_MAX_BRAIN_BYTES", "10")
+    with pytest.raises(BrainError):
+        store.materialize(brain_hash)
+
+
+# ── observability + error hygiene ────────────────────────────────────────────────
+
+def test_500_body_is_generic_and_traceback_logged(tmp_path, caplog):
+    store = BlobStore(tmp_path / "store")  # no brain published -> get_ref raises BrainError
+    with gateway_server(store, TOKEN) as base_url:
+        with caplog.at_level(logging.ERROR, logger="praxis.gateway"):
+            status, _, raw = _raw("GET", f"{base_url}/pull?workspace_id={WS}")
+    assert status == 500
+    assert json.loads(raw) == {"error": "internal server error"}  # no internal leak
+    assert "No brain published" not in raw.decode("utf-8")
+    assert any(rec.exc_info for rec in caplog.records), "full traceback logged server-side"
+
+
+def test_access_log_has_no_authorization_header(tmp_path, caplog):
+    store = BlobStore(tmp_path / "store")
+    _, tar_bytes = _package_bytes()
+    with gateway_server(store, TOKEN) as base_url:
+        with caplog.at_level(logging.INFO, logger="praxis.gateway"):
+            client.push_bytes(tar_bytes, base_url, TOKEN, workspace_id=WS)
+    access = [r.getMessage() for r in caplog.records if "/push" in r.getMessage()]
+    assert access, "an access line was logged"
+    assert all(TOKEN not in m for m in access), "bearer token must never be logged"

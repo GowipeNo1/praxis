@@ -11,11 +11,13 @@ from __future__ import annotations
 import hmac
 import io
 import json
+import logging
 import os
 import tarfile
 import threading
+import time
 from contextlib import contextmanager
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 from praxis.brain.artifact import load_artifact
@@ -27,6 +29,8 @@ from praxis.cloud.auth import (
 
 MANIFEST_MEMBER = "manifest.json"
 MAX_BODY = 512 * 1024 * 1024  # reject oversized uploads before reading (DoS guard)
+
+log = logging.getLogger("praxis.gateway")
 
 
 class _Handler(BaseHTTPRequestHandler):
@@ -82,13 +86,16 @@ class _Handler(BaseHTTPRequestHandler):
         return parse_qs(urlparse(self.path).query).get("workspace_id", [""])[0]
 
     def _server_for(self, workspace_id: str) -> BrainMCPServer:
-        """Resolve workspace -> hash -> load once (cached by hash), verify seal."""
+        """Resolve workspace -> hash -> load once (cached by hash), verify seal.
+        The cache lock also serializes materialize() for a cold hash, so two threads
+        never extractall into the same unpack dir concurrently."""
         brain_hash = self.server.store.get_ref(workspace_id)
-        cached = self.server.cache.get(brain_hash)
-        if cached is None:
-            brain = load_artifact(self.server.store.materialize(brain_hash), verify=True)
-            cached = BrainMCPServer(brain)
-            self.server.cache[brain_hash] = cached
+        with self.server.cache_lock:
+            cached = self.server.cache.get(brain_hash)
+            if cached is None:
+                brain = load_artifact(self.server.store.materialize(brain_hash), verify=True)
+                cached = BrainMCPServer(brain)
+                self.server.cache[brain_hash] = cached
         return cached
 
     # ── serving bodies (reused verbatim by both auth modes) ──────────────────
@@ -197,8 +204,9 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._do_push(ws)
             if route == "/mcp":
                 return self._do_mcp(ws)
-        except Exception as exc:  # noqa: BLE001 — surface as 500, never crash the gateway
-            return self._send(500, json.dumps({"error": str(exc)}).encode("utf-8"))
+        except Exception:  # noqa: BLE001 — log full trace server-side, generic body to client
+            log.exception("unhandled error on %s %s", self.command, self.path)
+            return self._send(500, b'{"error": "internal server error"}')
         self._send(404, b'{"error": "not found"}')
 
     def _post_session(self, route: str):
@@ -222,8 +230,9 @@ class _Handler(BaseHTTPRequestHandler):
                 return self._do_push(ws)
             if route == "/mcp":
                 return self._do_mcp(ws)
-        except Exception as exc:  # noqa: BLE001
-            return self._send(500, json.dumps({"error": str(exc)}).encode("utf-8"))
+        except Exception:  # noqa: BLE001 — log full trace server-side, generic body to client
+            log.exception("unhandled error on %s %s", self.command, self.path)
+            return self._send(500, b'{"error": "internal server error"}')
         self._send(404, b'{"error": "not found"}')
 
     def do_GET(self):
@@ -247,11 +256,23 @@ class _Handler(BaseHTTPRequestHandler):
             return self._reject()
         try:
             return self._do_pull(self._workspace())
-        except Exception as exc:  # noqa: BLE001
-            return self._send(500, json.dumps({"error": str(exc)}).encode("utf-8"))
+        except Exception:  # noqa: BLE001 — log full trace server-side, generic body to client
+            log.exception("unhandled error on %s %s", self.command, self.path)
+            return self._send(500, b'{"error": "internal server error"}')
 
-    def log_message(self, *args):  # silence stderr access log
-        pass
+    def handle_one_request(self):
+        self._t0 = time.monotonic()
+        super().handle_one_request()
+
+    def log_request(self, code="-", size="-"):
+        # Access line: method, path, status, duration. Never the Authorization header
+        # or the body — self.path may carry workspace_id (an identifier, not a secret).
+        code = code.value if hasattr(code, "value") else code
+        dt = time.monotonic() - getattr(self, "_t0", time.monotonic())
+        log.info("%s %s -> %s %.3fs", self.command, self.path, code, dt)
+
+    def log_message(self, fmt, *args):  # route stray log_error output through logging
+        log.warning(fmt, *args)
 
 
 def _verified_hash_from_tar(tar_bytes: bytes) -> str:
@@ -259,13 +280,19 @@ def _verified_hash_from_tar(tar_bytes: bytes) -> str:
     it to equal the declared manifest.brainHash. A mismatch (or missing manifest)
     raises — so a tenant cannot store bytes under someone else's hash (ADR-0007)."""
     from praxis.brain.artifact import _compute_hash
+    from praxis.cloud.store import MAX_TAR_MEMBERS, max_brain_bytes
 
     files: dict[str, bytes] = {}
     declared = None
+    total = members = 0
     with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:gz") as tar:
-        for m in tar.getmembers():
+        for m in tar:  # lazy: abort mid-stream so a bomb never fully decompresses
             if not m.isfile():
                 continue
+            members += 1
+            total += m.size
+            if total > max_brain_bytes() or members > MAX_TAR_MEMBERS:
+                raise ValueError("push payload exceeds decompressed size/member cap")
             data = tar.extractfile(m).read()
             if m.name == MANIFEST_MEMBER:
                 declared = json.loads(data)["brainHash"]
@@ -281,13 +308,17 @@ def _verified_hash_from_tar(tar_bytes: bytes) -> str:
 def _make_server(store: BlobStore, token, host: str, port: int,
                  *, session_secret=None, authz=None, github_resolver=None,
                  login_resolver=None) -> HTTPServer:
-    # ponytail: single-threaded — the cached BrainMCPServer holds a per-thread
-    # sqlite (FTS) conn, and single-tenant needs no concurrency. Swap to a worker
-    # pool / ASGI (with check_same_thread conns) if throughput matters (post-YC).
-    httpd = HTTPServer((host, port), _Handler)
+    # Threaded so one slow request (notably the unauthenticated /auth/github outbound
+    # GitHub call, 15s timeout) can't freeze every other tenant. Thread-safety rests on:
+    # FTS conn is check_same_thread=False + lock-guarded (read-only after build);
+    # cache population + materialize are cache_lock-guarded; AuthStore writes are locked
+    # and atomic (os.replace). ponytail: unbounded thread pool — Cloud Run caps per-instance
+    # concurrency upstream; add a request semaphore only if that ceiling stops holding.
+    httpd = ThreadingHTTPServer((host, port), _Handler)
     httpd.store = store
     httpd.token = token
     httpd.cache = {}
+    httpd.cache_lock = threading.Lock()
     # ADR-0007 per-user auth: set session_secret to switch from shared-token to
     # session mode (identity + per-workspace ownership authz). None => ADR-0006.
     httpd.session_secret = session_secret
@@ -342,8 +373,11 @@ def main():  # pragma: no cover — `python -m praxis.cloud.gateway`
                   "github_resolver": resolve_github_identity,
                   "login_resolver": resolve_github_login}
     httpd = _make_server(store, token, host, port, **kwargs)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s %(message)s")
     mode = "per-user" if session_secret else ("shared-token" if token else "OFF")
-    print(f"praxis cloud gateway on http://{host}:{port} (auth={mode})")
+    log.info("praxis cloud gateway on http://%s:%s (auth=%s)", host, port, mode)
     httpd.serve_forever()
 
 
