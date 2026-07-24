@@ -24,8 +24,15 @@ ballgame; `probe_repo` validates the estimate against the real ruff gold sample,
 where truth IS known, so we learn whether to trust the flask number.
 
 ponytail: symmetric-error + independence assumptions; if the ruff validation gap is
-large the detectors are correlated — upgrade to a Snorkel LabelModel (Apache-2.0),
-which models LF correlations, before trusting the flask estimate.
+large the detectors are correlated. The correlation-aware successor is
+`praxis.eval.label_model` (triplet method, decorrelated helpers, bootstrap CI) —
+but its empirical finding is that NO agreement estimator (this one or that one)
+recovers precision on a low-base-rate repo like flask: both wildly over-estimate
+(0.45 / 0.92 vs direct 0.058) because rare positives make surface LFs mutually
+agree on topic, not on truth. So the agreement estimate is validated (leave-one-
+repo-out) as trustworthy only where the positive base rate is healthy (ruff), and
+must never be cited as a precision number on a new messy repo — that needs labels
+or a model-backed judge. See label_model.py's module docstring for the full result.
 """
 from __future__ import annotations
 
