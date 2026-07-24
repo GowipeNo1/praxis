@@ -78,6 +78,18 @@ _TOOLS = [
             "properties": {"name": {"type": "string", "description": "Skill filename; omit to list all."}},
         },
     },
+    {
+        "name": "get_context",
+        "description": "Task-relevant onboarding context: the rules, decisions, and citations for a task, from the compiled brain (S6 wedge).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "task": {"type": "string", "description": "The task or area to gather context for."},
+                "limit": {"type": "integer", "default": 10},
+            },
+            "required": ["task"],
+        },
+    },
     # ── Governance tools (Sprint 55) ─────────────────────────────────────────
     {
         "name": "governance.status",
@@ -223,6 +235,10 @@ class BrainMCPServer:
             return self._graph(arguments.get("entity", ""))
         if name == "skills":
             return self._skills(arguments.get("name"))
+        if name == "get_context":
+            from praxis.brain.onboarding import get_context
+            return get_context(self._brain, arguments.get("task", ""),
+                               int(arguments.get("limit", 10)))
 
         # Governance tools
         if name == "governance.status":
