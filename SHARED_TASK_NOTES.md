@@ -207,3 +207,14 @@ faithcheck green, pushed main. Stdlib-only, no new deps.
   `GEMINI_API_KEY` — a stale shell key no longer triggers an accidental live judge call (this
   resolves the recurring env-coupling failure noted earlier). Suite: 287 passed, 4 skipped clean.
 - **Docs:** rollback/incident runbook appended to `docs/deploy-gateway.md`.
+
+### 2026-07-24 — Rate limiting (audit follow-up #1, off-sprint)
+
+Closed the last exposed audit gap: per-IP token-bucket rate limiting. New stdlib
+`src/praxis/cloud/ratelimit.py` (`TokenBucketLimiter` — lazy refill, thread-safe,
+LRU-capped). Wired into `do_POST`/`do_GET` before auth; `/health` exempt. OFF in
+`gateway_server` (tests untouched), ON by default in `main()` (`PRAXIS_RATE_PER_SEC=10`,
+`PRAXIS_RATE_BURST=60`, `PRAXIS_TRUST_XFF` hops for proxy). Commit 37dde20, CI green,
+289 passed / 4 skipped. Remaining non-blockers for public multi-tenant: multi-instance
+state consistency (AuthStore JSON is per-node) + DR/backup — both are the post-YC
+Redis/multi-tenant swap, flagged in code comments.
