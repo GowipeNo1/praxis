@@ -274,8 +274,10 @@ def test_judge_spans_no_key_is_noop():
 
 # ── live after-precision gate — only with a real key ──────────────────────────
 
-@pytest.mark.skipif(not os.environ.get("GEMINI_API_KEY"),
-                    reason="S1 live gate: needs GEMINI_API_KEY (see SHARED_TASK_NOTES Blocked)")
+@pytest.mark.skipif(
+    not (os.environ.get("PRAXIS_LIVE_GATE") and os.environ.get("GEMINI_API_KEY")),
+    reason="S1 live gate: set PRAXIS_LIVE_GATE=1 + GEMINI_API_KEY to run deliberately "
+           "(a stale shell key alone must not trigger a live judge call)")
 @pytest.mark.skipif(not RUFF_CACHE.exists(), reason="ruff cache not fetched")
 def test_after_precision_gate():
     """THE S1 gate: the judge lifts precision (on the unbiased sample) to >= 0.8

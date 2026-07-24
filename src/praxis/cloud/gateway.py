@@ -315,6 +315,15 @@ def gateway_server(store: BlobStore, token, host: str = "127.0.0.1", port: int =
         thread.join(timeout=5)
 
 
+def _require_auth_configured(token, session_secret) -> None:
+    """Fail-closed at boot: an operator who forgets both credentials must NOT get a
+    silently wide-open gateway. PRAXIS_ALLOW_NO_AUTH=1 is the explicit local-dev escape."""
+    if not (token or session_secret) and os.environ.get("PRAXIS_ALLOW_NO_AUTH") != "1":
+        raise SystemExit(
+            "refusing to start with no auth: set PRAXIS_CLOUD_TOKEN or "
+            "PRAXIS_SESSION_SECRET (or PRAXIS_ALLOW_NO_AUTH=1 for local dev)")
+
+
 def main():  # pragma: no cover — `python -m praxis.cloud.gateway`
     store = BlobStore(os.environ.get("PRAXIS_CLOUD_STORE", "./praxis-cloud-store"))
     token = os.environ.get("PRAXIS_CLOUD_TOKEN") or None
@@ -324,6 +333,7 @@ def main():  # pragma: no cover — `python -m praxis.cloud.gateway`
     # ADR-0007: PRAXIS_SESSION_SECRET (env/Secret Manager, never in-repo) enables
     # per-user GitHub auth + workspace ownership. Absent => ADR-0006 shared token.
     session_secret = os.environ.get("PRAXIS_SESSION_SECRET") or None
+    _require_auth_configured(token, session_secret)
     kwargs = {}
     if session_secret:
         from praxis.cloud.store import AuthStore

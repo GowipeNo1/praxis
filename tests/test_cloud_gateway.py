@@ -35,7 +35,7 @@ from praxis.errors import BrainError
 
 from praxis.cloud.store import BlobStore
 from praxis.cloud.gateway import gateway_server
-from praxis.cloud import client
+from praxis.cloud import client, gateway
 
 WS = "ws-partner"
 TOKEN = "sealed-brain-token"
@@ -275,3 +275,35 @@ def test_sse_framing_notification_202_and_get_405(tmp_path):
         # GET /mcp (server-initiated stream) is not offered -> 405 per spec
         status, _, _ = _raw("GET", mcp, accept="text/event-stream")
         assert status == 405
+
+
+# ── fail-fast: the gateway must never boot silently wide-open ─────────────────────
+
+def _clear_auth_env(monkeypatch):
+    for var in ("PRAXIS_CLOUD_TOKEN", "PRAXIS_SESSION_SECRET", "PRAXIS_ALLOW_NO_AUTH"):
+        monkeypatch.delenv(var, raising=False)
+
+
+def test_main_refuses_to_boot_without_auth(monkeypatch):
+    _clear_auth_env(monkeypatch)
+    with pytest.raises(SystemExit) as exc:
+        gateway.main()
+    msg = str(exc.value)
+    assert "PRAXIS_CLOUD_TOKEN" in msg and "PRAXIS_SESSION_SECRET" in msg
+
+
+def test_main_refuses_even_with_other_env_set(monkeypatch, tmp_path):
+    _clear_auth_env(monkeypatch)
+    monkeypatch.setenv("PRAXIS_CLOUD_STORE", str(tmp_path / "store"))  # unrelated env present
+    with pytest.raises(SystemExit):
+        gateway.main()
+
+
+def test_allow_no_auth_escape_hatch_passes_guard(monkeypatch):
+    _clear_auth_env(monkeypatch)
+    monkeypatch.setenv("PRAXIS_ALLOW_NO_AUTH", "1")
+    gateway._require_auth_configured(None, None)  # must not raise
+    # and a configured token also passes without the escape hatch
+    monkeypatch.delenv("PRAXIS_ALLOW_NO_AUTH", raising=False)
+    gateway._require_auth_configured("a-token", None)
+    gateway._require_auth_configured(None, "a-secret")
