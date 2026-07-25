@@ -22,9 +22,55 @@ bare skills, explain/graph guidance.
 - `doctor --fix` printed nothing when nothing was auto-fixable, then told you to
   run `--fix` — a loop. Now explains, and prints each check's real remediation.
 
-**~44 findings remain open**, all "embarrassing" or minor. None are honesty
+### Re-triage + S-R2 close-out (2026-07-25)
+
+Headings below are prefixed `[CLOSED]` where the defect no longer reproduces.
+**17 of the 46 listed findings are closed; 28 remain open, plus 1 whose code fix
+is in but whose redeploy is unverified.**
+
+- **Closed by 0.1.9/0.1.10, independently re-verified against current source**
+  (each read back in the file the fix names, and the repro re-run where it was
+  safe to): **3, 4, 8, 10, 17, 18, 25, 41.**
+  - The 3/25 fix landed at `registry.py:58-62` (`allow_interspersed_args` for
+    callback-only groups), not at `ask.py` as the finding proposed — one line
+    covers every group-mounted command. **It has no regression test**; a
+    refactor could silently reintroduce it. Same for #18's `.pushed` marker.
+  - **10 has a narrow residual:** a `--code`-only build that yields no
+    `Class`/`Function` entities still falls into the docs-only branch and names
+    the wrong cause.
+- **Closed by S-R2** (praxis-cli `443b71d`, evals in
+  `surfaces/cli/tests/test_no_fabricated_numbers.py`): **6, 20, 28, 30, 32, 37,
+  38, 39, 42.**
+  - **28 was NOT already fixed, contrary to the first re-triage.** `banner` and
+    `praxis version` did single-source the real version, but `praxis config get
+    version` still answered `0.1.0` from `~/.praxis/config.json` — a
+    display-layer overlay on `config list` alone would have left the phantom
+    live on a sibling command. `version` is now derived in `ConfigService` for
+    `list` and `get`, and `set` refuses it.
+  - **42 fixed by labelling, not by the proposed weight change.** The finding
+    says the vector tier "returns 0 results for any real query" — it does not:
+    `VectorProvider.search` substring-matches entity ids and can hit. Dropping
+    its 0.30 weight would have been a fix built on an overstated premise, so the
+    stub is labelled where it is printed instead.
+- **15 — code fixed and committed** (`Eldrion` `eec5d7f`, `cli-studio/index.html:210`
+  now `praxis skills approve <skill>`), **but the finding is about the live site**
+  and that could not be reached from this session. `Eldrion/dist/cli-studio/index.html:209`
+  still carries the erroring form, so a rebuild + redeploy check is still owed.
+
+**28 findings remain open**, all "embarrassing" or minor. None are honesty
 violations, crashes, or data-loss. Each entry below carries a verified repro and
 a concrete fix.
+
+S-R2 also fixed 12 doc defects that were **not** in the original 59 — surfaced by
+executing every command string in README / kit / privacy doc, which is what the
+S-R2 gate demands. They are recorded in the commit message rather than added as
+findings here: push destination (a dead GitHub `brain-<id>` path with no command
+callers), credentials path, `doctor --fix` overclaimed repairs, device-flow
+"opens github.com", per-clone pre-push hook described as team-wide, `update`'s
+non-existent periodic check, `login`'s real trigger, `ask` needing `--live`,
+`connect --remote`'s required URL, the incomplete local-storage table, a `bash`
+fence holding a non-command, and the telemetry section describing a file nothing
+writes.
 
 Known-good after the fixes: install → init → build → skills draft → approve →
 build → explain / graph / status, on Python 3.10-3.14. `login`/`push`/`connect`
@@ -46,13 +92,13 @@ need a real account and were not exercised.
 - **Why:** The compile step of rebuild is dead code that has never run. A partner told to "rebuild after a major refactor" gets a success message and an unchanged (or absent) brain. The failure is invisible — no error, no non-zero exit.
 - **Fix:** surfaces/cli/commands/rebuild.py:70 — replace `sync.callback(ctx=ctx, ...)` with the direct call `sync(ctx=ctx, workspace=workspace, verbose=False)` and delete the bare `except Exception: _run_sync_inline(...)` fallback (:71-73) plus the unused `MagicMock` import (:68) so real failures surface instead of printing a false "✓ rebuilt".
 
-### 3. [embarrassing] `praxis ask` fails on the exact invocations printed in its own `--help`
+### [CLOSED] 3. [embarrassing] `praxis ask` fails on the exact invocations printed in its own `--help`
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main ask "What policies are active?" --raw`
 - **Why:** Copy-pasting an example straight out of `--help` produces a usage error. `--connector` is also the form referenced in the public PRIVACY_AND_SECURITY.md table. Any partner following the natural `command "arg" --flag` shell convention hits this on their first flag.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/core/registry.py:49 — before `app.add_typer(module.app, name=module_name)`, add `module.app.info.context_settings = {**(module.app.info.context_settings or {}), "allow_interspersed_args": True}` (one line, fixes ask/explain and all 18 other group-mounted commands at once).
 
-### 4. [embarrassing] `praxis doctor --fix` does nothing and then tells you to run `praxis doctor --fix`
+### [CLOSED] 4. [embarrassing] `praxis doctor --fix` does nothing and then tells you to run `praxis doctor --fix`
 
 - **Repro:** `cd F:/Desktop/praxis-cli && diff <(… main doctor) <(… main doctor --fix)`
 - **Why:** `doctor` is the documented escape hatch ("If a step fails, `praxis doctor` … points at the fix"). On a clean machine it permanently shows 2 warnings and points at a flag that is a no-op — a closed loop with no way out.
@@ -64,7 +110,7 @@ need a real account and were not exercised.
 - **Why:** `praxis skills draft` is a plausible thing to type (the docs show `skills draft --docs .`, and tab-completion/muscle memory drops the flag). The guidance names a step with no corresponding command, and the error leaks a hardcoded path to an unrelated OSS repo (astral-sh/ruff) into a partner-facing message.
 - **Fix:** surfaces/cli/commands/skills.py:219 — before the branch, fall back to the documented path instead of the ruff cache: `if docs is None and not cache.exists(): docs = Path.cwd()`, and drop DEFAULT_CACHE/DEFAULT_REPO (skills.py:34-35) so --help stops advertising data/cache/ruff and astral-sh/ruff.
 
-### 6. [embarrassing] `praxis history gate` prints "Precision: 0% (threshold 80%)" computed from zero judged claims, and `history scan` tells you to review an empty file
+### [CLOSED] 6. [embarrassing] `praxis history gate` prints "Precision: 0% (threshold 80%)" computed from zero judged claims, and `history scan` tells you to review an empty file
 
 - **Repro:** `cd <demo git repo, registered> && praxis history scan demorepo && praxis history gate demorepo`
 - **Why:** "Precision: 0%" from a 0/0 division is a printed metric with no measurement behind it, rendered as a red FAIL — on a repo where the tool simply mined nothing. The remedy "Review more claims in the sheet" is impossible: the sheet is empty. The empty "Sample:" header is visibly broken output.
@@ -76,7 +122,7 @@ need a real account and were not exercised.
 - **Why:** `praxis repo add` is step 2 of the top-level help's own onboarding sequence, but `repo list` — the natural way to check that step — never names it. `workspace list` printing an empty list above "Active: default" reads as a bug. Contrast `praxis skills`, which does print next-step guidance when empty; the pattern just wasn't applied to these two.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/core/workspace.py:16 — make exists() agree with list(): `return (self.get_workspace_path(name) / "workspace.json").exists()`, so the auto-heal in commands/workspace.py:47-53 rewrites metadata for orphan dirs instead of raising AlreadyExists into a bare except (separately, add a `Run: praxis repo add <path>` hint to the empty branch of repo.py:56).
 
-### 8. [embarrassing] `praxis sync` — the first "Next:" step `praxis init` prints — silently wipes the compiled brain and reports success
+### [CLOSED] 8. [embarrassing] `praxis sync` — the first "Next:" step `praxis init` prints — silently wipes the compiled brain and reports success
 
 - **Repro:** `cd <project> && praxis build --docs F:/Desktop/praxis-cli --repo local/test && praxis status && praxis sync && praxis status && praxis explain build   (source: F:/Desktop/praxis-cli/surfaces/cli/comma`
 - **Why:** `praxis init` ends by telling the user to run `praxis sync` first. sync calls compile_registered_repos() on a workspace with no registered repos, gets nothing, and unconditionally write_artifact()s the empty result over the existing brain (sync.py:51-56). One keystroke destroys everything the demo just built, prints a green ✓, and `praxis status` still says "✓ Healthy" with 0 entities. Every subse
@@ -88,7 +134,7 @@ need a real account and were not exercised.
 - **Why:** The demo sequence is `praxis explain <topic>` immediately followed by `praxis graph <topic>`. Because conversation.py sets every entity's name to the claim subject (the repo slug), a docs-only brain contains N identically-named entities and graph's name/id filter can never match a real topic. The partner sees explain succeed then graph dead-end on the identical word one line later, and the bare gr
 - **Fix:** conversation.py:327 — add the doc path to the subject fallback: `subject = (meta.get("thread_title") or meta.get("doc_path") or chunk.repository).strip()` (local_docs.py:99 already emits `doc_path`); this fixes graph node names and explain's subject column at once — note it changes claim ids, so the "--docs reproduces byte-for-byte" comment at build.py:41 needs updating.
 
-### 10. [embarrassing] `praxis graph` tells you to run `praxis build --code .` even right after you ran `praxis build --code .`, and calls a source build "a docs-only build"
+### [CLOSED] 10. [embarrassing] `praxis graph` tells you to run `praxis build --code .` even right after you ran `praxis build --code .`, and calls a source build "a docs-only build"
 
 - **Repro:** `cd <project> && praxis build --code . && praxis graph   (F:/Desktop/praxis-cli/surfaces/cli/commands/graph.py:68-73)`
 - **Why:** graph.py:68 keys the hint on `not brain.relationships` rather than on whether source was compiled, so any source build that yields no edges (a small module, a leaf package, a repo without cross-imports) is mislabelled "a docs-only build" and the user is instructed to re-run the exact command they just ran. On stage this is an unrecoverable loop: the partner does what the tool says, gets the same m
@@ -118,7 +164,7 @@ need a real account and were not exercised.
 - **Why:** This exact command string appears in three places a partner will read — README's privacy table, PRIVACY_AND_SECURITY.md §3 ("Opt out entirely"), and the telemetry service's own docstring. A privacy control that errors the moment a security-minded partner tries it is the worst possible thing to be wrong in a privacy doc.
 - **Fix:** docs/PRIVACY_AND_SECURITY.md:55 (also README.md:67 and telemetry_service.py:10) — replace `praxis config set telemetry off` with `export PRAXIS_TELEMETRY=0`, the only mechanism is_enabled() actually honors; drop the §3/§4 claims about ~/.praxis/telemetry.json since TelemetryService is never instantiated and the file is never written.
 
-### 15. [embarrassing] cli-studio install block (with a one-click Copy button) contains `praxis skills approve` with no argument — it errors
+### [CLOSED-code, redeploy owed] 15. [embarrassing] cli-studio install block (with a one-click Copy button) contains `praxis skills approve` with no argument — it errors
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main skills approve`
 - **Why:** This is the public product page's copy-pasteable getting-started block. A partner clicks Copy, pastes the whole thing, and line 5 of 6 fails with a usage error — on the certification step, the one the page's own "Certify" pillar is selling.
@@ -130,13 +176,13 @@ need a real account and were not exercised.
 - **Why:** This file is the deliverable the docs put in front of the partner to review and personally certify (kit step 5; cli-studio pillar 03 "A named human reviews and approves"). Asking someone to put their name on a mangled half-sentence undercuts the certification story, and bulleted/bold CONTRIBUTING files are the norm, not an edge case.
 - **Fix:** In `_extract_spans` (F:/Desktop/praxis-cli/surfaces/cli/runtime/compiler/providers/conversation.py:262): sentence-split over blank-line-delimited blocks instead of `text.splitlines()` (keeps spans verbatim substrings since the embedded newline is preserved), and strip a leading `- `/`* `/`1. ` bullet marker off each span before scoring so skill_distiller.py:344 does not re-prefix `- `.
 
-### 17. [embarrassing] Banner (the first screen a partner sees) reports a hardcoded "Version: 1.0.0" that contradicts the real version
+### [CLOSED] 17. [embarrassing] Banner (the first screen a partner sees) reports a hardcoded "Version: 1.0.0" that contradicts the real version
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main banner   # then: ... main version`
 - **Why:** Bare `praxis` is the very first thing a design partner types. It announces a version that does not exist (1.0.0 vs the shipped 0.1.8), and a partner who runs `praxis version` thirty seconds later sees the contradiction. A product whose pitch is "only real numbers" opening with a fake version number is the worst possible first impression, and it silently breaks any "which build am I on?" support co
 - **Fix:** surfaces/cli/core/console.py:37 — drop the literal line, or make the banner an f-string using `from surfaces.cli.services.update_service import current_version` → `Version: {current_version()}`.
 
-### 18. [embarrassing] Banner checklist shows `[✓] praxis push  Publish to Company Brain repo` when nothing has ever been pushed — it keys off the local brain file
+### [CLOSED] 18. [embarrassing] Banner checklist shows `[✓] praxis push  Publish to Company Brain repo` when nothing has ever been pushed — it keys off the local brain file
 
 - **Repro:** `cd F:/Desktop/praxis-cli && USERPROFILE=<clean-temp-home> HOME=<clean-temp-home> PRAXIS_BRAIN_DIR=/tmp/audit_brain_h1 .venv/Scripts/python.exe -m surfaces.cli.main banner`
 - **Why:** The checklist asserts a network side effect that provably did not occur — the run is not even logged in. It is fabricated state, not a fabricated number, but it lies about the one step the docs call "required; this is how Praxis serves your brain." A partner reads "✓ Publish to Company Brain repo" and believes their brain is live for teammates when it never left the disk; the checklist also skips 
@@ -148,7 +194,7 @@ need a real account and were not exercised.
 - **Why:** Privacy is the first question every design partner asks, and this is the page you hand them to answer it. It describes a metrics subsystem that does not run, in present tense, with a field list. The README simultaneously tells them telemetry IS uploaded while the privacy doc says it never is. Whichever a partner believes, one of your two partner-facing documents is lying to them — and the opt-out 
 - **Fix:** Docs are the liars, not the code — delete the telemetry section F:/Desktop/Eldrion/public/docs/PRIVACY_AND_SECURITY.md:41-58 plus the `telemetry.json` row at :69, and change F:/Desktop/praxis-cli/README.md:67 "Uploaded?" cell from "✅ **Optional**" to "❌ **Never** (not collected)"; leave TelemetryService unwired (or, if telemetry is actually wanted, wire it AND add a `telemetry` alias in surfaces/c
 
-### 20. [embarrassing] DESIGN_PARTNER_KIT tells partners `build` prints TTFCS (time to first certified skill) — no such metric exists anywhere in the CLI
+### [CLOSED] 20. [embarrassing] DESIGN_PARTNER_KIT tells partners `build` prints TTFCS (time to first certified skill) — no such metric exists anywhere in the CLI
 
 - **Repro:** `cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=/tmp/audit_brain_h1 .venv/Scripts/python.exe -m surfaces.cli.main build --docs F:/Desktop/praxis-cli --repo local/test`
 - **Why:** This is one of only three metrics the kit asks partners to measure and report back, listed under "What to measure" alongside the honest line "Report the numbers you actually see." The partner will look for TTFCS, not find it, and either give up on the measurement or — worse — read the 0.5s compile duration as "time to first certified skill," which it is not (0 skills were certified in that run). T
@@ -180,7 +226,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** The entire pitch is 'verbatim, evidence-cited claims' (ADR-0001 faithfulness). This command puts text in quotation marks that is not what the evidence says, and two commands in the same CLI print different quotes for the same claim. A design partner who greps their repo for the quoted string finds nothing. Any Python-heavy repo demo (dunders are everywhere) hits it on the first `explain`.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/explain.py:14 — drop `__` from the noise regex (`_MD_NOISE = re.compile(r"\*\*|`")`) and early-return `text` unchanged when `" " not in text` (a single code identifier is the whole verbatim object, not prose to tidy); this also kills the "5 commits…" spurious ellipsis if the elif at :28 additionally requires that truncation actually happened.
 
-### 25. [embarrassing] Documented `praxis ask` examples from the CLI's own --help fail with "Missing argument 'question'"
+### [CLOSED] 25. [embarrassing] Documented `praxis ask` examples from the CLI's own --help fail with "Missing argument 'question'"
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main ask "What policies are active?" --raw   (examples documented at F:/Desktop/praxis-cli/surfaces/cli/commands/ask.py:46-48)`
 - **Why:** Copy-pasting the CLI's own documented example produces a red error box. Every flagged flag (`--live`, `--connector`, `--raw`) is unusable in the natural order a presenter types, so any live improvisation on the headline `ask` command errors on stage.
@@ -198,7 +244,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** Green ticks and 'Healthy' on a brain containing zero entities and zero claims. The three-command onboarding path the docs and `praxis init` both prescribe dead-ends with nothing on screen suggesting what went wrong or what to try next. If a design partner runs this on their own repo before committing, the demo is over.
 - **Fix:** surfaces/cli/commands/status.py:98 — set checks["brain"]="⚠" and print a hint when brain.manifest.knowledge_nodes==0 (e.g. "0 entities — no supported source files or rule-shaped docs found; see `praxis doctor`"), which also flips the overall status off "Healthy"; mirror the same hint at sync.py:60.
 
-### 28. [embarrassing] Three different version numbers across three commands (0.1.8 / 1.0.0 / 0.1.0)
+### [CLOSED] 28. [embarrassing] Three different version numbers across three commands (0.1.8 / 1.0.0 / 0.1.0)
 
 - **Repro:** `praxis version ; praxis banner ; praxis config list`
 - **Why:** "What version am I running?" is the first question a design partner asks when reporting a bug, and the CLI gives three different answers. It also makes `praxis update` impossible to reason about.
@@ -210,7 +256,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** This is the command named 'Visualize the Company Brain knowledge graph'. Its default screen is a flat list where most lines literally say '(no relationships)', one edge is printed twice, and the one node with 83 connections shows 1. It reads as a graph feature that does not work, entities are shown in file order so nothing interesting is ever on screen, and `└──` is used for every child so the tre
 - **Fix:** surfaces/cli/runtime/compiler/providers/source_ast.py:135 — resolve `target=bn` to the base class's entity id when that class is a known entity (keep the name only as fallback), and dedupe relationships by `.id` when assembling the artifact; that single join fix makes graph.py:56-60 collect inbound edges and print real names instead of `local/praxis-cli` twice.
 
-### 30. [embarrassing] `brain search` / `brain inspect` print a silently-capped result count as if it were the total
+### [CLOSED] 30. [embarrassing] `brain search` / `brain inspect` print a silently-capped result count as if it were the total
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main brain search praxis   (F:/Desktop/praxis-cli/surfaces/cli/commands/brain.py:54 `limit: int = 20`, printed at brain.py:107)`
 - **Why:** A partner asking 'how much do you know about X' is shown 20 for every query with more than 20 hits, so the brain looks uniformly shallow, and the number is wrong in a file whose docstring promises it never is.
@@ -222,7 +268,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** 'privacy' is the topic a design partner will actually type. The single claim that comes back is unreadable markdown source, in quotes, wrapped into the left margin — while `clean_evidence` is busy stripping the `**` and backticks it should have kept.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/explain.py:25 — in clean_evidence, before flattening, unwrap links and drop leading list markers (`text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)`; `text = re.sub(r"^\s*[-*+]\s+", "", text)`), and at line 94 print the quote with a hanging indent (e.g. `console.console.print(Padding(...))` or `rich.text.Text(..., justify="left")` inside a 6-space-in
 
-### 32. [minor] Documented `praxis build --docs` (partner kit step 4, published on eldrion.in) errors out
+### [CLOSED] 32. [minor] Documented `praxis build --docs` (partner kit step 4, published on eldrion.in) errors out
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main build --docs`
 - **Why:** It is in the published 30-minute onboarding flow that partners are handed. The same doc also claims TTFCS is "Printed by `build`" — `build` prints no such number (the workspace path prints no timing at all; the --docs path prints only "built in X.Xs").
@@ -252,19 +298,19 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** init points at `sync` (finding #2, produces an empty brain and a false Healthy), never mentions `build` or the skills/certification flow at all, and renders a four-dot placeholder. Four surfaces give four different "next step" answers on the same onboarding path — the partner has no single thread to follow.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/init.py:130 — change `praxis ask \"....\"` to `praxis ask \"...\"`; optionally change line 129 to `praxis build` so init/banner/--help/explain/graph all name the same next step.
 
-### 37. [minor] DESIGN_PARTNER_KIT documents `praxis build --docs` with no path; the option requires an argument
+### [CLOSED] 37. [minor] DESIGN_PARTNER_KIT documents `praxis build --docs` with no path; the option requires an argument
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main build --docs`
 - **Why:** It is presented as the alternative command for compiling ADRs/docs — the exact thing a partner with a docs-heavy repo will try first. It fails instantly with a bare error and no hint that a path is needed.
 - **Fix:** docs/DESIGN_PARTNER_KIT.md:25 — change the comment to `# or: praxis build --docs <path>   to compile ADRs / docs` (matching line 28 and `build.py:8`).
 
-### 38. [minor] README's `praxis graph auth` sample output does not match what the CLI prints
+### [CLOSED] 38. [minor] README's `praxis graph auth` sample output does not match what the CLI prints
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main build --docs . --code . --repo local/test && .venv/Scripts/python.exe -m surfaces.cli.main graph auth`
 - **Why:** README presents this as a ```text transcript of a real run right under the sentence "Everything shown is read from your sealed brain — nothing is synthesized." A sample output that the code cannot emit is exactly the kind of thing a technical design partner diffs against their own terminal.
 - **Fix:** F:/Desktop/praxis-cli/README.md:78-86 — replace the hand-written sample with real captured output in the renderer's actual shape (`     └── contains → <name>`, no file path on the child row).
 
-### 39. [minor] Kit claims TTFCS is "Printed by build"; build prints no such number
+### [CLOSED] 39. [minor] Kit claims TTFCS is "Printed by build"; build prints no such number
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main build --docs . --repo local/test`
 - **Why:** The kit asks partners to report TTFCS as one of three headline metrics and tells them the tool prints it. It doesn't — so whatever number they report will be the compile time mislabelled, or they will conclude the metric is vapor.
@@ -276,13 +322,13 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** It is the help text for the certification command, shown whenever anyone runs `praxis skills --help` during a demo. The one guarantee it is meant to state (uncited steps are refused) is the exact word that disappears.
 - **Fix:** surfaces/cli/commands/skills.py:264 — reword the docstring to avoid Rich markup entirely: """Promote a draft to certified. Refuses any uncited step.""" (escaping as \[uncited] also works but the reword is the smaller, renderer-independent fix).
 
-### 41. [minor] `praxis doctor --fix` finishes by telling you to run `praxis doctor --fix`
+### [CLOSED] 41. [minor] `praxis doctor --fix` finishes by telling you to run `praxis doctor --fix`
 
 - **Repro:** `cd <any dir> && .venv/Scripts/python.exe -m surfaces.cli.main doctor --fix`
 - **Why:** README §4 and the kit both point at doctor as the "if a step fails" escape hatch. Sending the partner back into the same command with no new information is a visible dead-end in the recovery path.
 - **Fix:** surfaces/cli/commands/doctor.py:91,94 — append the trailer only when `not fix`; when `fix` is set, print the already-computed hints instead: `for r in results: if r.fix and r.status != CheckStatus.PASS: typer.echo(f"  -> {r.name}: {r.fix}")`
 
-### 42. [minor] Retrieval "scores" surfaced by `praxis debug retrieve serve` are hardcoded provider constants, and the vector index is a self-described mock
+### [CLOSED] 42. [minor] Retrieval "scores" surfaced by `praxis debug retrieve serve` are hardcoded provider constants, and the vector index is a self-described mock
 
 - **Repro:** `F:/Desktop/praxis-cli/surfaces/cli/runtime/index/providers/vector.py:41-66`
 - **Why:** A 4-decimal relevance score computed from five hardcoded literals reads as a measurement of semantic match; it is a weight lookup over substring hits, and the vector leg is a hash-derived constant vector by its own comment. It sits under `praxis debug`, so it is not on the primary demo path — but `debug retrieve explain` also prints "Providers Used / Retrieval Time / Ranking Time", and any partner
