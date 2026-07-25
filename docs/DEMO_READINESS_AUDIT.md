@@ -25,8 +25,7 @@ bare skills, explain/graph guidance.
 ### Re-triage + S-R2 close-out (2026-07-25)
 
 Headings below are prefixed `[CLOSED]` where the defect no longer reproduces.
-**17 of the 46 listed findings are closed; 28 remain open, plus 1 whose code fix
-is in but whose redeploy is unverified.**
+**18 of the 46 listed findings are closed; 28 remain open.**
 
 - **Closed by 0.1.9/0.1.10, independently re-verified against current source**
   (each read back in the file the fix names, and the repro re-run where it was
@@ -52,10 +51,11 @@ is in but whose redeploy is unverified.**
     `VectorProvider.search` substring-matches entity ids and can hit. Dropping
     its 0.30 weight would have been a fix built on an overstated premise, so the
     stub is labelled where it is printed instead.
-- **15 — code fixed and committed** (`Eldrion` `eec5d7f`, `cli-studio/index.html:210`
-  now `praxis skills approve <skill>`), **but the finding is about the live site**
-  and that could not be reached from this session. `Eldrion/dist/cli-studio/index.html:209`
-  still carries the erroring form, so a rebuild + redeploy check is still owed.
+- **15 — CLOSED, verified live.** `Eldrion` `eec5d7f` (`cli-studio/index.html:210`) is
+  an ancestor of `origin/main`, and `dist/` is untracked (Vercel builds from source),
+  so the stale `dist/cli-studio/index.html` seen locally was only a leftover local
+  build, not what is served. Fetched `https://eldrion.in/cli-studio` and the copy
+  block reads `praxis skills approve <skill>` — the erroring bare form is gone.
 
 **28 findings remain open**, all "embarrassing" or minor. None are honesty
 violations, crashes, or data-loss. Each entry below carries a verified repro and
@@ -164,7 +164,7 @@ need a real account and were not exercised.
 - **Why:** This exact command string appears in three places a partner will read — README's privacy table, PRIVACY_AND_SECURITY.md §3 ("Opt out entirely"), and the telemetry service's own docstring. A privacy control that errors the moment a security-minded partner tries it is the worst possible thing to be wrong in a privacy doc.
 - **Fix:** docs/PRIVACY_AND_SECURITY.md:55 (also README.md:67 and telemetry_service.py:10) — replace `praxis config set telemetry off` with `export PRAXIS_TELEMETRY=0`, the only mechanism is_enabled() actually honors; drop the §3/§4 claims about ~/.praxis/telemetry.json since TelemetryService is never instantiated and the file is never written.
 
-### [CLOSED-code, redeploy owed] 15. [embarrassing] cli-studio install block (with a one-click Copy button) contains `praxis skills approve` with no argument — it errors
+### [CLOSED] 15. [embarrassing] cli-studio install block (with a one-click Copy button) contains `praxis skills approve` with no argument — it errors
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main skills approve`
 - **Why:** This is the public product page's copy-pasteable getting-started block. A partner clicks Copy, pastes the whole thing, and line 5 of 6 fails with a usage error — on the certification step, the one the page's own "Certify" pillar is selling.
