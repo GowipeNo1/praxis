@@ -336,3 +336,15 @@ claim object (ADR-0001 structural-claim intent); JSON chunk line-range guesses; 
 silent chunk-drop (no-silent-caps); policy evaluator in-place mutation; github_auth hardcoded
 api.praxis.in host. Verify method caught a false alarm (agent said workspace crash happens "now";
 actually 3.14 masks it — bug real only on 3.10–3.13).
+
+**DONE (2026-07-25) — praxis-cli SANDBOX RUNTIME AUDIT (isolated HOME, fresh 0.1.4, sample repo).**
+CRITICAL fixed (praxis-cli d2b46ca): `explain <x>` and `graph <x>` printed HARDCODED fabricated
+"evidence-backed" claims — identical for ANY input, on a 0-entity brain ("Authentication Subsystem",
+"OAuth Device Flow [Evidence: identity_service.py:44]", "Confidence 98%", "@platform-team"). Honesty-gate
+violation + demo landmine. Rewrote both to read the real brain (load_artifact) or say "no evidence"/"no
+brain"; tests assert real data + absence of every fabricated string. Suite 1060/3.
+STILL OPEN (found, NOT fixed): HIGH `praxis sync` compiles 0 entities from a real repo → empty brain
+(core compile produces nothing; partly tree-sitter-missing but markdown→0 is suspect; blocks explain
+showing real data). MED tree-sitter-languages has no Python 3.14 wheel → code extraction dead on 3.14.
+login.py may share the canned fabrication (grep). Minor: build shows "✓ Brain built" on empty brain;
+`workspace use` reports switched but local .praxis pin overrides status. Positive: workspace-lock fix validated live.
