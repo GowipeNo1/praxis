@@ -1,0 +1,125 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          font-family: var(--font-body);
+        }
+        .bg-fill {
+          position: absolute;
+          inset: 0;
+          background: var(--bg);
+        }
+        .stage {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .card {
+          width: 900px;
+          padding: 56px 64px;
+          border: 1px solid var(--border-emphasis);
+          border-radius: 8px;
+          background: rgba(255, 255, 255, 0.02);
+          display: flex;
+          flex-direction: column;
+          gap: 24px;
+          opacity: 0;
+        }
+        #s3-claim {
+          margin: 0;
+          font-size: 30px;
+          line-height: 1.48;
+          font-weight: 400;
+          color: var(--text);
+          opacity: 0;
+        }
+        #s3-claim code {
+          font-family: var(--font-mono);
+          background: rgba(91, 124, 153, 0.12);
+          padding: 2px 7px;
+          border-radius: 4px;
+        }
+        .permalink-row {
+          display: flex;
+          align-items: center;
+          gap: 14px;
+        }
+        #s3-permalink {
+          font-family: var(--font-mono);
+          font-size: 17px;
+          color: var(--accent-text);
+          opacity: 0;
+        }
+        #s3-check {
+          opacity: 0;
+        }
+        #s3-biglabel {
+          margin: 4px 0 0;
+          font-size: 27px;
+          font-weight: 600;
+          color: var(--text);
+          opacity: 0;
+        }
+      </style>
+
+      <div id="root" data-composition-id="scene3-claims" data-width="1920" data-height="1080">
+        <div class="bg-fill"></div>
+        <div class="stage">
+          <div class="card" id="s3-card">
+            <p id="s3-claim">A claim's <code>object</code> MUST be a verbatim substring of its evidence chunk</p>
+            <div class="permalink-row">
+              <span id="s3-permalink">docs/adr/ADR-0001-faithfulness&hellip;md#L15</span>
+              <svg id="s3-check" width="22" height="22" viewBox="0 0 22 22" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="11" cy="11" r="10" fill="none" stroke="#3E8577" stroke-width="1.5" />
+                <path
+                  d="M6 11.5l3 3 7-7"
+                  fill="none"
+                  stroke="#3E8577"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+            <p id="s3-biglabel">Every claim cited to a real line.</p>
+          </div>
+        </div>
+
+        <!-- Soft confirmation tick (sfx-s3-check) lives on the host root — see index.html. -->
+      </div>
+
+      <script>
+        (function () {
+          window.__timelines = window.__timelines || {};
+          var tl = gsap.timeline({ paused: true });
+
+          tl.fromTo("#s3-card", { opacity: 0, scale: 0.97 }, { opacity: 1, scale: 1, duration: 0.2, ease: "power2.out" }, 0.0);
+
+          // 12-word claim — sentence floor 3.6s; entrance early gives ~3.85s exposure.
+          tl.fromTo("#s3-claim", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 0.2);
+          tl.fromTo("#s3-biglabel", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 0.45);
+          tl.fromTo("#s3-permalink", { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power2.out" }, 0.6);
+
+          // Teal check pops last.
+          tl.fromTo(
+            "#s3-check",
+            { opacity: 0, scale: 0.5 },
+            { opacity: 1, scale: 1, duration: 0.2, ease: "back.out(2.4)" },
+            3.1,
+          );
+
+          window.__timelines["scene3-claims"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

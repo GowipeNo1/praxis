@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Eldrion — Compile Your Organization</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.14.2/dist/gsap.min.js"></script>
+    <script src="assets/audio-data.js"></script>
+    <style>
+      /* Eldrion brand tokens — exact tokens from the live site's :root (composition-brief.md).
+         Inherited by every mounted sub-composition via normal CSS custom-property cascade. */
+      :root {
+        --bg: #0e0f11;
+        --text: #edeef0;
+        --text-dim: #9a9fa6;
+        --text-faint: rgba(154, 159, 166, 0.45);
+        --accent: #5b7c99;
+        --accent-data: #3e8577;
+        /* AA-legible variant of --accent for small body/mono text on the void;
+           the graph, lines, and diamond marks keep the literal --accent. */
+        --accent-text: #6386a3;
+        --border-default: #26282c;
+        --border-emphasis: #3a3d42;
+        --font-body: "Geist", "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+        --font-mono: "Geist Mono", "Inter", monospace;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+      }
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--bg);
+      }
+      /* Safety fill — the renderer's frame compositing can drop a composition root's
+         own background; keep the void on a full-bleed child instead. */
+      #root-fill {
+        position: absolute;
+        inset: 0;
+        background: var(--bg);
+        z-index: 0;
+      }
+      #root > [data-composition-src] {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="brag-eldrion"
+      data-start="0"
+      data-width="1920"
+      data-height="1080"
+      data-duration="23.5"
+      data-fps="30"
+    >
+      <div id="root-fill"></div>
+
+      <!-- Scene 1 — The Problem -->
+      <div
+        id="el-s1"
+        data-composition-id="scene1-problem"
+        data-composition-src="compositions/scene1-problem.html"
+        data-start="0"
+        data-duration="3.00"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <!-- Scene 2 — The Compiler -->
+      <div
+        id="el-s2"
+        data-composition-id="scene2-compiler"
+        data-composition-src="compositions/scene2-compiler.html"
+        data-start="3.00"
+        data-duration="5.70"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <!-- Scene 3 — Cited Claims -->
+      <div
+        id="el-s3"
+        data-composition-id="scene3-claims"
+        data-composition-src="compositions/scene3-claims.html"
+        data-start="8.70"
+        data-duration="4.20"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <!-- Scene 4 — The Surface -->
+      <div
+        id="el-s4"
+        data-composition-id="scene4-surface"
+        data-composition-src="compositions/scene4-surface.html"
+        data-start="12.90"
+        data-duration="6.40"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <!-- Scene 5 — Wordmark / Punchline -->
+      <div
+        id="el-s5"
+        data-composition-id="scene5-wordmark"
+        data-composition-src="compositions/scene5-wordmark.html"
+        data-start="19.30"
+        data-duration="4.20"
+        data-track-index="1"
+        data-width="1920"
+        data-height="1080"
+      ></div>
+
+      <!-- Continuous music bed at the root — survives every scene cut. -->
+      <audio
+        id="bgm"
+        src="assets/music/happy-beats-business-moves-vol-12-by-ende-dot-app.mp3"
+        data-start="0"
+        data-duration="23.5"
+        data-track-index="10"
+        data-volume="0.28"
+      ></audio>
+
+      <!-- SFX — all media must be a DIRECT child of the host root (lint: media_in_subcomposition).
+           Absolute global times = each scene's data-start + its local cue time. -->
+
+      <!-- Scene 2 — key-ticks, one per typed character of "praxis compile ." (low HF-risk click,
+           actual clip length 0.01s; data-duration gives lint a non-overlapping end time). -->
+      <audio id="sfx-s2-tick-0" src="assets/sfx/click_003.ogg" data-start="3.00" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-1" src="assets/sfx/click_003.ogg" data-start="3.15" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-2" src="assets/sfx/click_003.ogg" data-start="3.30" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-3" src="assets/sfx/click_003.ogg" data-start="3.45" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-4" src="assets/sfx/click_003.ogg" data-start="3.60" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-5" src="assets/sfx/click_003.ogg" data-start="3.75" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-6" src="assets/sfx/click_003.ogg" data-start="3.90" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-7" src="assets/sfx/click_003.ogg" data-start="4.05" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-8" src="assets/sfx/click_003.ogg" data-start="4.20" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-9" src="assets/sfx/click_003.ogg" data-start="4.35" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-10" src="assets/sfx/click_003.ogg" data-start="4.50" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-11" src="assets/sfx/click_003.ogg" data-start="4.65" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-12" src="assets/sfx/click_003.ogg" data-start="4.80" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-13" src="assets/sfx/click_003.ogg" data-start="4.95" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-14" src="assets/sfx/click_003.ogg" data-start="5.10" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+      <audio id="sfx-s2-tick-15" src="assets/sfx/click_003.ogg" data-start="5.25" data-duration="0.05" data-track-index="11" data-volume="0.35"></audio>
+
+      <!-- Scene 2 — the graph SNAP, one low impact on the strong cue. // beat-locked -->
+      <audio id="sfx-s2-snap" src="assets/sfx/impactSoft_medium_001.ogg" data-start="7.64" data-duration="0.19" data-track-index="11" data-volume="0.6"></audio>
+
+      <!-- Scene 3 — soft confirmation tick as the teal check pops. -->
+      <audio id="sfx-s3-check" src="assets/sfx/bong_001.ogg" data-start="11.80" data-duration="0.13" data-track-index="11" data-volume="0.4"></audio>
+
+      <!-- Scene 4 — key-tick on the connect line, then three soft ticks on the surface diamonds. // beat-grid -->
+      <audio id="sfx-s4-connect" src="assets/sfx/click_002.ogg" data-start="13.50" data-duration="0.05" data-track-index="11" data-volume="0.4"></audio>
+      <audio id="sfx-s4-atlas" src="assets/sfx/click_005.ogg" data-start="14.20" data-duration="0.05" data-track-index="11" data-volume="0.4"></audio>
+      <audio id="sfx-s4-echo" src="assets/sfx/click_005.ogg" data-start="15.29" data-duration="0.05" data-track-index="11" data-volume="0.4"></audio>
+      <audio id="sfx-s4-cli" src="assets/sfx/click_005.ogg" data-start="16.38" data-duration="0.05" data-track-index="11" data-volume="0.4"></audio>
+
+      <!-- Scene 5 — one dry low hit as the wordmark resolves. // beat-locked -->
+      <audio id="sfx-s5-resolve" src="assets/sfx/impactSoft_heavy_003.ogg" data-start="19.66" data-duration="0.55" data-track-index="11" data-volume="0.55"></audio>
+    </div>
+
+    <script>
+      window.__timelines = window.__timelines || {};
+      var tl = gsap.timeline({ paused: true });
+
+      // Music volume envelope — cold low bed, a small lift approaching the graph SNAP,
+      // the one real swell into the wordmark, then a clean fade to silence.
+      // Root timeline stays otherwise empty; all scene animation lives in the sub-comps.
+      tl.set("#bgm", { volume: 0.28 }, 0);
+      tl.to("#bgm", { volume: 0.33, duration: 0.7, ease: "sine.inOut" }, 6.8); // approach SNAP // beat-locked
+      tl.to("#bgm", { volume: 0.28, duration: 0.6, ease: "sine.inOut" }, 8.0); // settle after SNAP
+      tl.to("#bgm", { volume: 0.38, duration: 1.0, ease: "sine.inOut" }, 18.6); // the one swell // beat-locked
+      tl.to("#bgm", { volume: 0.3, duration: 1.0, ease: "sine.inOut" }, 20.6); // settle off the swell
+      tl.to("#bgm", { volume: 0, duration: 1.2, ease: "power1.in" }, 22.3); // clean fade to silence
+
+      window.__timelines["brag-eldrion"] = tl;
+    </script>
+  </body>
+</html>

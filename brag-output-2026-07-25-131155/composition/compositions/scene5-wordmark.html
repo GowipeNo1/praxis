@@ -1,0 +1,158 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+  </head>
+  <body>
+    <template>
+      <style>
+        #root {
+          position: absolute;
+          inset: 0;
+          font-family: var(--font-body);
+        }
+        .bg-fill {
+          position: absolute;
+          inset: 0;
+          background: var(--bg);
+        }
+        #s5-fade {
+          position: absolute;
+          inset: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          gap: 28px;
+        }
+        .collapse-wrap {
+          position: absolute;
+          left: 50%;
+          top: 50%;
+          margin-left: -70px;
+          margin-top: -70px;
+          width: 140px;
+          height: 140px;
+        }
+        .wordmark-row {
+          display: flex;
+          align-items: center;
+          gap: 22px;
+          opacity: 0;
+        }
+        #s5-emblem {
+          width: 16px;
+          height: 16px;
+          border: 2px solid var(--accent);
+        }
+        #s5-wordmark {
+          margin: 0;
+          font-weight: 600;
+          font-size: 108px;
+          letter-spacing: 0.08em;
+          text-transform: uppercase;
+          color: var(--text);
+        }
+        #s5-tagline {
+          margin: 0;
+          font-size: 30px;
+          color: var(--text);
+          text-align: center;
+          opacity: 0;
+        }
+        #s5-cta {
+          margin: 0;
+          font-family: var(--font-mono);
+          font-size: 23px;
+          color: var(--accent-text);
+          text-align: center;
+          opacity: 0;
+        }
+      </style>
+
+      <div id="root" data-composition-id="scene5-wordmark" data-width="1920" data-height="1080">
+        <div class="bg-fill"></div>
+        <div id="s5-fade">
+          <!-- The graph's last remnant, collapsing inward into the wordmark. -->
+          <div class="collapse-wrap" id="s5-collapse">
+            <svg viewBox="0 0 100 100" width="140" height="140" xmlns="http://www.w3.org/2000/svg">
+              <g stroke="rgba(91,124,153,.3)" stroke-width="1">
+                <line x1="50" y1="50" x2="20" y2="30" />
+                <line x1="50" y1="50" x2="80" y2="35" />
+                <line x1="50" y1="50" x2="65" y2="80" />
+              </g>
+              <circle cx="50" cy="50" r="4" fill="#5B7C99" opacity=".9" />
+              <circle cx="50" cy="50" r="10" stroke="#5B7C99" stroke-width=".75" fill="none" opacity=".3" />
+            </svg>
+          </div>
+
+          <div class="wordmark-row" id="s5-wordmark-row">
+            <div class="diamond-mark" id="s5-emblem"></div>
+            <h1 id="s5-wordmark">ELDRION</h1>
+          </div>
+          <p id="s5-tagline">An operating system for AI agents. Built in two months.</p>
+          <p id="s5-cta">eldrion.in &mdash; Compile Your Organization</p>
+        </div>
+
+        <!-- The dry low hit (sfx-s5-resolve) lives on the host root — see index.html. -->
+      </div>
+
+      <script>
+        (function () {
+          window.__timelines = window.__timelines || {};
+          var tl = gsap.timeline({ paused: true });
+
+          gsap.set("#s5-emblem", { rotation: 45, transformOrigin: "50% 50%" });
+
+          // Everything collapses inward, landing exactly on the wordmark resolve beat.
+          tl.to("#s5-collapse", { scale: 0.1, opacity: 0, duration: 0.36, ease: "power2.in" }, 0.0);
+
+          // Wordmark resolve. // beat-locked (@ local 0.36s = global 19.66s, vol-12 strong cue .96)
+          tl.fromTo(
+            "#s5-wordmark-row",
+            { opacity: 0, scale: 0.8 },
+            { opacity: 1, scale: 1, duration: 0.14, ease: "back.out(2)" },
+            0.36,
+          );
+
+          // 10-word tagline — floor 3.0s; entrance gives ~3.15s exposure to scene end.
+          tl.fromTo("#s5-tagline", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 0.9);
+
+          // CTA — floor 1.5s; entrance gives ~2.15s exposure.
+          tl.fromTo("#s5-cta", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.15, ease: "power2.out" }, 1.9);
+
+          // Final diamond pulse.
+          tl.to("#s5-emblem", { scale: 1.35, duration: 0.2, ease: "sine.out" }, 3.3);
+          tl.to("#s5-emblem", { scale: 1, duration: 0.3, ease: "sine.inOut" }, 3.5);
+
+          // Clean fade to void, landing exactly at scene/composition end.
+          tl.to("#s5-fade", { opacity: 0, duration: 0.4, ease: "power1.in" }, 3.8);
+
+          // Faint audio-reactive presence lift on the wordmark during the one swell.
+          var audio = window.__hfAudioData;
+          if (audio && audio.frames && audio.frames.length) {
+            var wordmarkEl = document.getElementById("s5-wordmark");
+            var SCENE_START = 19.3;
+            var WINDOW_START = 19.66;
+            var WINDOW_END = 20.6;
+            for (var i = 0; i < audio.frames.length; i++) {
+              var frame = audio.frames[i];
+              if (frame.time < WINDOW_START || frame.time > WINDOW_END) continue;
+              (function (bass) {
+                tl.call(
+                  function () {
+                    wordmarkEl.style.filter = "brightness(" + (1 + bass * 0.06).toFixed(3) + ")";
+                  },
+                  [],
+                  frame.time - SCENE_START,
+                );
+              })(frame.bass);
+            }
+          }
+
+          window.__timelines["scene5-wordmark"] = tl;
+        })();
+      </script>
+    </template>
+  </body>
+</html>

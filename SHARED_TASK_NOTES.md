@@ -411,3 +411,35 @@ grep green. Kernel untouched. **PUSHED (praxis-cli `d74c036`) + DEPLOYED 0.1.5 t
 fix-everything plan is now shipped to users: T1 (sync compile) + T2
 (tree-sitter-language-pack, kernel) + T3 (5 design items) + T5 (0.1.4 deploy) shipped; T4 committed at 0.1.5,
 HELD for founder push + a 0.1.5 redeploy to ship it to users.**
+
+## Done — demo-readiness audit + praxis-cli 0.1.9 (2026-07-25)
+
+69-agent adversarial audit of the demo path → 59 findings confirmed by independent
+reproduction. All 12 blockers fixed and shipped as 0.1.9.
+
+Honesty (frozen invariant breach, was live in 0.1.8):
+- `praxis ask` — the flagship command, and where the bare-`praxis` REPL routes every
+  line — stripped the `[DRY RUN]` banner and rendered a HARDCODED 0.75 as
+  "Confidence : 0.75 (MEDIUM)". Now labelled, confidence "n/a (dry run)", 0.0 in the
+  scorer. `--live` no longer stack-traces.
+- banner showed the donor project's name in ASCII art + fabricated "Version: 1.0.0".
+  The rebrand test can't see ASCII art (glyphs != brand token) — that's how it survived.
+- onboarding ticked `push` complete when nothing was pushed (reused is_built).
+
+Data loss: `sync` with no reachable repos sealed a 0-entity brain OVER a good one and
+reported "Healthy" — a repo folder RENAME triggered it. Now aborts, brain untouched.
+
+Correctness: missing Any/Tuple imports broke 30 modules on every Python < 3.14 despite
+requires-python ">=3.10" (verified fixed on 3.12); `build --docs` re-ingested our own
+.praxis skills (brain cited itself); brain/history ate words via unescaped rich markup.
+
+Guidance: bare `praxis skills` errored "Missing command" (the exact command the docs
+tell partners to run); explain/graph empty states named a stale next step; the kit AND
+cli-studio both skipped `praxis skills draft`, so partners got an empty list and could
+never approve. `graph` no longer recommends a brain-REPLACING rebuild.
+
+Tests 1085 pass / 0 fail (was 1071 + 3 permanently-red; those now seed their own brain).
+Open: 46 findings triaged in docs/DEMO_READINESS_AUDIT.md, each with repro + fix.
+
+Commits: praxis-cli 3f40e08, 70a8a6a, c4ec2e1, 42664cf (0.1.9) · Eldrion eec5d7f,
+b376a48 · kernel 55df103. Live-verified: clean-venv install → 0.1.9, honesty fix present.
