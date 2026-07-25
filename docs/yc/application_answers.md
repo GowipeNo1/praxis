@@ -84,9 +84,10 @@ put ours in front of an auditor.
 
 Free for solo devs; per-seat floor + skill-execution consumption for teams. Margins
 are **structural, not inference-arbitrage** (we never anchor on token savings — that
-races to zero). Compilation (extract/judge/distill) runs client-side on local
-Ollama — raw data never leaves the customer's boundary, which is the enterprise
-trust story. Serving runs on our hosted cloud by default (a self-hosted gateway is
+races to zero). Compilation (extract/judge/distill) runs client-side and is
+deterministic by default — zero LLM calls on partner data, so raw data never
+leaves the customer's machine at all, which is the enterprise trust story.
+Serving runs on our hosted cloud by default (a self-hosted gateway is
 available as an opt-in for privacy-max partners) — that hosting + serving layer,
 not inference, is the margin. Certification is a thin human step; the certified
 corpus is built once, served indefinitely. Expected gross margin **80–90%**.

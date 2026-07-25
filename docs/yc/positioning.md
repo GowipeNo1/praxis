@@ -73,8 +73,9 @@ the extraction curve instead of betting against it.
 
 Do **not** anchor the pitch on token savings; that number moves with model prices
 and invites a race to zero. The margin is structural: compilation (extract/judge/
-distill) runs **local / client-side (Ollama)** — data never leaves the customer's
-boundary during compile, which is the enterprise trust story (data residency).
+distill) runs **local / client-side and is deterministic by default** — zero LLM
+calls on partner data, so nothing leaves the customer's machine during compile,
+which is the enterprise trust story (data residency).
 Serving runs on our hosted cloud by default (self-hosted gateway is an opt-in
 escape hatch for privacy-max partners) — that hosting + serving layer is the
 actual margin driver. Certification is a thin human-in-the-loop step, not a
