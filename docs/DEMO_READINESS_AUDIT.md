@@ -128,7 +128,7 @@ need a real account and were not exercised.
 - **Why:** `praxis init` ends by telling the user to run `praxis sync` first. sync calls compile_registered_repos() on a workspace with no registered repos, gets nothing, and unconditionally write_artifact()s the empty result over the existing brain (sync.py:51-56). One keystroke destroys everything the demo just built, prints a green ✓, and `praxis status` still says "✓ Healthy" with 0 entities. Every subse
 - **Fix:** surfaces/cli/commands/sync.py:51 - if compile_registered_repos returns no repositories, skip write_artifact and emit build.py:148's warning ("No repositories registered. Run `praxis repo add <path>` then `praxis sync`.") instead of sealing an empty brain over the existing artifact.
 
-### 9. [embarrassing] `praxis graph <topic>` finds nothing for every topic that works in `praxis explain` — all docs-build entities are named after the repo slug
+### [CLOSED] 9. [embarrassing] `praxis graph <topic>` finds nothing for every topic that works in `praxis explain` — all docs-build entities are named after the repo slug
 
 - **Repro:** `praxis build --docs F:/Desktop/praxis-cli --repo local/test && praxis explain build && praxis graph build   (entity naming: F:/Desktop/praxis-cli/surfaces/cli/runtime/compiler/providers/conversation.p`
 - **Why:** The demo sequence is `praxis explain <topic>` immediately followed by `praxis graph <topic>`. Because conversation.py sets every entity's name to the claim subject (the repo slug), a docs-only brain contains N identically-named entities and graph's name/id filter can never match a real topic. The partner sees explain succeed then graph dead-end on the identical word one line later, and the bare gr
@@ -140,7 +140,7 @@ need a real account and were not exercised.
 - **Why:** graph.py:68 keys the hint on `not brain.relationships` rather than on whether source was compiled, so any source build that yields no edges (a small module, a leaf package, a repo without cross-imports) is mislabelled "a docs-only build" and the user is instructed to re-run the exact command they just ran. On stage this is an unrecoverable loop: the partner does what the tool says, gets the same m
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/graph.py:68-73 — drop the "docs-only build" assertion and the self-referential `praxis build --code .` line; say instead that edges come from class/inheritance structure and this brain has none (real fix: have source_ast._compile_python emit the repo→entity `contains` relationship it already emits in _compile_declaration at source_ast.py:187).
 
-### 11. [embarrassing] The certified SKILL.md — the demo's core deliverable — is a list of truncated sentence fragments with raw markdown bold and unbalanced backticks/parens
+### [CLOSED] 11. [embarrassing] The certified SKILL.md — the demo's core deliverable — is a list of truncated sentence fragments with raw markdown bold and unbalanced backticks/parens
 
 - **Repro:** `praxis skills draft --docs F:/Desktop/praxis-cli && praxis skills approve local-praxis-cli && cat .praxis/skills/certified/local-praxis-cli.md`
 - **Why:** This file is the product: the governance artifact a named human approves and the thing the moat is built on. Every step is a mid-sentence cut with unclosed parens (`(\`praxis build\` is deterministic`), a dangling bold marker (`local Ollama** —`), or a bare fragment (`code never leaves it.`). Ten of twelve "Prohibitions" are simply lines containing the word "never". A partner who opens the artifac
@@ -170,7 +170,7 @@ need a real account and were not exercised.
 - **Why:** This is the public product page's copy-pasteable getting-started block. A partner clicks Copy, pastes the whole thing, and line 5 of 6 fails with a usage error — on the certification step, the one the page's own "Certify" pillar is selling.
 - **Fix:** No edit needed — commit the existing working-tree change at F:/Desktop/Eldrion/cli-studio/index.html:210 (`praxis skills approve &lt;skill&gt;`) and redeploy; git HEAD (the live site) still serves the bare erroring form.
 
-### 16. [embarrassing] Draft/certified skills render doubled bullets and truncate rules mid-sentence, under a header claiming each step is quoted verbatim
+### [CLOSED] 16. [embarrassing] Draft/certified skills render doubled bullets and truncate rules mid-sentence, under a header claiming each step is quoted verbatim
 
 - **Repro:** `cd <repo with a bulleted CONTRIBUTING.md> && PRAXIS_SKILLS_DIR=./skills praxis skills draft --docs . --repo local/md && cat skills/drafts/local-md.md`
 - **Why:** This file is the deliverable the docs put in front of the partner to review and personally certify (kit step 5; cli-studio pillar 03 "A named human reviews and approves"). Asking someone to put their name on a mangled half-sentence undercuts the certification story, and bulleted/bold CONTRIBUTING files are the norm, not an edge case.
@@ -250,7 +250,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** "What version am I running?" is the first question a design partner asks when reporting a bug, and the CLI gives three different answers. It also makes `praxis update` impossible to reason about.
 - **Fix:** surfaces/cli/core/console.py:37 — drop the hardcoded "Version: 1.0.0" from the banner literal and interpolate current_version() (from surfaces.cli.services.update_service), the same source `praxis version` uses; optionally relabel config_contract.py:6 as `config_schema_version` so it stops reading as a third product version.
 
-### 29. [embarrassing] `praxis graph` with no target renders 13 of 15 rows as "(no relationships)" and prints a duplicated edge line
+### [CLOSED] 29. [embarrassing] `praxis graph` with no target renders 13 of 15 rows as "(no relationships)" and prints a duplicated edge line
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main graph   (F:/Desktop/praxis-cli/surfaces/cli/commands/graph.py:53-63)`
 - **Why:** This is the command named 'Visualize the Company Brain knowledge graph'. Its default screen is a flat list where most lines literally say '(no relationships)', one edge is printed twice, and the one node with 83 connections shows 1. It reads as a graph feature that does not work, entities are shown in file order so nothing interesting is ever on screen, and `└──` is used for every child so the tre
