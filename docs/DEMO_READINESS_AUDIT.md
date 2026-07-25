@@ -11,6 +11,27 @@ bare skills, explain/graph guidance.
 
 ---
 
+## Status (2026-07-25)
+
+**All 12 blockers fixed and shipped** (praxis-cli 0.1.9 / 0.1.10), plus two
+"embarrassing" ones found to be squarely on the demo path:
+
+- `praxis ask "q" --live` errored "Missing argument" — flags after a positional
+  argument were never parsed (fixed for callback-only commands; real groups keep
+  the default or they swallow their subcommand's flags).
+- `doctor --fix` printed nothing when nothing was auto-fixable, then told you to
+  run `--fix` — a loop. Now explains, and prints each check's real remediation.
+
+**~44 findings remain open**, all "embarrassing" or minor. None are honesty
+violations, crashes, or data-loss. Each entry below carries a verified repro and
+a concrete fix.
+
+Known-good after the fixes: install → init → build → skills draft → approve →
+build → explain / graph / status, on Python 3.10-3.14. `login`/`push`/`connect`
+need a real account and were not exercised.
+
+---
+
 ## Open findings
 
 ### 1. [blocker] The documented certification step `praxis skills draft --docs .` silently drafts 0 skills, and `praxis skills` then tells you to run that exact command again
