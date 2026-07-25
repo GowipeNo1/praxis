@@ -402,6 +402,8 @@ literal `"default"` and ignored `workspace use` / the local `.praxis` pin / `PRA
 `--workspace` default `None`→resolve active. New `tests/test_status.py` (2 regressions: brain=3→knowledge=3,
 active workspace shown); updated `_make_container` mock (configures the new method). Live sandbox: after
 `workspace use prod`, status shows `Workspace: prod` and Knowledge==Brain. Suite 1071 pass / 3 skip, honesty
-grep green. Kernel untouched. **The whole fix-everything plan is now done: T1 (sync compile) + T2
+grep green. Kernel untouched. **PUSHED (praxis-cli `d74c036`) + DEPLOYED 0.1.5 to eldrion.in (Eldrion
+`797d3e0`) — live + verified (clean-venv install → 0.1.5, wheel HTTP 200, latest.txt=0.1.5).** **The whole
+fix-everything plan is now shipped to users: T1 (sync compile) + T2
 (tree-sitter-language-pack, kernel) + T3 (5 design items) + T5 (0.1.4 deploy) shipped; T4 committed at 0.1.5,
 HELD for founder push + a 0.1.5 redeploy to ship it to users.**
