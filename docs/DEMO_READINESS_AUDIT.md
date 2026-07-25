@@ -206,21 +206,21 @@ need a real account and were not exercised.
 - **Why:** Every line of this command's output is unconditional. "Clearing index... done" prints whether or not an index service exists; "✓ Company Brain rebuilt in 0.3s" prints after scanning zero files. A partner running rebuild to fix a stale brain gets a green checkmark and an unchanged brain. The MagicMock import is also a credibility hazard if anyone reads the source during a technical eval.
 - **Fix:** surfaces/cli/commands/rebuild.py:70 — call `sync(ctx=ctx, workspace=workspace, verbose=False)` directly (drop `.callback`, the MagicMock import at :68, and the `_run_sync_inline` fallback), and replace the fake "done" echoes at :47/:59 with the real `delete_index`/`delete_graph` calls or delete those two steps entirely.
 
-### 22. [embarrassing] `praxis debug policy evaluate` crashes with FileNotFoundError on any org/repo slug — the CLI's own canonical repo-name format
+### [CLOSED] 22. [embarrassing] `praxis debug policy evaluate` crashes with FileNotFoundError on any org/repo slug — the CLI's own canonical repo-name format
 
 - **Repro:** `cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe -m surfaces.cli.main debug policy evaluate acme/backend
 F:/Desktop/praxis-cli/surfaces/cli/runtime/policy/stores/policy`
 - **Why:** `persist_results` builds `reports_dir / f"{repo_name.lower()}_report.json"`. A slug like `acme/backend` turns the filename into a nested path `reports/acme/backend_report.json` whose parent directory was never created, so `open(..., "w")` raises. Slash-containing repo names are the CLI's own default convention — `praxis build` defaults `--repo astral-sh/ruff` and auto-generates `local/<dirname>` —
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/runtime/policy/stores/policy_store.py:47,50,54 — flatten the repo name into one filename component (e.g. `stem = repo_name.lower().replace("/", "_").replace("\\", "_")`) and use it in persist_results AND load_cached_report so the cache still hits; same one-line flatten is needed in the ~14 sibling stores that interpolate `f"{repo_name.lower()}..."` into paths (ch
 
-### 23. [embarrassing] `praxis graph` mangles file paths for the same unescaped-markup reason, and hard-crashes with a raw MarkupError traceback
+### [CLOSED] 23. [embarrassing] `praxis graph` mangles file paths for the same unescaped-markup reason, and hard-crashes with a raw MarkupError traceback
 
 - **Repro:** `mkdir -p <dir>/docs && printf '# T\n\nDeploys must be gated on a green build.\n' > "<dir>/docs/[draft] spec.md"
 cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe -m surf`
 - **Why:** graph.py:55 is `console.console.print(f"  [bold cyan]{e.name}[/bold cyan] [{e.kind}]  [dim]{e.document}[/dim]")` — `e.name`, `e.kind` and `e.document` all reach Rich unescaped, and line 60 does the same for `r.type` and `other.name`. Bracketed filenames (`[draft]`, `[WIP]`, `[deprecated]`) are ordinary in real repos, so the graph will quietly show partners the wrong path for their own files with n
 - **Fix:** graph.py:55 and :60 — `from rich.markup import escape` and wrap e.name/e.kind/e.document and other.name/other_id/r.type, exactly as explain.py:76-82 already does.
 
-### 24. [embarrassing] `praxis explain` prints falsified evidence quotes — it strips `__` and backticks out of the claim object before showing it in quotation marks
+### [CLOSED] 24. [embarrassing] `praxis explain` prints falsified evidence quotes — it strips `__` and backticks out of the claim object before showing it in quotation marks
 
 - **Repro:** `PRAXIS_BRAIN_DIR=<isolated> ; cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main build --docs F:/Desktop/praxis-cli --code F:/Desktop/praxis-cli --repo local/praxis-cli && .venv`
 - **Why:** The entire pitch is 'verbatim, evidence-cited claims' (ADR-0001 faithfulness). This command puts text in quotation marks that is not what the evidence says, and two commands in the same CLI print different quotes for the same claim. A design partner who greps their repo for the quoted string finds nothing. Any Python-heavy repo demo (dunders are everywhere) hits it on the first `explain`.
@@ -262,7 +262,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** A partner asking 'how much do you know about X' is shown 20 for every query with more than 20 hits, so the brain looks uniformly shallow, and the number is wrong in a file whose docstring promises it never is.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/brain.py:57 — return the full `hits` list (drop the `[:limit]` slice), then at brain.py:77 and brain.py:109 print the true `len(hits)` while iterating `hits[:20]` and appending a "showing 20 of N" note; pluralize as "match/matches".
 
-### 31. [embarrassing] Raw markdown leaks into `praxis explain`'s quoted evidence — list bullets and link syntax rendered verbatim
+### [CLOSED] 31. [embarrassing] Raw markdown leaks into `praxis explain`'s quoted evidence — list bullets and link syntax rendered verbatim
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main explain privacy`
 - **Why:** 'privacy' is the topic a design partner will actually type. The single claim that comes back is unreadable markdown source, in quotes, wrapped into the left margin — while `clean_evidence` is busy stripping the `**` and backticks it should have kept.
@@ -286,7 +286,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** write_artifact runs before the empty check, so the warning is immediately contradicted by "Next: praxis push" — inviting the partner to publish an empty brain to the gateway. The recovery it names (`praxis sync`) is the command from finding #2 that also produces an empty brain; the correct follow-up is `praxis build`.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/build.py:154 — make the last line conditional: `console.console.print(f"\n  Next: {'praxis repo add <path>' if not repositories else 'praxis push'}\n")` (optionally also flag the brain check ⚠ in status.py when entities==0 so an empty artifact doesn't read "✓ Healthy").
 
-### 35. [minor] Rich markup swallows `[uncited]` in `praxis skills --help`
+### [CLOSED] 35. [minor] Rich markup swallows `[uncited]` in `praxis skills --help`
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main skills --help`
 - **Why:** Visible markup bug in the help for the certification command — the sentence no longer says what it refuses, which is the governance guarantee being demoed.
@@ -316,7 +316,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** The kit asks partners to report TTFCS as one of three headline metrics and tells them the tool prints it. It doesn't — so whatever number they report will be the compile time mislabelled, or they will conclude the metric is vapor.
 - **Fix:** docs/DESIGN_PARTNER_KIT.md:75 — replace "Printed by `build`." with "Time it yourself across the build → draft → approve → rebuild sequence above; `build --docs` prints only its own compile elapsed."
 
-### 40. [minor] `praxis skills approve --help` renders "Refuses any  step." — Rich eats the `[uncited]` token as markup
+### [CLOSED] 40. [minor] `praxis skills approve --help` renders "Refuses any  step." — Rich eats the `[uncited]` token as markup
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main skills --help`
 - **Why:** It is the help text for the certification command, shown whenever anyone runs `praxis skills --help` during a demo. The one guarantee it is meant to state (uncited steps are refused) is the exact word that disappears.
@@ -334,19 +334,19 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** A 4-decimal relevance score computed from five hardcoded literals reads as a measurement of semantic match; it is a weight lookup over substring hits, and the vector leg is a hash-derived constant vector by its own comment. It sits under `praxis debug`, so it is not on the primary demo path — but `debug retrieve explain` also prints "Providers Used / Retrieval Time / Ranking Time", and any partner
 - **Fix:** surfaces/cli/runtime/retrieval/ranker.py:11-15 — drop the dead `"vector": 0.30` entry and give its weight to keyword (`"keyword": 0.60`) so 30% of every score isn't silently zero; the mock vector tier is self-labeled "mock-local" and returns 0 results for any real query.
 
-### 43. [minor] `praxis skills approve --help` renders "Refuses any  step." — Rich swallows the `[uncited]` token
+### [CLOSED] 43. [minor] `praxis skills approve --help` renders "Refuses any  step." — Rich swallows the `[uncited]` token
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main skills approve --help   (F:/Desktop/praxis-cli/surfaces/cli/commands/skills.py:264)`
 - **Why:** The deleted word is the governance guarantee — the whole moat claim is that certification refuses uncited steps — and it is missing from the help text of the command that does the certifying. It reads as a half-written sentence in the one place a partner looks to understand approval semantics.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/skills.py:264 — drop the brackets: """Promote a draft to certified. Refuses any uncited step.""" (or escape as \\[uncited]); login.py:31 needs no fix, it is hidden=True and never rendered.
 
-### 44. [minor] Long paths are chopped mid-word across lines in `repo list`, `repo show`, and `brain export`
+### [CLOSED] 44. [minor] Long paths are chopped mid-word across lines in `repo list`, `repo show`, and `brain export`
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main repo list  (also `repo show <name>`, `brain export`); COLUMNS=100`
 - **Why:** The output the partner is meant to copy (a written artifact path) is broken across a line boundary and can't be double-clicked or copied cleanly. Any real customer with a deep monorepo path or a normal-width terminal sees this on `repo list`, which is step two of onboarding.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/core/console.py:20 — `self.console = Console(theme=theme, color_system="auto", soft_wrap=True)` (verified: rich 15.0.0 accepts `soft_wrap` on the constructor; with it the `Path:` line emits intact as one logical line and the terminal, not Rich, does the folding — fixes repo list/show, brain export, and explain in one line; do the same on `error_console` at :21).
 
-### 45. [minor] `praxis doctor` prints raw Python list reprs in user-facing diagnostics
+### [CLOSED] 45. [minor] `praxis doctor` prints raw Python list reprs in user-facing diagnostics
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main doctor`
 - **Why:** Python list syntax with quotes leaking into a diagnostics screen looks like a debug print, and the same data is formatted two different ways two commands apart.
