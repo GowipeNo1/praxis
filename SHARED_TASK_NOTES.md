@@ -363,8 +363,26 @@ the dead dep lived in the KERNEL `src/praxis/compiler/providers/tree_sitter.py` 
 on 3.14). One-line import swap; `_LANG_MAP` grammar names already matched the pack (both `csharp`/`c_sharp`
 resolve). Verified end-to-end on 3.14: `.ts` → real `Foo`/`bar` entities + import claim; all 10 non-Python
 grammars load. Suite 290/3 (tree-sitter test now RUNS, was skipped); faithcheck 38/38 (real-ruff ran).
+**DONE (2026-07-25) — Tier 3: five deferred design items (praxis-cli, suite 1066/3, honesty grep green; commit HELD per praxis-cli hold-push convention).**
+All in `surfaces/cli/`, kernel untouched (kernel faithcheck unaffected). +4 regression tests.
+(1) **markdown structural-claim tag** (`runtime/compiler/providers/markdown.py`) — the `defines` claim
+`object=heading` is only verbatim for real `#`-headings; synthesized labels ("Preamble"/"Document
+Preamble" on heading-less chunks) are not. Now tagged `metadata={"structural": True}` when
+`heading not in chunk.text`, else `{}` — ties the ADR-0001 verbatim-exemption flag directly to the
+faithfulness property (same treatment as Json `Key_`/`Item_`). (2) **JSON line ranges**
+(`runtime/chunk/providers/json.py`) — dropped the `+20`/`+10` magic offsets; dict pairs + list items now
+bound at the next sibling's start (exact for dicts; list-item location stays best-effort content-prefix,
+ponytail-noted — positional JSON scanner is the exact fix if a corpus ever needs precise per-item spans,
+YAGNI). (3) **silent chunk-drop** (`runtime/compiler/compiler.py`) — stdlib `logging`, per-chunk warning +
+skipped-ids summary ("no silent caps"). (4) **policy mutation** (`runtime/policy/evaluator.py`) —
+`dataclasses.replace(...)` returns new `ViolationContract`s instead of mutating the provider's instances
+(immutability rule); test asserts the original is untouched. (5) **github_auth host**
+(`services/github_auth.py`) — hardcoded `https://api.praxis.in/auth/token` + `"praxis-ai"` org now derived
+from `PraxisSession.load(data_dir)` (self-hosted forks override `api_url`; session defaults preserved as
+fallback); stale `read:user`-scope docstring reconciled to match `_SCOPE="repo"`.
+
 REMAINING plan tiers (NOT done — fresh session):
-T3 five design items (markdown structural-claim tag, JSON line ranges, silent chunk-drop log, policy
-mutation, github_auth host); T4 status two-count inconsistency (Knowledge:0 vs Brain:3) + workspace-use
+T4 status two-count inconsistency (Knowledge:0 vs Brain:3) + workspace-use
 vs local-pin; T5 DEPLOY 0.1.4 to eldrion.in (bundles: update-display, 6 audit fixes, explain/graph
-honesty, sync compile). All fixes sit at unreleased 0.1.4 — nothing shipped to users yet.
+honesty, sync compile, T3 design fixes). All fixes sit at unreleased 0.1.4 — nothing shipped to users yet.
+**T3 commit still HELD local in praxis-cli — needs founder okay to push.**
