@@ -381,8 +381,16 @@ skipped-ids summary ("no silent caps"). (4) **policy mutation** (`runtime/policy
 from `PraxisSession.load(data_dir)` (self-hosted forks override `api_url`; session defaults preserved as
 fallback); stale `read:user`-scope docstring reconciled to match `_SCOPE="repo"`.
 
+**DONE (2026-07-25) — T5: DEPLOYED praxis-cli 0.1.4 to eldrion.in, live + verified (Eldrion `7f89fa5`).**
+Bundles update-display fix, 6-bug audit, explain/graph honesty rewrite, sync-compile fix, T3 five
+design items. Built the 0.1.4 wheel (`setuptools`), added it to `public/dist/` + `public/dist/simple/
+praxis-cli/`, appended to the PEP 503 index (sha256 `437fedb…0282`), bumped `latest.txt`→0.1.4;
+0.1.0–0.1.3 wheels preserved. Pushed Eldrion → Vercel auto-deployed. VERIFIED live: `latest.txt`=0.1.4,
+wheel HTTP 200, simple index lists 0.1.4; clean-venv `pip install --extra-index-url
+https://eldrion.in/dist/simple/ praxis-cli` → 0.1.4. Note: praxis-cli was ALREADY fully pushed to origin
+(HEAD=origin/main=`26fc1a5`) — the "T3 commit HELD" note was stale; nothing to push there. No site
+version string to bump (grep clean). The `praxis update` display fix now takes effect from 0.1.4 onward.
+
 REMAINING plan tiers (NOT done — fresh session):
-T4 status two-count inconsistency (Knowledge:0 vs Brain:3) + workspace-use
-vs local-pin; T5 DEPLOY 0.1.4 to eldrion.in (bundles: update-display, 6 audit fixes, explain/graph
-honesty, sync compile, T3 design fixes). All fixes sit at unreleased 0.1.4 — nothing shipped to users yet.
-**T3 commit still HELD local in praxis-cli — needs founder okay to push.**
+T4 status two-count inconsistency (Knowledge:0 vs Brain:3) + workspace-use vs local-pin. This is the
+last tier of the fix-everything plan; T1–T3 + T5 (deploy) all shipped.
