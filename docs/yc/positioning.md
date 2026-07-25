@@ -72,12 +72,15 @@ the extraction curve instead of betting against it.
 ## Margins — the honest version
 
 Do **not** anchor the pitch on token savings; that number moves with model prices
-and invites a race to zero. The margin is structural: the product LLM path is
-**local / self-hosted (Ollama)** — data never leaves the customer's boundary,
-which is also the enterprise trust story (data residency). Certification is a
-thin human-in-the-loop step, not a per-token cost. The asset (certified corpus)
-is built once and served indefinitely. Expected structural gross margin **80–90%**,
-driven by hosting + serving, not inference arbitrage.
+and invites a race to zero. The margin is structural: compilation (extract/judge/
+distill) runs **local / client-side (Ollama)** — data never leaves the customer's
+boundary during compile, which is the enterprise trust story (data residency).
+Serving runs on our hosted cloud by default (self-hosted gateway is an opt-in
+escape hatch for privacy-max partners) — that hosting + serving layer is the
+actual margin driver. Certification is a thin human-in-the-loop step, not a
+per-token cost. The asset (certified corpus) is built once and served
+indefinitely. Expected structural gross margin **80–90%**, driven by hosting +
+serving, not inference arbitrage.
 
 ## Prepared answers
 
@@ -103,6 +106,32 @@ The feature is one certified skill. The company is the compounding corpus + the
 certification workflow + the accountability trail across a team, plus the connectors
 that feed it (code, threads, chat) and the hosted certification queue. Single
 skills are the wedge; the governed corpus is the retention.
+
+**"Doesn't a citation stop short of proving the rule is correct for THIS new
+code?"**
+Yes — and we don't claim otherwise. A citation proves *provenance*: a named
+human certified this is a rule the team stands behind, and here is the exact
+line it came from. It does not prove the rule *applies* to new, modified,
+situation-specific code — no static artifact can, since every new task is by
+definition not the cited precedent. That's why a certified skill is a
+**convention an agent should follow** ("use this commit-message format," "run
+ruff before merge"), not code it should paste in. Correctness on the new code
+itself still comes from where it always has — tests, review, CI. Praxis
+narrows what the agent has to guess at; it doesn't replace the loop that
+checks the result.
+
+**"What actually protects the sealed artifacts sitting in your cloud?"**
+Per-user auth, not a shared secret. `praxis login` runs GitHub Device Flow, the
+gateway verifies the identity, mints a signed session token, and every
+push/pull/serve request is authorized against that identity — a workspace is
+owned by the GitHub account that provisioned it, and cross-tenant access
+returns 403 (IDOR-tested, not assumed). This shipped 2026-07-24 (ADR-0007),
+went through a mandatory security-reviewer pass that caught and fixed two real
+issues before merge (a cross-tenant blob-overwrite bug, a DoS gap), and is
+running against the live gateway today. Honest remaining scope: this delivers
+per-workspace isolation, not cross-user skill *sharing* within a team yet — a
+second user running a teammate's certified skill is the next layer, still
+being built.
 
 **"Solo, non-technical-founder risk?"**
 Pre-empted by shipped work, not promises — see `application_answers.md`. The

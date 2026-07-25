@@ -16,7 +16,10 @@ line it came from.
 ### What is your company going to make?
 
 A **company-brain compiler** with a certification gate. Connectors ingest a team's
-real artifacts (GitHub threads today; Slack, docs next). The compiler extracts
+real artifacts — GitHub/GitLab/Bitbucket threads, local docs, and Slack today;
+code-embedded tribal knowledge (stale comments, dead code, unused endpoints —
+surfaced directly in user interviews as knowledge that lives in code, not
+threads) is next. The compiler extracts
 claims where each assertion is a *verbatim substring* of its source, with a
 permalink. A precision judge drops discussion-noise. A distiller composes one
 `SKILL.md` per topic — verbatim cited steps, no authored prose. A human certifies
@@ -81,10 +84,12 @@ put ours in front of an auditor.
 
 Free for solo devs; per-seat floor + skill-execution consumption for teams. Margins
 are **structural, not inference-arbitrage** (we never anchor on token savings — that
-races to zero). The product LLM path is local/self-hosted (Ollama): data stays in
-the customer's boundary — also the enterprise trust story. Certification is a thin
-human step; the certified corpus is built once, served indefinitely. Expected
-gross margin **80–90%**, from hosting + serving.
+races to zero). Compilation (extract/judge/distill) runs client-side on local
+Ollama — raw data never leaves the customer's boundary, which is the enterprise
+trust story. Serving runs on our hosted cloud by default (a self-hosted gateway is
+available as an opt-in for privacy-max partners) — that hosting + serving layer,
+not inference, is the margin. Certification is a thin human step; the certified
+corpus is built once, served indefinitely. Expected gross margin **80–90%**.
 
 ### Why won't a bigger model / incumbent kill you?
 
