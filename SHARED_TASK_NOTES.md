@@ -113,6 +113,8 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 ## Next
 
+**Customer-discovery signal (2026-07-25) — two anonymized interview respondents surfaced a real connector gap + a pitch objection; folded into `positioning.md`/`application_answers.md` this session.** Person 1: KT/context-switching pain is sharper in non-lean, hierarchical teams (lean teams with one architect-brain don't feel it as much) — sharpens the ICP; also confirmed the JTBD is real — they already hand-maintain global+project `CLAUDE.md` files to cut agent hallucinations, the manual version of what Praxis compiles automatically. Person 2: tribal knowledge lives partly IN CODE (variable names, commented-out code, unused endpoints, why a resource was provisioned) — not covered by any existing connector (github/gitlab/bitbucket threads, local_docs, slack_export all ingest conversation/doc text; none do static-code archaeology) — added as a named "next" connector target in `application_answers.md`'s product description, explicitly NOT claimed as built. Also raised the sharpest objection surfaced so far — citation proves provenance, not correctness for a new/modified situation — answered head-on with a third prepared answer in `positioning.md` rather than overclaiming. Both respondents are anonymized ("Person 1/2") — NOT usable for the attributed eng-leader quote slots (`demo_script.md` Beat 4 / `positioning.md` "Voice of the customer") unless names/titles/consent are collected later.
+
 **Track A (precision generalization) is now fully closed — A1, A2, A3 all done (2026-07-24).** Per the four-track roadmap's recommended order (A → B → C, D parallel/founder-only), **Track B (partner-onboarding prep — B1 doc + B2 token-delta runbook) is next**, then Track C (S6 onboarding wedge, its own formal sprint). See `~/.claude/plans/partitioned-weaving-abelson.md` for both tracks' scoped work items. Track A's honest residual: cross-repo precision on casual-discussion repos (flask, express) sits near a real ceiling (~0.06 and 0.0 respectively) that lexical reject rules cannot close — the A1-flagged escalation (a correlation-aware LabelModel, sklearn already installed) remains open but out of scope for any track currently defined; pick it up only if a future session explicitly wants to chase cross-repo precision higher.
 
 **S8 — per-user GitHub auth on the gateway — BUILT + GREEN + security-reviewed (2026-07-24, `/sprint S8`). See the S8 COMPLETE Done entry.** `ADR-0007` is now **Accepted/implemented**. Original design context kept below for history. Founder asked for eldrion-cli's onboarding UX (login once via GitHub → name a workspace → provisioned + owned → push/connect never re-typed) and explicitly chose the **per-user GitHub-auth-on-gateway** model + **provision-on-setup** (not the lazy shared-token/persist-config bridge). That is a multi-tenant auth system = the S8 team-layer, security-critical. Per kernel gate rules (ADR-before-code, eval-first, security-reviewer for auth) it was NOT hot-coded into this (already huge, ~$242, 30+ files) session. `ADR-0007-per-user-github-auth.md` records the design: reuse the existing GitHub device flow → gateway `/auth/github` verifies the token against GitHub's API → mints an HMAC-signed session token (stateless verify, `PRAXIS_SESSION_SECRET`) → `POST /workspace` provisions `<login>/<name>` + records ownership in a small `owners.json`/`revoked.json` in the SAME GCS bucket (bounded amendment to ADR-0006's stateless/one-token model) → every request authorizes the workspace against the token's identity (IDOR-guarded). 6 eval-first gates listed (auth issue/verify, provision+idempotent, IDOR 403, revocation, serving-parity, secret rotation). **Build it eval-first in a FRESH focused session + a security-reviewer pass before merge — do not fold into other work.** The lazy shared-token persist-config bridge remains available as a stopgap if immediate no-redo ergonomics are wanted before S8 lands.
@@ -411,6 +413,66 @@ grep green. Kernel untouched. **PUSHED (praxis-cli `d74c036`) + DEPLOYED 0.1.5 t
 fix-everything plan is now shipped to users: T1 (sync compile) + T2
 (tree-sitter-language-pack, kernel) + T3 (5 design items) + T5 (0.1.4 deploy) shipped; T4 committed at 0.1.5,
 HELD for founder push + a 0.1.5 redeploy to ship it to users.**
+
+## Done — S-R1: CI, the control that stops this class recurring (2026-07-25)
+
+`/sprint S-R1`, praxis-cli. **Gate MET, both halves proven on real CI.** There was no
+`.github/` at all — the 3.10–3.13 crash shipped in 0.1.8 precisely because the suite only
+ever ran on the dev machine's 3.14.
+
+Shipped (praxis-cli `9ce1dce`, `06db84c`, pushed): `.github/workflows/ci.yml` — a
+3.10/3.11/3.12/3.13/3.14 matrix (`requires-python = ">=3.10"`) running compileall →
+import-walk → pytest → honesty grep, plus `scripts/check_imports.py`.
+
+**Design finding that changed the sprint's stated Work.** The sprint specified
+`python -m compileall` "so missing-import defects fail fast". **It does not work** —
+compileall compiles without executing, so an annotation-time `NameError` from a missing
+typing import is invisible to it on *every* Python version (verified: reverted the import,
+compileall exited 0 on both 3.12 and 3.14). Kept compileall as a cheap syntax gate but
+added `scripts/check_imports.py`, which imports every non-test module — pytest alone is
+also insufficient, since it only reaches modules some test happens to import.
+
+**Gate proof, run on GitHub Actions, not just locally** (branch `ci-proof-typing-revert`,
+dispatched via `workflow_dispatch`, since deleted so main stays green): reverting ONE
+typing import → 3.10/3.11/3.12/3.13 **all red at the "Import every module" step**
+(22 dependent modules reported, not just the edited file) while **3.14 stayed green** —
+a direct demonstration of why the bug shipped (PEP 649 defers annotation evaluation in
+3.14, so the dev machine physically cannot see this class).
+
+**Three real defects the new control found on its first run** — the matrix earned its keep
+immediately:
+1. **`praxis pull` crashed on supported Pythons.** `tarfile.extractall(filter="data")` is
+   3.12+, backported only to 3.10.12 / 3.11.4 — `requires-python` admits earlier patch
+   releases (reproduced on local 3.10.6: `TypeError`). `_unpack` now **fails closed** with
+   an upgrade message rather than extracting a server-supplied archive with the
+   path-traversal guard silently dropped (security boundary — not simplified away).
+   Regression test baselined RED→GREEN; the round-trip test skips where the filter is
+   genuinely unavailable. **The kernel repo has the same code in `src/praxis/cloud/client.py`
+   and is NOT fixed — kernel is a separate sprint/repo. Carry it.**
+2. **Ten `test_brain_store.py` tests failed on the runner** — they drive real `git commit`
+   against temp repos and a bare runner has no `user.name`/`user.email`. Workflow now sets
+   a CI identity.
+3. **`test_init_forbidden_directory_guard` hardcoded `C:\Windows\System32`**, which on POSIX
+   resolves to a harmless *relative* directory, so `init` correctly exited 0 and the test
+   failed. Now asks for a path the running OS actually protects.
+
+**Found, NOT fixed — belongs to S-R6 ("nothing reports success for work it did not do"):**
+`core/git.py` `commit()` runs `git commit` with `check=False`, swallows the error, and
+returns `True` **regardless of whether the commit happened**. This is what turned the
+runner's missing git identity into ten confusing downstream assertion failures instead of
+one clear error. It is a live silent-failure bug on any machine without a global git
+identity — e.g. a fresh partner install running `praxis push`. Squarely S-R6's stated goal.
+
+**Also noted, not fixed (product hardening, unscoped):** the `init` forbidden-roots list in
+`commands/init.py:32` is a hardcoded literal list covering `/etc /usr /sys /proc` — no
+`/bin`, `/boot`, `/sbin`, `/var`, `/lib`.
+
+Final state: **all five matrix jobs green on GitHub Actions** (run `30159588794`); local
+1087 pass / 3 skip on 3.10, 3.11, 3.12, 3.14 (3.13 not installed locally — covered by the
+matrix); honesty grep green. Kernel untouched: `/faithcheck` 38/38 with the real-ruff
+invariant RUN, kernel suite 290 pass / 3 skip.
+
+**Next:** S-R2 (truthful docs, no fabricated numbers) — ships alone, pure win.
 
 ## Done — demo-readiness audit + praxis-cli 0.1.9 (2026-07-25)
 
