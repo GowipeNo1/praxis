@@ -428,3 +428,76 @@ def test_gateway_rate_limits_then_429(tmp_path):
         # /health is exempt even under an exhausted bucket
         with urllib.request.urlopen(f"{base_url}/health") as r:
             assert r.status == 200
+
+
+# ── S-R9: deletion is gated on a confirmed upload, not on a 200 ──────────────────
+# Gate 5 above proves the brain IS removed on a good push. These prove it is NOT
+# removed when the round-trip cannot be confirmed — the local copy is the only one.
+
+def test_push_keeps_local_brain_when_returned_hash_is_not_ours(tmp_path, monkeypatch):
+    brain_dir = tmp_path / "brain"
+    manifest = _tiny_brain(brain_dir).manifest
+    store = BlobStore(tmp_path / "store")
+
+    for bad in ("0" * 64, manifest.brain_hash[:12]):  # wrong hash, short hash
+        monkeypatch.setattr(client, "push_bytes", lambda *a, **k: bad)
+        with gateway_server(store, TOKEN) as base_url:
+            with pytest.raises(BrainError, match="hash"):
+                client.push(brain_dir, base_url, TOKEN, workspace_id=WS, delete_after=True)
+        assert (brain_dir / MANIFEST_FILE).exists(), f"{bad[:8]} deleted the local brain"
+        assert load_artifact(brain_dir, verify=True).manifest.brain_hash == manifest.brain_hash
+
+
+def test_push_keeps_local_brain_when_readback_fails(tmp_path):
+    """Gateway accepts the push, then cannot serve it back -> nothing is removed."""
+    brain_dir = tmp_path / "brain"
+    _tiny_brain(brain_dir)
+    store = BlobStore(tmp_path / "store")
+
+    with gateway_server(store, TOKEN) as base_url:
+        original_put = store.put
+        store.put = lambda h, b: None  # accept the upload, store nothing
+        try:
+            with pytest.raises((BrainError, client.CloudError)):
+                client.push(brain_dir, base_url, TOKEN, workspace_id=WS, delete_after=True)
+        finally:
+            store.put = original_put
+
+    assert (brain_dir / MANIFEST_FILE).exists()
+    load_artifact(brain_dir, verify=True)
+
+
+def test_verified_round_trip_reproduces_byte_identical_artifact(tmp_path):
+    brain_dir = tmp_path / "brain"
+    manifest = _tiny_brain(brain_dir).manifest
+    before = {p.relative_to(brain_dir).as_posix(): p.read_bytes()
+              for p in sorted(brain_dir.rglob("*")) if p.is_file()}
+    store = BlobStore(tmp_path / "store")
+
+    with gateway_server(store, TOKEN) as base_url:
+        brain_hash = client.push(brain_dir, base_url, TOKEN, workspace_id=WS, delete_after=True)
+        assert brain_hash == manifest.brain_hash
+        assert not brain_dir.exists()
+        pulled = client.pull(WS, base_url, TOKEN, tmp_path / "pulled")
+
+    assert pulled.manifest.brain_hash == manifest.brain_hash  # verify=True inside pull()
+    after = {p.relative_to(tmp_path / "pulled").as_posix(): p.read_bytes()
+             for p in sorted((tmp_path / "pulled").rglob("*")) if p.is_file()}
+    assert after == before, "pulled artifact is not byte-identical to what was pushed"
+
+
+def test_cloud_error_body_never_echoes_the_bearer_token(monkeypatch):
+    """The error body is server-controlled and lands in the user's terminal. A
+    gateway that echoes the request — hostile or over-verbose — must not get our
+    bearer token printed for it."""
+    def _echoing_urlopen(req, *a, **k):
+        raise urllib.error.HTTPError(
+            req.full_url, 400, "Bad Request", {},
+            io.BytesIO(f'{{"error":"rejected {req.headers.get("Authorization")}"}}'.encode()),
+        )
+    monkeypatch.setattr(urllib.request, "urlopen", _echoing_urlopen)
+
+    with pytest.raises(client.CloudError) as exc:
+        client._request("POST", "http://gw.invalid/push", TOKEN, body=b"x")
+    assert TOKEN not in str(exc.value), "bearer token echoed back into the error"
+    assert "***" in str(exc.value)
