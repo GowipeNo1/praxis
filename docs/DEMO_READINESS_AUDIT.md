@@ -86,7 +86,7 @@ need a real account and were not exercised.
 - **Why:** This is step 5 of eldrion.in/docs DESIGN_PARTNER_KIT — the certification moat, the whole point of the demo. On a typical repo the partner gets a zero-result line with no explanation and no next step, then guidance that loops them back to the command that just failed. There is no message explaining why 0 were drafted or what would fix it.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/skills.py:231 — in `draft()`, branch on `if not names:` and print why plus a real next step ("no topic had >=2 related claims; point --docs at a dir with CONTRIBUTING/ADRs, or add rules to your docs") instead of a bare "Drafted 0 skill(s)"; and change the empty-state at skills.py:252-256 so it does not re-suggest `praxis skills draft --docs .` when that 
 
-### 2. [embarrassing] `praxis rebuild` never rebuilds — silent AttributeError fallback, prints "✓ Company Brain rebuilt" while producing no artifact
+### [CLOSED] 2. [embarrassing] `praxis rebuild` never rebuilds — silent AttributeError fallback, prints "✓ Company Brain rebuilt" while producing no artifact
 
 - **Repro:** `cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=/tmp/empty .venv/Scripts/python.exe -m surfaces.cli.main rebuild -y`
 - **Why:** The compile step of rebuild is dead code that has never run. A partner told to "rebuild after a major refactor" gets a success message and an unchanged (or absent) brain. The failure is invisible — no error, no non-zero exit.
@@ -116,7 +116,7 @@ need a real account and were not exercised.
 - **Why:** "Precision: 0%" from a 0/0 division is a printed metric with no measurement behind it, rendered as a red FAIL — on a repo where the tool simply mined nothing. The remedy "Review more claims in the sheet" is impossible: the sheet is empty. The empty "Sample:" header is visibly broken output.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/runtime/history/quality_gate.py:135 — cap the sample rule at what exists and stop rendering an undefined metric: `if judged < min(MIN_REVIEWED, total) or total == 0:` plus report precision as "n/a (0 judged)" when judged==0 (display at surfaces/cli/commands/history.py:92); and at surfaces/cli/commands/history.py:45 skip the "Sample:"/"mark each line's verdict" bl
 
-### 7. [embarrassing] Empty-state listings dead-end with no next step
+### [CLOSED] 7. [embarrassing] Empty-state listings dead-end with no next step
 
 - **Repro:** `cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=/tmp/empty .venv/Scripts/python.exe -m surfaces.cli.main repo list   /   … main workspace list`
 - **Why:** `praxis repo add` is step 2 of the top-level help's own onboarding sequence, but `repo list` — the natural way to check that step — never names it. `workspace list` printing an empty list above "Active: default" reads as a bug. Contrast `praxis skills`, which does print next-step guidance when empty; the pattern just wasn't applied to these two.
@@ -200,7 +200,7 @@ need a real account and were not exercised.
 - **Why:** This is one of only three metrics the kit asks partners to measure and report back, listed under "What to measure" alongside the honest line "Report the numbers you actually see." The partner will look for TTFCS, not find it, and either give up on the measurement or — worse — read the 0.5s compile duration as "time to first certified skill," which it is not (0 skills were certified in that run). T
 - **Fix:** docs/DESIGN_PARTNER_KIT.md:74 (and identical copy Eldrion/public/docs/DESIGN_PARTNER_KIT.md:74) — drop "Printed by `build`." and say partners time it themselves across steps 4-5; optionally also add the `built in {elapsed:.1f}s` line to the workspace path at build.py:154 so the bare `praxis build` step 4 at least reports a duration.
 
-### 21. [embarrassing] `praxis rebuild` reports success for work it did not do, and imports unittest.mock in a production command path
+### [CLOSED] 21. [embarrassing] `praxis rebuild` reports success for work it did not do, and imports unittest.mock in a production command path
 
 - **Repro:** `cd F:/Desktop/praxis-cli && USERPROFILE=<clean-temp-home> HOME=<clean-temp-home> PRAXIS_BRAIN_DIR=/tmp/audit_brain_h1 .venv/Scripts/python.exe -m surfaces.cli.main rebuild --yes`
 - **Why:** Every line of this command's output is unconditional. "Clearing index... done" prints whether or not an index service exists; "✓ Company Brain rebuilt in 0.3s" prints after scanning zero files. A partner running rebuild to fix a stale brain gets a green checkmark and an unchanged brain. The MagicMock import is also a credibility hazard if anyone reads the source during a technical eval.
@@ -238,7 +238,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** This is the privacy opt-out in the document design partners read before they trust the tool with their repo. A partner who follows it gets a red error and telemetry stays on. It is also the exact class of thing a security reviewer tries first.
 - **Fix:** Fix the doc string, not the CLI (validation is correct, and a docs-only fix also repairs the already-published 0.1.8 wheel with no release): replace `praxis config set telemetry off` with `praxis config set telemetry_enabled false` in F:/Desktop/Eldrion/public/docs/PRIVACY_AND_SECURITY.md:55, F:/Desktop/praxis-cli/README.md:67, and F:/Desktop/praxis-cli/surfaces/cli/services/telemetry_service.py:1
 
-### 27. [embarrassing] The documented first-run flow ends in a 0-entity brain that `praxis status` reports as "✓ Healthy" with no guidance
+### [CLOSED] 27. [embarrassing] The documented first-run flow ends in a 0-entity brain that `praxis status` reports as "✓ Healthy" with no guidance
 
 - **Repro:** `mkdir demo && cd demo && git init && echo '# Demo' > README.md && echo "print('hi')" > app.py && praxis init && praxis sync && praxis status  (run via: PRAXIS_BRAIN_DIR=<isolated> F:/Desktop/praxis-cl`
 - **Why:** Green ticks and 'Healthy' on a brain containing zero entities and zero claims. The three-command onboarding path the docs and `praxis init` both prescribe dead-ends with nothing on screen suggesting what went wrong or what to try next. If a design partner runs this on their own repo before committing, the demo is over.
@@ -274,13 +274,13 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** It is in the published 30-minute onboarding flow that partners are handed. The same doc also claims TTFCS is "Printed by `build`" — `build` prints no such number (the workspace path prints no timing at all; the --docs path prints only "built in X.Xs").
 - **Fix:** F:/Desktop/Eldrion/public/docs/DESIGN_PARTNER_KIT.md:25 (and dist/docs/DESIGN_PARTNER_KIT.md:25) — change `praxis build --docs` to `praxis build --docs .` to match step 5's own usage; CLI needs no change.
 
-### 33. [minor] `praxis connect` with no AI tool detected dead-ends at exit 0 with no next step
+### [CLOSED] 33. [minor] `praxis connect` with no AI tool detected dead-ends at exit 0 with no next step
 
 - **Repro:** `cd F:/Desktop/praxis-cli && HOME=<empty dir> .venv/Scripts/python.exe -m surfaces.cli.main connect`
 - **Why:** Step 7 of the published 30-minute flow. If detection misses (it keys off ~/.claude.json or ~/.claude existing), the partner gets two dashes and a success exit code with no instruction — no pointer to docs/antigravity-mcp.md (which exists and covers manual config), no manual MCP entry, no "install the tool first". This is the step where the demo is supposed to pay off.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/connect.py:73 — add an else after the `any(... == "configured")` block: `elif all(r.action == "skipped" for r in results): typer.echo("  No supported AI tool found. Install Claude Code, or configure MCP manually — see docs/antigravity-mcp.md.")`
 
-### 34. [minor] `praxis build` with no repos registered still writes a sealed 0/0 artifact and says "Next: praxis push"
+### [CLOSED] 34. [minor] `praxis build` with no repos registered still writes a sealed 0/0 artifact and says "Next: praxis push"
 
 - **Repro:** `cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=/tmp/empty .venv/Scripts/python.exe -m surfaces.cli.main build`
 - **Why:** write_artifact runs before the empty check, so the warning is immediately contradicted by "Next: praxis push" — inviting the partner to publish an empty brain to the gateway. The recovery it names (`praxis sync`) is the command from finding #2 that also produces an empty brain; the correct follow-up is `praxis build`.
@@ -292,7 +292,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** Visible markup bug in the help for the certification command — the sentence no longer says what it refuses, which is the governance guarantee being demoed.
 - **Fix:** surfaces/cli/commands/skills.py:264 — drop the brackets: """Promote a draft to certified. Refuses any uncited step.""" (or make it a raw docstring with r"""...\[uncited]...""" if the brackets must stay).
 
-### 36. [minor] `praxis init`'s next-steps contradict every other guidance surface and contain a typo
+### [CLOSED] 36. [minor] `praxis init`'s next-steps contradict every other guidance surface and contain a typo
 
 - **Repro:** `cd <fresh git repo> && praxis init`
 - **Why:** init points at `sync` (finding #2, produces an empty brain and a false Healthy), never mentions `build` or the skills/certification flow at all, and renders a four-dot placeholder. Four surfaces give four different "next step" answers on the same onboarding path — the partner has no single thread to follow.
@@ -352,7 +352,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** Python list syntax with quotes leaking into a diagnostics screen looks like a debug print, and the same data is formatted two different ways two commands apart.
 - **Fix:** surfaces/cli/runtime/diagnostics/checks.py:119-120 and :127 — join instead of interpolating the list: f"Available: {', '.join(live or ['local','mcp'])}. Dry-run only (no API key): {', '.join(dry_only)}" and f"Connectors available: {', '.join(ids)}" (matches the ", " format `praxis status` already uses).
 
-### 46. [minor] `praxis init` next-steps block prints `praxis ask "...."` with four dots
+### [CLOSED] 46. [minor] `praxis init` next-steps block prints `praxis ask "...."` with four dots
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main init   (F:/Desktop/praxis-cli/surfaces/cli/commands/init.py:130)`
 - **Why:** This is the very first screen of the onboarding demo and it is the block the presenter reads aloud. A stray fourth dot and a misaligned column in the three lines that define the product's happy path.
