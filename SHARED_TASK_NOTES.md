@@ -348,3 +348,16 @@ STILL OPEN (found, NOT fixed): HIGH `praxis sync` compiles 0 entities from a rea
 showing real data). MED tree-sitter-languages has no Python 3.14 wheel → code extraction dead on 3.14.
 login.py may share the canned fabrication (grep). Minor: build shows "✓ Brain built" on empty brain;
 `workspace use` reports switched but local .praxis pin overrides status. Positive: workspace-lock fix validated live.
+
+**DONE (2026-07-25) — Tier 1 of the fix-everything plan: `praxis sync` now compiles (praxis-cli d7de70c).**
+Root cause was a wiring gap: sync scanned then read a nonexistent `KnowledgeRuntime.get_statistics()`
+→ hardcoded 0, never compiling. Fix: new `compile_registered_repos()` (skills.py) reuses the proven
+offline compile_repo_docs/compile_repo_code over registered repos; sync + no-flag build both call it +
+write_artifact the real brain. Verified end-to-end in isolated sandbox: `repo add . && sync` → 3 real
+entities; `explain`/`graph` now show real cited claims (confidence 1.00). Suite 1062/3. Note: docs→0 on
+generic prose is CORRECT (ConversationCompiler is a convention/decision miner, not a summarizer).
+REMAINING plan tiers (NOT done — fresh session): T2 tree-sitter→tree-sitter-language-pack for Py3.14;
+T3 five design items (markdown structural-claim tag, JSON line ranges, silent chunk-drop log, policy
+mutation, github_auth host); T4 status two-count inconsistency (Knowledge:0 vs Brain:3) + workspace-use
+vs local-pin; T5 DEPLOY 0.1.4 to eldrion.in (bundles: update-display, 6 audit fixes, explain/graph
+honesty, sync compile). All fixes sit at unreleased 0.1.4 — nothing shipped to users yet.
