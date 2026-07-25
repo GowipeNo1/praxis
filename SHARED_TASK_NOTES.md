@@ -356,7 +356,14 @@ offline compile_repo_docs/compile_repo_code over registered repos; sync + no-fla
 write_artifact the real brain. Verified end-to-end in isolated sandbox: `repo add . && sync` → 3 real
 entities; `explain`/`graph` now show real cited claims (confidence 1.00). Suite 1062/3. Note: docs→0 on
 generic prose is CORRECT (ConversationCompiler is a convention/decision miner, not a summarizer).
-REMAINING plan tiers (NOT done — fresh session): T2 tree-sitter→tree-sitter-language-pack for Py3.14;
+**DONE (2026-07-25) — Tier 2: tree-sitter→tree-sitter-language-pack for Py3.14 (KERNEL `7b8222a`).**
+Note: plan pathed this to praxis-cli but praxis-cli has NO tree-sitter (non-Python = regex `source.py`);
+the dead dep lived in the KERNEL `src/praxis/compiler/providers/tree_sitter.py` + `[code]` extra.
+`tree-sitter-languages` (abandoned, no 3.14 wheel) → `tree-sitter-language-pack` (cp310-abi3 wheel loads
+on 3.14). One-line import swap; `_LANG_MAP` grammar names already matched the pack (both `csharp`/`c_sharp`
+resolve). Verified end-to-end on 3.14: `.ts` → real `Foo`/`bar` entities + import claim; all 10 non-Python
+grammars load. Suite 290/3 (tree-sitter test now RUNS, was skipped); faithcheck 38/38 (real-ruff ran).
+REMAINING plan tiers (NOT done — fresh session):
 T3 five design items (markdown structural-claim tag, JSON line ranges, silent chunk-drop log, policy
 mutation, github_auth host); T4 status two-count inconsistency (Knowledge:0 vs Brain:3) + workspace-use
 vs local-pin; T5 DEPLOY 0.1.4 to eldrion.in (bundles: update-display, 6 audit fixes, explain/graph
