@@ -16,7 +16,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7.0"]
-code = ["tree-sitter>=0.21", "tree-sitter-languages>=1.10"]
+code = ["tree-sitter-language-pack>=1.13"]
 
 [project.scripts]
 praxis = "praxis.main:run"

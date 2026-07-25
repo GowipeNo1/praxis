@@ -72,7 +72,7 @@ def test_registry_keeps_python_on_source():
 
 
 def test_tree_sitter_optional_when_installed():
-    ts_mod = pytest.importorskip("tree_sitter_languages")  # skip if praxis[code] absent
+    ts_mod = pytest.importorskip("tree_sitter_language_pack")  # skip if praxis[code] absent
     from praxis.compiler.providers.tree_sitter import TreeSitterCompiler
     ts = TreeSitterCompiler()
     if "go" not in ts.supported_languages:

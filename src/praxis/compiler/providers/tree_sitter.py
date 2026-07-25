@@ -3,7 +3,7 @@
 Uses tree-sitter grammars to pull `imports` and class/function `contains` claims
 from non-Python source (TS/JS/Go/Rust/Java/C/C++/C#). Kept OUT of the base install
 so the thin CLI gains no heavy binary deps — importing this module raises
-ImportError unless `pip install praxis[code]` provided tree-sitter, and
+ImportError unless `pip install praxis[code]` provided tree-sitter-language-pack, and
 build_default_registry then simply skips it (Python still gets full `ast` extraction).
 
 ponytail: one generic node-type walk instead of per-grammar query files — coarser
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Dict, FrozenSet, List, Optional, Tuple
 
-from tree_sitter_languages import get_parser  # ImportError => provider unavailable
+from tree_sitter_language_pack import get_parser  # ImportError => provider unavailable
 
 from praxis.contracts.chunk_contract import ChunkContract
 from praxis.contracts.entity_contract import EntityContract
