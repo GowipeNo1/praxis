@@ -391,6 +391,17 @@ https://eldrion.in/dist/simple/ praxis-cli` → 0.1.4. Note: praxis-cli was ALRE
 (HEAD=origin/main=`26fc1a5`) — the "T3 commit HELD" note was stale; nothing to push there. No site
 version string to bump (grep clean). The `praxis update` display fix now takes effect from 0.1.4 onward.
 
-REMAINING plan tiers (NOT done — fresh session):
-T4 status two-count inconsistency (Knowledge:0 vs Brain:3) + workspace-use vs local-pin. This is the
-last tier of the fix-everything plan; T1–T3 + T5 (deploy) all shipped.
+**DONE (2026-07-25) — T4: status two-count + workspace-pin inconsistency (praxis-cli `d74c036`, 0.1.5, HELD for push).**
+Root causes: (1) the `Knowledge` line read `get_knowledge_runtime().get_statistics()` — a per-workspace
+retrieval index the offline compile path NEVER populates (always 0/stale) — while the `Brain` line read
+the authoritative sealed artifact, so a real brain showed `Knowledge:0 vs Brain:3`. Fix: single-source
+`knowledge_entities` from `brain.manifest.knowledge_nodes` when a brain is built (both lines now agree);
+runtime stats remain the fallback only when no brain exists. (2) `status --workspace` defaulted to the
+literal `"default"` and ignored `workspace use` / the local `.praxis` pin / `PRAXIS_WORKSPACE`. Fix: new
+`container.get_active_workspace_name()` (dedupes the ws-service plumbing repeated ~4× in container) +
+`--workspace` default `None`→resolve active. New `tests/test_status.py` (2 regressions: brain=3→knowledge=3,
+active workspace shown); updated `_make_container` mock (configures the new method). Live sandbox: after
+`workspace use prod`, status shows `Workspace: prod` and Knowledge==Brain. Suite 1071 pass / 3 skip, honesty
+grep green. Kernel untouched. **The whole fix-everything plan is now done: T1 (sync compile) + T2
+(tree-sitter-language-pack, kernel) + T3 (5 design items) + T5 (0.1.4 deploy) shipped; T4 committed at 0.1.5,
+HELD for founder push + a 0.1.5 redeploy to ship it to users.**
