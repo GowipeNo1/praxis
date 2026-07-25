@@ -171,3 +171,88 @@ Two capabilities, three sprints, one session each. **S10 is praxis-cli; S11/S12 
 - **Reuse:** the S11 dispatcher + `thread_common.py`; `gitlab_threads.py` as the direct template.
 - **Tooling / guardrail:** stdlib `urllib` — `atlassian-python-api` (Apache-2.0) is **allowed but skipped** as an unnecessary dep for simple GETs (reuse-ladder rung 3). Live fetch partner-gated; ingest fixture-tested.
 - **Gate:** `tests/test_bitbucket_threads.py` (synthetic fixture: per-comment chunks, permalink shape, determinism, faithfulness) + dispatch routes `bitbucket` correctly. Full suite + `/faithcheck` green → commit + push `GowipeNo1/praxis`.
+
+---
+
+## Demo-readiness + the untested half — track: S-R1…S-R10 (praxis-cli)
+
+Origin: a 69-agent adversarial audit of the praxis-cli demo path, 2026-07-25. 59 findings, each reproduced by an independent verifier before being recorded; **all 12 blockers already shipped** in 0.1.9/0.1.10 (the `ask` honesty breach — a hardcoded 0.75 rendered as a measured confidence with the `[DRY RUN]` label stripped; the banner showing the donor's name + a fabricated "Version: 1.0.0"; `sync` sealing an empty brain OVER a good one on a repo-folder rename; missing `Any`/`Tuple` imports killing 30 modules on every Python < 3.14). Backlog + verified repros: `docs/DEMO_READINESS_AUDIT.md`. Re-triage found 10 of the 46 "open" items already fixed; **~36 reproduce, collapsing into ~14 root causes** — most findings are one defect seen from several commands, so sprints are grouped by cause, not by symptom.
+
+**Standing rules for this track.** Docs are **duplicated byte-identically** in `praxis-cli/docs/` and `Eldrion/public/docs/` (served at eldrion.in/docs) — every doc fix lands in **both**, and the Eldrion commit redeploys the site. Every behavioural fix carries a regression test that fails without it (these bugs already slipped past a 1000+ test suite). Sprint order is deliberate: **S-R1 first** because it is the control that stops the whole class recurring; **S-R5 is the riskiest** (it moves chunk boundaries, so eval-first is mandatory). **Cut lines:** S-R1–S-R2 ship alone and are pure win; S-R8–S-R10 are the untested online half and can be deferred as a block, but **S-R9 contains a live data-loss defect** and should not wait long.
+
+**Scope honesty:** S-R1…S-R7 close an audit of *one surface* (offline). They make the product coherent and honest, not complete. Still uncovered after all ten: the kernel repo has never been audited; scale/incremental compile is unproven; and claim **predicates are often semantically wrong** (`local/praxis-cli · prohibits · "Telemetry is stored on your machine…"`) — faithfully quoted, wrongly labelled. That last one is extraction quality, which `CLAUDE.md` says is explicitly not the moat; it is listed so it stays a decision, not an oversight.
+
+## S-R1 — CI: the control that stops this class recurring
+
+- **Goal:** the suite runs on every Python the package claims to support, not just the dev machine's 3.14.
+- **Why first:** the 3.10–3.13 crash shipped *because* there is no CI — `.github/workflows` does not exist. This protects every sprint after it.
+- **Work:** GitHub Actions workflow running `pytest` + the honesty grep on a **3.10 / 3.11 / 3.12 / 3.13 / 3.14** matrix (`requires-python = ">=3.10"`), plus a `python -m compileall` step so missing-import defects fail fast rather than at first call.
+- **Reuse:** the existing suite and honesty grep (`tests/test_praxis_harvest.py`); no new tooling.
+- **Gate:** matrix green on all five; **reverting one typing import must redden the 3.12 job** (proves the control actually works, not just that it runs). Commit `GowipeNo1/praxis-cli`.
+
+## S-R2 — Truthful docs, no fabricated numbers
+
+- **Goal:** nothing user-facing states a fact the code cannot produce. **Findings:** 6, 20, 28-residual, 30, 32, 37, 38, 39, 42.
+- **Work:** `runtime/history/quality_gate.py:136` — no `judged == 0` guard, so `history gate` prints "Precision: 0%" computed from zero judged claims → report `n/a (0 judged)`, cap the sample rule at what exists (same honesty class as the 0.1.9 confidence fix). `commands/brain.py:58` `hits[:limit]` prints the capped count as the total → "showing N of M". `runtime/retrieval/ranker.py:11-15` hardcoded provider weights + `vector.py` `"mock-local"` / `score: 1.0` surface via `debug retrieve` as if measured → label the mock tier or suppress the score. `contracts/config_contract.py:6` `version = "0.1.0"` printed by `config list` → single-source from `current_version()` (already used by `version.py` + the banner). Kit `:75` claims TTFCS is "Printed by `build`" — `build` prints only elapsed time → drop the claim. Kit `:25` documents `praxis build --docs` with **no path**; the option requires a value. README `:78-86` shows a `graph` sample the code cannot emit (`imports` is a claim, never an edge; real output uses `→`, no path) → replace with real captured output.
+- **Housekeeping:** mark findings 3, 4, 8, 10, 15, 17, 18, 25, 41 (+28 in part) fixed in `docs/DEMO_READINESS_AUDIT.md` so the backlog stops overstating what's open.
+- **Gate:** **every** command string in README/kit/privacy docs executed and confirmed to exist and behave as written; no fabricated figure remains; both doc copies updated; Eldrion redeployed.
+
+## S-R3 — Telemetry, actually wired (local-only) · ADR-0008 first
+
+- **Goal:** make the privacy doc true by implementing what it already describes. **Findings:** 14, 19, 26.
+- **Verified current reality:** **no telemetry is collected or transmitted at all.** `TelemetryService` is never instantiated outside its own tests; `~/.praxis/telemetry.json` is never created; the documented `praxis config set telemetry off` fails **twice over** — wrong key (`ConfigContract` has `telemetry_enabled`) *and* unaccepted value (`off`; only `true/false/1/0/yes/no`); and `is_enabled()` greps `./.praxis/config.toml` while `config set` writes `~/.praxis/config.json` — two files, two key names, wired to nothing. (User chose to implement rather than delete — the one exception to this track's docs-honest default.)
+- **Work:** **ADR-0008 first** (gate rule 5): what is counted, that it is **local-only and never transmitted** (consistent with ADR-0006 residency), where stored, how to disable. Then instantiate the service in the container; record the counters the doc already claims (skill reads, builds); make **one** opt-out authoritative — the documented `praxis config set telemetry off` (alias `telemetry`→`telemetry_enabled`, accept `on/off`) **and** `PRAXIS_TELEMETRY=0`, both reading the same file the setter writes.
+- **Guardrail:** **no network call, ever** — asserted by test, not by intent.
+- **Gate:** the documented opt-out works verbatim; counters written locally; a test proves nothing leaves the machine; privacy doc matches behaviour in both copies.
+
+## S-R4 — Certified skills record who approved them · ADR-0009 first
+
+- **Goal:** make the **accountability** half of the moat real in the artifact. **Finding:** 13.
+- **Why:** `CLAUDE.md` invariant #2 ("Moat = certification + accountability … governance artifacts a named human approved") and ADR-0002 ("a skill's authority *is* that a human approved it") — but `approve_skill` (`commands/skills.py:88-105`) copies bytes: **no approver, no timestamp, anywhere.** The kit tells partners "your name is on it" and its own evaluation lens asks "is the accountability trail clear?" — a partner will test exactly this and find nothing.
+- **Work:** **ADR-0009 first** (identity source + what is recorded). Then stamp `approved_by` / `approved_at` / `device_id` into the certified skill's frontmatter at approval, and surface it in `skills list`.
+- **Reuse:** `contracts/identity_contract.py:23` `UserIdentity` already carries name / email / device_id / linked GitHub username from `~/.praxis/profile.json` — **no new identity infrastructure.**
+- **Gate:** approving records a real identity; `skills list` shows it; approving with **no** profile fails loudly rather than recording an anonymous approval; the sealed brain carries it through `load_artifact(verify=True)`.
+
+## S-R5 — The deliverable: stop mangling evidence · eval-first, riskiest
+
+- **Goal:** a certified SKILL.md that reads like prose a human would sign. **Findings:** 9, 11, 16, 29 (and makes README's graph sample true, 38).
+- **Root cause:** `connectors/local_docs.py:61-75` `_paragraphs` joins hard-wrapped lines with `\n`; `providers/conversation.py:258-285` `_extract_spans` then splits on `splitlines()` — so **one wrapped sentence becomes fragments**. This is the true source of "It writes operational", which 0.1.9 only band-aided with an ellipsis in `explain`. Then `runtime/skills/skill_distiller.py:344` re-prefixes `- ` onto objects that already start with a bullet (doubled bullets).
+- **Work:** unwrap hard wraps *within* a paragraph at ingest (preserve real breaks at blank lines and list boundaries); strip leading list markers before re-prefixing; `conversation.py:327` consume the `doc_path` `local_docs.py:101` **already emits**, so docs entities stop all being named after the repo slug; `runtime/compiler/providers/source_ast.py:135` emit a resolvable entity id as edge `target` instead of a bare base-class name, so inbound edges resolve and `graph` stops printing "(no relationships)" on nearly every row.
+- **Risk:** this moves chunk boundaries, so evidence line ranges and claim substrings shift. **Eval-first is mandatory** — baseline the faithfulness suites RED→GREEN *before* touching extraction.
+- **Gate:** `test_faithfulness.py` + `test_local_docs_faithfulness.py` + `test_code_faithfulness.py` green; **permalink line ranges still resolve to the quoted text**; a certified skill contains no mid-sentence fragment and no doubled bullets; `graph` shows real edges.
+
+## S-R6 — No dead ends, no false success
+
+- **Goal:** every terminal state names a real next step, and nothing reports success for work it did not do. **Findings:** 1, 2, 7, 12, 21, 27, 33, 34, 36, 46.
+- **Work:** `commands/status.py:98` ticks brain "✓" on `manifest.json` merely existing, and `commands/build.py:141` writes the artifact *before* the empty check at `:148`, then prints `Next: praxis push` unconditionally → gate both on `knowledge_nodes > 0` / `repositories`. `commands/rebuild.py:70` calls `sync.callback`, but `sync` **is** the callback → `AttributeError` → silent `except` fallback, and `:76` prints "✓ Company Brain rebuilt" regardless → call `sync(...)` directly, delete the fallback **and the `unittest.mock.MagicMock` import sitting in production code** (`:68`). `commands/skills.py:268` still re-suggests `praxis skills draft --docs .` *after* that command produced nothing (the 0.1.9 fix landed only halfway) → gate the hint on whether the last action produced anything. `core/workspace.py:16` `exists()` disagrees with `list()` (`:91`), so the auto-heal in `commands/workspace.py:47-53` throws into a bare `except` → align the contract. `commands/repo.py:56` empty listing has no `praxis repo add` hint; `commands/connect.py:71-73` has no branch for "nothing detected"; `commands/init.py:129-130` points at `praxis sync` while every other surface says `build`, and prints `praxis ask "...."` (four dots).
+- **Gate:** each fixed path has a test asserting the printed guidance names a command that **exists**; no command prints success for a no-op.
+
+## S-R7 — Rendering integrity and path robustness
+
+- **Goal:** what is printed is what the data says, at any terminal width, for any repo name. **Findings:** 22, 23, 24, 31, 35, 40, 43, 44, 45.
+- **Work:** **Evidence fidelity (user-chosen):** render markdown as terminal styling — `**bold**` becomes actual bold — instead of deleting the markers, so nothing is removed from a string shown in quotes; add `--verbatim` to dump the exact stored object. Rewrite `clean_evidence` (`commands/explain.py:17-33`), which currently strips `**`/`__`/backticks *and then* prints the result inside `“ ”` — quoting altered text in a product whose whole claim is verbatim citation. `commands/graph.py:55,60` — unescaped brain text reaches Rich (`brain`/`explain`/`history` were escaped in `3f40e08`; `graph` was missed). Same class in Typer help: `skills.py:277` "Refuses any `[uncited]` step" renders as "Refuses any  step" — **one reword closes findings 35/40/43**. `core/console.py:20-21` add `soft_wrap` handling so long paths stop being chopped mid-word. `runtime/diagnostics/checks.py:119-120,:127` raw Python list reprs (`['local','mcp']`) in user-facing diagnostics.
+- **Repo slug as a path component:** `f"{repo_name.lower()}.json"` turns `acme/backend` into a nested path with no parent → `FileNotFoundError`. **13 files** (`chunk_store`, `document_store`, `index/providers/*`, `scanner/manifest`, `services/*_service`, `policy_store`). One shared slug-flattening helper in `core/paths.py`, adopted mechanically — two private `_slug`/`_slugify` helpers already exist in `runtime/skills/` and should collapse into it.
+- **Gate:** a repo registered as `org/name` completes build → status → explain → graph without error; help text shows `[uncited]`; no raw reprs; evidence display verified against the stored bytes.
+
+## S-R8 — `ask` answers from the compiled brain, no model required · ADR-0010 first
+
+- **Goal:** `praxis ask "<question>"` returns real, cited content on a machine with nothing installed but praxis.
+- **Why:** today it returns a dry-run stub unless Ollama is running, and it is where the bare-`praxis` REPL routes **every** non-command line — so a partner's *first* question hits a non-answer, and nothing tells them a model is required. Answering from the brain also fits the invariants better than the current design: cite-or-refuse stops being a prompt instruction and becomes the **mechanism**, and **no inference runs at all** — strictly stronger than ADR-0006's local-only rule.
+- **Work:** **ADR-0010 first** — `ask` defaults to deterministic retrieval over the sealed brain; the LLM path becomes explicit opt-in (`--live`). Then retrieve matching entities/claims, rank, and return them **quoted with permalinks**, refusing plainly when the brain holds no evidence — never generated prose.
+- **Reuse:** `runtime/retrieval/` (ranker, context, registry) and the topic-matching already in `commands/explain.py`; `--live` leaves today's connector path unchanged.
+- **Gate:** with **no model installed**, `ask` about a topic in the brain returns cited claims with working permalinks; about an absent topic it says so and cites nothing; **zero network calls asserted by test**; `--live` still reaches the connector.
+
+## S-R9 — Online flow I: `push` must not destroy the only copy · data-loss first
+
+- **Goal:** the cloud round-trip is proven, and no failure mode loses a compiled brain.
+- **Confirmed defect (highest severity found so far; this path has never been executed by anyone):** `services/cloud_client.py:164-172` `push()` **deletes the local brain by default** — `delete_after=True`, `shutil.rmtree(brain_dir, ignore_errors=True)` — the moment the gateway returns a `brain_hash`. It does **not** compare that hash to the local artifact, does **not** read the artifact back, and keeps **no** backup. The docstring says "on confirmed upload"; "confirmed" means only that a POST returned JSON. `pull()` *does* verify (`load_artifact(verify=True)`) — verification exists, just not before the delete. `praxis push` is **step 6 of the partner kit**.
+- **Work:** verify-then-delete — compare the returned `brain_hash` against the local manifest and read the artifact back before removing anything; on any mismatch keep the local copy and fail loudly. Make keeping the local copy the safe default (deletion an explicit opt-in). Then exercise `login` → `push` → `pull` → `whoami` / `members` against the live gateway, with credential handling reviewed (`~/.praxis/credentials.json`; tokens never logged).
+- **Probe before scale (gate rule 3):** one round-trip on a **throwaway** workspace, logging exactly what was sent, before any real brain is pushed.
+- **Gate:** a simulated gateway returning a wrong/short hash **leaves the local brain intact** (regression test); a real push→pull round-trip reproduces a byte-identical artifact under `verify=True`; no token appears in output or logs.
+
+## S-R10 — Online flow II: MCP serving into a real agent
+
+- **Goal:** the thing the product exists to do — an agent consuming certified skills over MCP — is **demonstrated, not assumed**.
+- **Work:** `praxis connect` (and `--remote`) wired into a real client; verify the served brain answers with citations through the agent; confirm the **skill-read counter** increments per read — the "executions/week" number the partner kit tells partners to measure, currently the only claimed metric with no verified source; check MCP protocol compliance and behaviour when the brain is absent, stale, or unreachable.
+- **Guardrail:** **never touch** `PROTOCOL_VERSION` / `BRAIN_FORMAT_VERSION` / `BRAIN_SCHEMA_VERSION` — compatibility contracts (per S-A).
+- **Gate:** a real agent answers a question from a certified skill with a working permalink; the counter increments and is readable; disconnect / stale-brain / no-brain paths degrade with a clear message rather than a traceback.
