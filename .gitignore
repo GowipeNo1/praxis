@@ -13,3 +13,8 @@ node_modules/
 *.log
 .env
 data/cache/
+
+# pip HTTP cache that landed in-tree (files stay on disk, just untracked)
+pip/
+# generated video/demo artifacts from the brag skill
+brag-output-*/
