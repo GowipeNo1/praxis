@@ -111,10 +111,13 @@ in (agents + write access), then the mechanism. Every fact identical.*
 >    is a code-graph brain, so queries against it return structural facts rather than
 >    governed rules. That's a rebuild-and-push, not a missing capability, but until
 >    it's done I'm not showing a cloud demo.
-> 3. **No paying users, no revenue.** One verbal design-partner commitment, not yet
->    onboarded. Founder-as-first-client is real and instrumented: 0.4s to compile,
->    one certified skill I personally approved, and a skill-read counter that fired
->    on a real agent call.
+> 3. **No paying users, no revenue — external usage starts tomorrow.** Our first
+>    design partner, Kenesis (kenesis.ai), begins using it 2026-07-27; five
+>    independent developers at companies including Commvault are in talks behind
+>    them. Founder-as-first-client is real and instrumented: 0.4s to compile, one
+>    certified skill I personally approved, and a skill-read counter that fired on
+>    a real agent call — the same counter will report the partners' usage
+>    honestly.
 
 *Changes from the draft: internal file paths removed, and "this working session's
 Claude Desktop" reworded — it read as if written from inside a tool session.*
@@ -172,15 +175,20 @@ verbatim source spans and is pushed to the cloud on `push`. The corrected wordin
 says exactly what crosses the boundary, which is the version that survives a
 security review.*
 
-### How many active users? **[CORRECTED — six-month claim]**
+### How many active users? **[CORRECTED + UPDATED 2026-07-26]**
 
-> 1 active user (me). 0 paying customers, no revenue.
+> 1 active user today (me), 0 paying customers, no revenue — and the first external
+> usage starts tomorrow.
 >
 > I use the system daily as the environment for building the company itself — the
-> ADRs, decisions and sprints of this codebase have gone through it, and my Claude
-> Desktop is connected to the deployed cloud endpoint over MCP today. Not launched
-> externally. One design partner (a friend's startup) has verbally committed and is
-> not yet onboarded.
+> ADRs, decisions and sprints of this codebase run through it, and my Claude
+> Desktop is connected to the deployed cloud endpoint over MCP. Our first design
+> partner, Kenesis (kenesis.ai), is onboarded to begin using it tomorrow
+> [2026-07-27]. Behind them, five independent developers — employed at companies
+> including Commvault — are in active talks to run it on their own work. I'm
+> counting users only when their agents actually read certified skills, because
+> that's the metric the product lives on, and I'd rather report it late than
+> inflate it.
 
 ### Revenue — No. *unchanged*
 

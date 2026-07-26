@@ -264,5 +264,9 @@ Three things are not done, and the application says so:
 2. **The cloud workspace currently served holds no certified skills** — it is a
    code-graph brain, so `ask` over it returns structural facts rather than governed
    rules. A rebuild-and-push fixes it; until then no cloud demo is recorded.
-3. **No revenue, no paying users.** One verbal design-partner commitment, not yet
-   onboarded. Founder-as-first-client is real and instrumented.
+3. **No revenue, no paying users — first external usage starts 2026-07-27.** Design
+   partner: Kenesis (kenesis.ai), onboarded, begins tomorrow. Pipeline: five
+   independent developers employed at companies including Commvault, in talks —
+   individuals, not company deals, and we say so. Founder-as-first-client is real
+   and instrumented; the skill-read counter reports partner usage the day it
+   happens.

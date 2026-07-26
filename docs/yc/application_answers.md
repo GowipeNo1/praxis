@@ -134,9 +134,12 @@ certify → seal → push → serve into a real agent.**
 ### Are people using it? Do you have revenue?
 
 No revenue. Users today: me, on my own repos, daily, through the real client and the
-real gateway. One design partner has said yes verbally and is not yet onboarded. I'd
-rather show you a working, self-audited system with an honest user count than a
-padded one.
+real gateway. First external usage starts tomorrow (2026-07-27): our design partner
+**Kenesis** (kenesis.ai) is onboarded and begins then. Behind them, **five
+independent developers** — employed at companies including **Commvault** — are in
+active talks; those are individuals, not company deals, and we say so. I'd rather
+show you a working, self-audited system with an honest user count than a padded
+one — and the skill-read counter reports partner usage the day it happens.
 
 ### What's new about what you're making?
 
