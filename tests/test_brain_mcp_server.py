@@ -162,6 +162,38 @@ class TestTools:
             server.call_tool("nonexistent_tool", {})
 
 
+@pytest.fixture
+def empty_brain(tmp_path):
+    """A sealed brain with nothing governable: 0 ADRs, 0 claims, 0 skills."""
+    brain_dir = tmp_path / "brain"
+    write_artifact(
+        brain_dir, workspace_id="ws1", workspace_name="WS", repositories=[],
+        entities=[], claims=[], relationships=[], skills={}, decisions={},
+    )
+    return load_artifact(brain_dir)
+
+
+class TestGovernanceStatus:
+    def test_empty_brain_is_not_graded_A(self, empty_brain):
+        """A brain with nothing to govern must not report score 100 / grade A —
+        that would signal excellent health by absence of anything to check."""
+        server = BrainMCPServer(empty_brain)
+        result = server.call_tool("governance.status", {})
+        assert result["governable"] is False
+        assert result["grade"] == "N/A"
+        assert result["score"] is None
+        assert result["grade"] != "A"
+        assert result["score"] != 100
+
+    def test_populated_brain_is_graded(self, brain):
+        """A brain with claims/skills still returns a real score and grade."""
+        server = BrainMCPServer(brain)
+        result = server.call_tool("governance.status", {})
+        assert result["governable"] is True
+        assert isinstance(result["score"], int)
+        assert result["grade"] in {"A", "B", "C", "D"}
+
+
 class TestJsonRpcFraming:
     def test_initialize(self, brain):
         server = BrainMCPServer(brain)

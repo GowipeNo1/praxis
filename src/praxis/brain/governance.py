@@ -77,6 +77,14 @@ def _adr_violations(brain: LoadedBrain, adrs: List[Dict]) -> List[Dict]:
 # ---------------------------------------------------------------------------
 
 
+def _certified_skill_count(brain: LoadedBrain) -> int:
+    """Count certified skill files in the brain artifact (skills/*.md)."""
+    skills_dir = brain.brain_dir / "skills"
+    if not skills_dir.exists():
+        return 0
+    return len(list(skills_dir.glob("*.md")))
+
+
 def governance_status(brain: LoadedBrain, _args: Dict) -> Dict:
     """Return a composite governance health score for the workspace."""
     adrs = _load_adrs(brain)
@@ -84,6 +92,25 @@ def governance_status(brain: LoadedBrain, _args: Dict) -> Dict:
     violations = _adr_violations(brain, adrs)
     total_claims = len(brain.claims)
     high_confidence = sum(1 for c in brain.claims if c.confidence >= 0.8)
+    total_skills = _certified_skill_count(brain)
+
+    # Nothing to govern → don't report an A. A 100/A on an empty brain is a
+    # false-green: it means "no violations found", but with zero ADRs, zero
+    # claims and zero certified skills there is nothing that CAN be violated.
+    # Distinguish "nothing to check" from "healthy". (mirrors praxis-cli S-R6)
+    if not adrs and total_claims == 0 and total_skills == 0:
+        return {
+            "score": None,
+            "grade": "N/A",
+            "governable": False,
+            "status": "no governance artifacts to assess",
+            "total_adrs": 0,
+            "accepted_adrs": 0,
+            "active_violations": 0,
+            "total_claims": 0,
+            "high_confidence_claims": 0,
+            "total_skills": 0,
+        }
 
     score = 100
     if adrs:
@@ -95,11 +122,13 @@ def governance_status(brain: LoadedBrain, _args: Dict) -> Dict:
     return {
         "score": max(0, score),
         "grade": grade,
+        "governable": True,
         "total_adrs": len(adrs),
         "accepted_adrs": len(accepted),
         "active_violations": len(violations),
         "total_claims": total_claims,
         "high_confidence_claims": high_confidence,
+        "total_skills": total_skills,
     }
 
 
