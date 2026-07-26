@@ -24,10 +24,20 @@ your team's rules — not the internet's average of them. Today it either doesn'
 have them, or it "remembers" them probabilistically with no way to prove where a
 rule came from or who stands behind it.
 
-## What we actually built (verified, not aspirational)
+## What we actually built (verified 2026-07-26, not aspirational)
+
+**Shipped and running today:** a deployed serving gateway on Cloud Run (`/health`
+200), per-user GitHub Device Flow auth with cross-tenant access returning 403
+(ADR-0007, security-reviewed), a client shipped through `praxis-cli` 0.1.15 that
+wires five agent surfaces (Claude Code, Claude Desktop, Cursor, Codex, Antigravity)
+in one `praxis connect`, five connectors (GitHub/GitLab/Bitbucket threads, Slack
+export, local docs), 10 ADRs, and **1,495 passing tests** across the two repos
+(kernel 294 / 3 skip, client 1,201 / 3 skip). A real agent session queried the
+**deployed** endpoint over MCP today and got live governance state back from a
+sealed brain — 1,006 claims, score 100, grade A, 0 violations.
 
 Against real public data — 40 `astral-sh/ruff` GitHub threads, 992 turns (issue +
-comments) — the spike runs the full pipeline end to end:
+comments) — the pipeline runs end to end:
 
 1. **Extract** → 342 evidence-cited claims across 38 topics. Every claim's
    assertion is a *verbatim substring* of its source turn, with a permalink to the
@@ -44,8 +54,14 @@ comments) — the spike runs the full pipeline end to end:
    MCP. An agent fetched the skill over real JSON-RPC and applied ruff's formatter
    conventions citing **clickable ruff permalinks**.
 
-That is the whole loop, green on messy public data. Suite: 148 pass / 2 skip;
-faithfulness suite runs the invariant against real ruff data.
+That is the whole loop, green on messy public data. Faithfulness suite **38/38**
+with the real-ruff invariant running (not skipped), 2026-07-26.
+
+**Self-audited in public.** A 69-agent adversarial audit of the demo path produced
+46 independently reproduced findings — **all 46 are now closed**, each re-verified
+against live source (`docs/DEMO_READINESS_AUDIT.md`). We ran the audit against
+ourselves and published the defect list rather than discovering it in front of a
+customer.
 
 ## The moat
 
@@ -134,6 +150,28 @@ per-workspace isolation, not cross-user skill *sharing* within a team yet — a
 second user running a teammate's certified skill is the next layer, still
 being built.
 
+**"Your own numbers say extraction precision drops to 0.09 on a repo you didn't
+tune on. Isn't that fatal?"**
+It would be, if extraction were the product. We hand-labeled 44 flask spans and
+published the number against ourselves: **0.750 precision on ruff (in-sample),
+≈0.091 on flask.** The filter overfits the repo it was tuned on. Three reasons that
+is a cost, not a kill: (1) low precision costs a certifier *review time* — it never
+produces an unfaithful claim, because faithfulness is a substring check, not a
+judgment; (2) it is precisely the layer we say commoditizes — the LLM judge tier
+already gets 1.000 precision at 0.778 recall on the same holdout, and a
+correlation-aware label model is the next rung; (3) a named human is the filter of
+last resort by design. What would be fatal is a *certification* defect. There
+isn't one: served ⇔ certified ⇔ hashed, enforced mechanically.
+
+**"It's five days old. Isn't that a red flag?"**
+First commit 2026-07-22, and we say so rather than implying a longer runway. In
+those five days: a full extract→certify→seal→serve loop green on public data, a
+deployed gateway with per-user auth that survived a security review, five agent
+surfaces wired, 1,495 tests, 10 ADRs, and a published list of our own open defects.
+The thesis behind it is older — it came out of eldrion-os, 280 commits over the
+preceding ten days. The velocity is the signal; the age is just the honest label
+on it.
+
 **"Solo, non-technical-founder risk?"**
 Pre-empted by shipped work, not promises — see `application_answers.md`. The
 founder's prior product (eldrion-os) is a live compiled brain with **111,678
@@ -171,5 +209,20 @@ call it came from), then remove this note:
 > "[verbatim quote about auditability / proving where a rule came from]"
 > — [Name], [Role], [Company] (design-partner call, [date])
 
-*Status: 0 of 3 real quotes collected in-repo. This is a gating item — see
-`SHARED_TASK_NOTES.md` → Blocked.*
+*Status: 0 of 3 real quotes collected in-repo (2026-07-26). This is a gating item —
+see `SHARED_TASK_NOTES.md` → Blocked. If no real quote exists by record time, **cut
+demo Beat 4** rather than shipping a placeholder.*
+
+---
+
+## Open, and said out loud
+
+Three things are not done, and the application says so:
+
+1. **Extraction generalizes poorly** — 0.750 (ruff, in-sample) vs ≈0.091 (flask).
+   Measured and published, not assumed. See the prepared answer above.
+2. **The cloud workspace currently served holds no certified skills** — it is a
+   code-graph brain, so `ask` over it returns structural facts rather than governed
+   rules. A rebuild-and-push fixes it; until then no cloud demo is recorded.
+3. **No revenue, no paying users.** One verbal design-partner commitment, not yet
+   onboarded. Founder-as-first-client is real and instrumented.

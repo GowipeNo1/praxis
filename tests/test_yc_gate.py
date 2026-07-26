@@ -26,6 +26,7 @@ REQUIRED_DOCS = [
     "application_answers.md",
     "metrics.md",
     "demo_script.md",
+    "founder_video_script.md",
 ]
 
 # Honesty gate: these are the fabricated-benchmark artifacts left in eldrion-os

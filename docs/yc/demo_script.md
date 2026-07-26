@@ -1,75 +1,98 @@
-# Praxis — Demo Script (60–90s, 5 beats)
+# Praxis — Product Demo Script (≤90s, 5 beats)
 
-*This is the shot list + narration for the YC demo video. Every on-screen command
-and output is reproducible from `docs/spike/S3-execution.md` — recording is a
-straight screen capture, no staging, no fake data. Total target: 75s.*
+*Updated 2026-07-26. Shot list + narration for the YC demo video. Every command and
+output below is reproducible — no staging, no fake data, nothing on screen that
+isn't real. Target: 80s.*
 
-**Setup before recording:** `praxis build` on the ruff corpus so the sealed brain
-exists; a terminal ready to run `praxis mcp`; the certified skill
-`implement-autoformat-capabilities.md` present. Keep the ruff GitHub permalinks
-open in a browser tab for the click-through in Beat 3.
+> **Blocker before you record — read this.** The workspace currently served from the
+> cloud gateway (`workspace_id=gowipeno1`) holds a **code-graph brain with no
+> certified skills in it**. Verified 2026-07-26: `skills` returns `{"files": []}`,
+> `governance_adrs` returns none, and `ask` answers structural code facts rather
+> than governed rules. **Beat 3 cannot be recorded against it as-is.** Rebuild and
+> push a workspace that contains a certified skill first:
+> `praxis build --docs .` → `praxis skills draft --docs .` → `praxis skills approve
+> <skill>` → `praxis build` → `praxis push`, then re-verify `skills` returns the
+> file over the remote endpoint before you hit record.
 
 ---
 
-## Beat 1 — RFS hook (0:00–0:12)
+## Setup before recording
 
-**On screen:** title card → the problem in one line.
-**Narration:**
-> "Your team's real rules live in PR threads and the heads of people who left. When
-> an AI agent writes code for you, it's guessing what those rules are. Praxis
+- A brain compiled from a corpus with **real conventions in it** — the ruff cache
+  (`data/cache/ruff/`) or this repo's own docs. Not a pure code-graph build.
+- At least one **certified** skill in it (`praxis skills approve` — you are the
+  named certifier; do not skip this step, it is the product).
+- `praxis push` completed, and `skills` verified over the remote endpoint.
+- A browser tab with the source permalinks open for the click-through in Beat 3.
+- Terminal font large enough to read on a phone. Nothing else on screen.
+
+---
+
+## Beat 1 — The problem (0:00–0:12)
+
+**On screen:** title card → one line of problem statement.
+
+> "Your team's real rules live in PR threads and in the heads of people who left.
+> When an AI agent writes code for you, it's guessing what those rules are. Praxis
 > compiles them — provably."
 
 ## Beat 2 — Cited claims (0:12–0:30)
 
-**On screen:** `praxis` output over the ruff corpus — 342 evidence-cited claims;
-scroll to one claim showing its verbatim assertion + permalink.
-**Narration:**
-> "From 40 messy ruff threads — 992 comments — it extracts 342 claims. Every single
-> one is a *verbatim* quote from the source, linked to the exact comment. If it
-> can't quote the source, it doesn't ship. That's enforced, not hoped for."
+**On screen:** the compile running, then scroll to a single claim showing its
+verbatim assertion and its permalink.
 
-## Beat 3 — Certified skill executes, clickable URLs (0:30–0:52) — WEIGHTED BEAT
+> "From forty messy ruff threads — nine hundred and ninety-two comments — it pulls
+> three hundred and forty-two claims. Every one is a verbatim quote from the
+> source, linked to the exact comment. If it can't quote the source, it doesn't
+> ship. That's enforced in CI, not hoped for."
 
-**On screen:** split — left: `praxis mcp` serving; right: an agent calling
-`tools/call skills` and applying the two certified conventions. Click one
-`https://github.com/astral-sh/ruff/...` permalink → it opens the real comment.
-**On-screen skill (verbatim, from S3):**
-- *"If you put a comma at the end of the parameters list, it stays in multiple lines
-  and never unwraps."* → ruff#1904 (comment 1671334186)
-- *"the pre-commit repo is automatically tagged on each release of Ruff..."* →
-  ruff#1904 (comment 1778432895)
-**Narration (the line that matters most):**
-> "A human certified this skill. Now an agent executes it — and every rule it
-> applies clicks straight through to the source. **Nothing executes without a
-> human-approved, evidence-bound record.** That's the whole product."
+## Beat 3 — Certification and execution (0:30–0:55) — WEIGHTED BEAT
 
-## Beat 4 — The turnover "why" (0:52–1:05)
+**On screen:** split. Left: `praxis skills approve` refusing an uncited step, then
+accepting the clean one. Right: an agent in Claude Code or Cursor calling the
+`skills` tool over MCP against the **live cloud endpoint** and applying the
+convention. Click one permalink → the real source comment opens.
 
-**On screen:** the engineering-leader quote (from `positioning.md`, once collected)
-on a clean card.
-**Narration:**
+> "A human approves it — and approval refuses anything that isn't cited. Then it's
+> sealed and pushed, and an agent pulls it from the cloud and executes it. Every
+> rule it applies clicks straight through to the source line.
+>
+> **Nothing executes without a human-approved, evidence-bound record.** That's the
+> whole product."
+
+*This beat gets the most time. If the video runs long, cut Beat 4.*
+
+## Beat 4 — Why it matters (0:55–1:08)
+
+**On screen:** the engineering-leader quote card (from `positioning.md`, once a real
+attributed quote exists).
+
 > "This matters because knowledge walks out the door on every departure. Praxis
 > turns it into a certified asset that stays — and that an auditor can trust."
 
-*Depends on ≥1 real, attributed eng-leader quote — see `positioning.md` and
-SHARED_TASK_NOTES Blocked.*
+*Depends on ≥1 real, attributed engineering-leader quote. If none is collected by
+record time, **cut this beat entirely** rather than using a placeholder.*
 
-## Beat 5 — Coding beat + close (1:05–1:15)
+## Beat 5 — Close (1:08–1:20)
 
-**On screen:** the praxis repo itself — an agent using the served brain
-(`get_context` / `search`) while making a change, citations flowing.
-**Narration + close card:**
-> "It runs on its own codebase too. One brain per team."
+**On screen:** the seal — `served ⇔ certified ⇔ hashed` — then the close card.
+
+> "Local compile, so your code never leaves your machine. Sealed artifact, so what's
+> served is exactly what was approved. One brain per team."
+>
 > **"Your company, compiled."**
 
 ---
 
 ## Recording checklist
 
-- [ ] `praxis build` done; sealed brain at `get_brain_dir()` (`~/.praxis/brain`).
-- [ ] `praxis mcp` serving; JSON-RPC exchange matches `docs/spike/S3-execution.md`.
-- [ ] Permalink click-through works live (ruff#1904 comments load).
-- [ ] Beat 3 gets the most time; the "nothing executes without..." line is clear.
-- [ ] Beat 4 quote is real + attributed (not the placeholder).
-- [ ] Under 90s. Export as `docs/yc/demo.mp4`.
-- [ ] No fabricated-benchmark references anywhere on screen (honesty gate — kernel invariant 3).
+- [ ] Cloud workspace rebuilt **with a certified skill**; `skills` verified over the
+      remote endpoint before recording (see the blocker at the top).
+- [ ] Beat 3 runs against the **deployed** gateway, not localhost.
+- [ ] Permalink click-through works live on camera.
+- [ ] The "nothing executes without…" line is audible and unhurried.
+- [ ] Beat 4 uses a real attributed quote, or is cut.
+- [ ] No bearer token, session token, or API key visible in any frame — check the
+      terminal scrollback and any config file you open.
+- [ ] Under 90s. Exported as `docs/yc/demo.mp4`.
+- [ ] No fabricated-benchmark references anywhere on screen (kernel invariant 3).

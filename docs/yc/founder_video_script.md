@@ -1,0 +1,127 @@
+# Praxis — YC Founder Video Script (1 minute)
+
+*YC asks for a ~1-minute video of the founder(s) talking to camera. It is not a
+demo — they are checking who you are, whether you're clear, and whether you're
+someone they want in a room. The product demo is separate (`demo_script.md`).*
+
+**Before recording — fill this in:** `[NAME]` = the name you actually go by, said
+once, at the top. Everything else below is verified and safe to say out loud; the
+provenance table in `application_answers.md` backs every number.
+
+---
+
+## Setup
+
+- **Framing:** face on camera, head and shoulders, eyes on the *lens* — not on your
+  own preview window. Nothing else on screen. No slides, no screen share.
+- **Room:** window or lamp in front of you, not behind. Quiet room; laptop mic is
+  fine, a phone in front of you on a stack of books is fine.
+- **Delivery:** talk like you're explaining it to a competent friend, not
+  presenting. Slightly too fast beats over-rehearsed. One take with a stumble in it
+  is better than the eighth take that sounds read.
+- **Do not read this word for word.** Learn the four beats, then say them your way.
+- **Length: 60 seconds.** If you run long, cut from Beat 3, never from Beat 1.
+
+---
+
+## The script — four beats, 60 seconds
+
+### Beat 1 — Who and what (0:00–0:12)
+
+> "Hey, I'm [NAME], solo founder of Praxis.
+>
+> Praxis compiles your team's knowledge — your PR threads, your docs, your code —
+> into rules an AI agent can actually execute. And every rule is quoted, word for
+> word, from the source it came from, with a human's name on it."
+
+*Delivery note: this is the only part they're guaranteed to watch. Say it cleanly,
+then pause half a beat before Beat 2.*
+
+### Beat 2 — Why me (0:12–0:28)
+
+> "I got here by building the wrong version first. Before this I built a system
+> called eldrion-os — a compiled knowledge base that's live today with a hundred
+> and eleven thousand claims in it.
+>
+> And building it taught me the thing this company is based on: extracting
+> knowledge gets cheaper every time a new model ships. Certifying it doesn't.
+> Knowing *which* rule your team actually stands behind, and who signed off on it —
+> no model gives you that."
+
+*Delivery note: "I built the wrong version first" is the honest hook. Don't
+soften it.*
+
+### Beat 3 — What's actually running (0:28–0:48)
+
+> "So that's what I built. It's working end to end right now — on public data I
+> don't control, on my own repos, and served from a live cloud endpoint into
+> Claude and Cursor over MCP.
+>
+> If a rule can't be quoted from a real source line, the build fails. That's not a
+> promise about a model, it's a substring check — which means it doesn't break when
+> the model changes.
+>
+> It's five days old as a product. About fifteen hundred tests. I audit it against
+> myself and publish what's still broken."
+
+*Delivery note: say the age out loud. Five days plus a working deployed system
+reads as velocity, and it pre-empts the question.*
+
+### Beat 4 — Why now, and the ask (0:48–1:00)
+
+> "This year agents get write access to real codebases. They're guessing at your
+> team's conventions, and nobody can prove where those guesses came from.
+>
+> I want Praxis to be the layer that makes that provable — one certified rule at a
+> time, compounding into something a competitor can't scrape.
+>
+> That's it. Thanks for watching."
+
+*End on your face, not a cut to a logo. Let the last frame hold half a second.*
+
+---
+
+## If you only get 30 seconds in (backup cut)
+
+> "I'm [NAME], solo founder of Praxis. We compile your team's knowledge — threads,
+> docs, code — into rules an AI agent executes, where every rule is quoted verbatim
+> from its source and approved by a named human.
+>
+> I built a version of this before, eldrion-os, live today with a hundred and
+> eleven thousand claims. It taught me that extraction commoditizes and
+> certification doesn't.
+>
+> Praxis is working end to end — public data, live cloud endpoint, real agents. Five
+> days old. Fifteen hundred tests. Thanks for watching."
+
+---
+
+## Things to say — and things not to
+
+**Say:**
+- "verbatim", "quoted from the source", "a named human approved it" — the three
+  words the whole thesis rests on.
+- The real age of the product and the real user count (me, plus one verbal design
+  partner). Understating traction is a feature in this video.
+- "extraction commoditizes, certification doesn't" — if they remember one sentence,
+  make it that one.
+
+**Don't say:**
+- Any number that isn't in `application_answers.md`'s provenance table.
+- "AI memory", "second brain", "RAG", "we're like X for Y" — every one of those
+  puts you in a category you're trying to leave.
+- "revolutionary", "game-changing", "10x". Let the substring check be the flex.
+- Anything about the fabricated benchmark files in the old repo. If asked later,
+  answer plainly; do not volunteer it into a 60-second video where it can't be
+  explained.
+
+---
+
+## Recording checklist
+
+- [ ] `[NAME]` replaced, said once, in the first sentence.
+- [ ] Under 60 seconds (75 is a hard ceiling).
+- [ ] Eyes on the lens for Beat 1 and Beat 4 at minimum.
+- [ ] Audio is clean — play it back on phone speakers before accepting the take.
+- [ ] No number said aloud that isn't in the provenance table.
+- [ ] Exported as `docs/yc/founder.mp4`.
