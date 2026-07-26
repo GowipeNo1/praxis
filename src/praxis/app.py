@@ -19,6 +19,24 @@ app = typer.Typer(
 )
 
 
+def _version(value: bool) -> None:
+    if value:
+        from praxis import __version__
+
+        typer.echo(f"praxis {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _main(
+    version: bool = typer.Option(
+        False, "--version", "-V", callback=_version, is_eager=True,
+        help="Show the praxis CLI version and exit.",
+    ),
+) -> None:
+    """Compile a company into evidence-cited skills its AI agents execute."""
+
+
 def load_commands(target: typer.Typer) -> None:
     commands_dir = Path(__file__).parent / "commands"
     for path in sorted(commands_dir.glob("*.py")):
