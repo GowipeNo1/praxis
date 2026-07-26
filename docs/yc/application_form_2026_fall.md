@@ -57,6 +57,15 @@ Revert freely if you disagree — this one is taste, not a factual fix.)*
 > Compilation runs on the customer's machine and is deterministic — zero model
 > calls on customer data, the raw repo never reaches us. Only the sealed artifact
 > is pushed, and our cloud runs no inference: it verifies a hash and serves.
+>
+> **The short version: we make AI coding multiplayer.** Every tool in this space is
+> single-player — Cursor's context is my context, agent memory is what my agent saw
+> in my session. Nobody ships the multiplayer act: *a rule my teammate approved,
+> steering my agent.* That's what certification is, and it's live — the owner
+> certifies and pushes, `praxis members add` grants teammates read access, their
+> agents pull and execute, writes stay owner-only. Every certification by anyone on
+> the team upgrades everyone's agent, so the corpus compounds with team size instead
+> of with usage.
 
 *Was: led with "a company-brain compiler with a certification gate" — accurate, but
 a category a partner has to decode. Now leads with the problem they already believe
@@ -91,6 +100,11 @@ in (agents + write access), then the mechanism. Every fact identical.*
 >   localhost test: the deployed URL, a real client, a real bearer identity.
 > - **Client shipped at 0.1.15**, installable, with one command wiring five agent
 >   surfaces (Claude Code, Claude Desktop, Cursor, Codex, Antigravity).
+> - **Team sharing is live** — `praxis members add <github-user>` grants a teammate
+>   read access; the owner certifies and pushes, members' agents pull and execute,
+>   writes stay owner-only. Tested three ways: a member reads the certified skill
+>   but cannot push, a non-member is forbidden everywhere, and only an owner may
+>   add members.
 > - **Tests:** 294 pass / 3 skip on the compiler, 1,201 pass / 3 skip on the client;
 >   faithfulness suite 38/38 with the real-data invariant running, not skipped.
 > - **10 architecture decision records** govern the frozen invariants; a commit hook
@@ -230,9 +244,11 @@ security review.*
 > tools, not against them.
 >
 > Two real competitor sets. **Agent-memory systems** (Graphiti, Zep, Mem0) store and
-> retrieve probabilistically — uncertified, unattributed. Their answer is "here's
+> retrieve probabilistically — uncertified, unattributed, and **single-player**:
+> they remember what *your* agent saw in *your* session. Their answer is "here's
 > what I recall"; ours is "here is a rule a human on your team certified, and here
-> is the exact line it came from." One of those can go in front of an auditor.
+> is the exact line it came from." One of those can go in front of an auditor, and
+> only one of them changes what a *team's* agents do.
 > **Developer-portal and catalog tools** (Cortex, Backstage, LinearB) document and
 > measure, but none of them intercept AI-generated work against policy at execution
 > time, and none compile knowledge into an artifact an agent executes.

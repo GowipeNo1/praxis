@@ -141,6 +141,17 @@ active talks; those are individuals, not company deals, and we say so. I'd rathe
 show you a working, self-audited system with an honest user count than a padded
 one — and the skill-read counter reports partner usage the day it happens.
 
+### The one-line frame: we make AI coding multiplayer
+
+Every tool in this space is single-player. Cursor's context is my context; agent
+memory is what my agent saw in my session. Nobody ships the multiplayer act — **a
+rule my teammate approved, steering my agent.** That is what certification is, and
+it is live: the owner certifies and pushes the sealed brain, `praxis members add`
+grants teammates read access, their agents pull and execute it, and writes stay
+owner-only — the correct asymmetry for governance. Every certification by anyone on
+the team upgrades everyone's agent, so the asset compounds with team size rather
+than with usage, and it doesn't leave when the person who knew does.
+
 ### What's new about what you're making?
 
 Three properties, combined, that no existing "AI memory" product has together:
@@ -258,6 +269,7 @@ changes — is built and enforced mechanically, not promised.
 | gateway live, `/health` 200 | `curl` against the Cloud Run URL | 2026-07-26 |
 | cloud-served brain: 1,006 claims, score 100, grade A, 0 violations | `governance_status` over remote MCP from Claude Desktop | 2026-07-26 |
 | 5 connect targets | `praxis-cli/surfaces/cli/services/connect_service.py` | 2026-07-26 |
+| team sharing live (owner writes, members read) | `tests/test_gateway_auth.py` — member-reads-not-writes, non-member-forbidden, owner-only-add | 2026-07-26 |
 | 5 connectors | `src/praxis/connectors/` | 2026-07-26 |
 | 10 ADRs | `docs/adr/` | 2026-07-26 |
 | 40 threads / 992 turns (ruff) | `data/cache/ruff/` | this repo |

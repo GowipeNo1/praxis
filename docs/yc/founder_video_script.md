@@ -33,11 +33,12 @@ Everything below is verified and safe to say out loud; the provenance table in
 
 ### Beat 1 — Who and what (0:00–0:12)
 
-> "Hey, I'm Prabhakaran, solo founder of Eldrion.
+> "Hey, I'm Prabhakaran, solo founder of Eldrion. We make AI coding multiplayer.
 >
-> We compile your team's knowledge — your PR threads, your docs, your code —
-> into rules an AI agent can actually execute. And every rule is quoted, word for
-> word, from the source it came from, with a human's name on it."
+> Right now every AI coding tool is single-player — your agent knows what *you*
+> did. We compile your team's knowledge into rules, one person approves a rule,
+> and from then on it steers *everyone's* agent. Every rule quoted word for word
+> from the source it came from, with the approver's name on it."
 
 *Delivery note: this is the only part they're guaranteed to watch. Say it cleanly,
 then pause half a beat before Beat 2.*
@@ -90,9 +91,9 @@ part that makes you sound like someone who learns, not someone who's early.*
 
 ## If you only get 30 seconds in (backup cut)
 
-> "I'm Prabhakaran, solo founder of Eldrion. We compile your team's knowledge — threads,
-> docs, code — into rules an AI agent executes, where every rule is quoted verbatim
-> from its source and approved by a named human.
+> "I'm Prabhakaran, solo founder of Eldrion. We make AI coding multiplayer — we
+> compile your team's knowledge into rules an agent executes, where one person
+> approves a rule and it steers everyone's agent, quoted verbatim from its source.
 >
 > I built a version of this before — our internal system's live today with a
 > hundred and eleven thousand claims in it. It taught me that extraction
@@ -111,8 +112,10 @@ part that makes you sound like someone who learns, not someone who's early.*
 - The real timeline (started May, current code two weeks old) and the real user
   count (me, plus one verbal design partner). Understating traction is a feature in
   this video — and the application says the same numbers, so they match.
-- "extraction commoditizes, certification doesn't" — if they remember one sentence,
-  make it that one.
+- "extraction commoditizes, certification doesn't" — if they remember one sentence
+  about the moat, make it that one.
+- "we make AI coding multiplayer" — the fastest way to make a partner picture the
+  product. Every competitor is single-player; say it in the first ten seconds.
 
 **Don't say:**
 - Any number that isn't in `application_answers.md`'s provenance table.

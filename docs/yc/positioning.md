@@ -68,6 +68,45 @@ against live source (`docs/DEMO_READINESS_AUDIT.md`). We ran the audit against
 ourselves and published the defect list rather than discovering it in front of a
 customer.
 
+## Multiplayer — the frame that separates us from every AI memory product
+
+**Every AI coding tool today is single-player.** Cursor's context is *my* context.
+Copilot's suggestions come from *my* file. Agent memory — Mem0, Zep, Graphiti —
+stores what *the agent* saw in *its* session. All of it is one person's assistant,
+remembering one person's work. That's why none of them change how a *team* behaves:
+a tool that only ever learns from you can only ever repeat you.
+
+The thing nobody ships is the multiplayer act: **a rule your teammate approved,
+steering your agent.**
+
+That is exactly what certification is. Approval is the multiplayer handshake — the
+moment a sentence stops being one engineer's opinion in a PR thread and becomes
+something every agent on the team obeys, with that engineer's name attached. And it
+is shipped, not roadmap: the owner certifies a skill and pushes the sealed brain,
+`praxis members add` grants teammates read access, and their agents pull and execute
+it. Writes stay owner-only, which is the correct asymmetry for governance — one
+accountable approver, many consumers.
+
+Three things fall out of being multiplayer that single-player memory can never get:
+
+1. **Knowledge stops being per-person.** When the engineer who knew why the
+   migration must run before the deploy leaves, the rule stays — certified, cited,
+   still steering everyone's agent. Single-player memory leaves with the laptop.
+2. **The network effect is inside the company.** Every certification by any
+   teammate improves every other teammate's agent immediately. A ten-person team
+   compounds ten times faster than a solo user, and the corpus gets more valuable
+   the more of the team writes into it — which is why this is a company and not a
+   feature. Retention isn't a subscription, it's the fact that leaving means your
+   agents forget what your team decided.
+3. **Onboarding inverts.** A new hire's agent starts on day one already governed by
+   the team's certified rules, citing the threads that produced them. The most
+   expensive week in engineering — figuring out how *this* team does things — gets
+   handed to the agent, with sources.
+
+Git made *code* multiplayer: shared state, attributed changes, a history you can
+audit. Nothing has done that for the rules the code is written under — and now
+agents, not just people, need to follow them.
+
 ## The moat
 
 **Extraction quality commoditizes. Certification + accountability does not.**
@@ -181,10 +220,11 @@ owned by the GitHub account that provisioned it, and cross-tenant access
 returns 403 (IDOR-tested, not assumed). This shipped 2026-07-24 (ADR-0007),
 went through a mandatory security-reviewer pass that caught and fixed two real
 issues before merge (a cross-tenant blob-overwrite bug, a DoS gap), and is
-running against the live gateway today. Honest remaining scope: this delivers
-per-workspace isolation, not cross-user skill *sharing* within a team yet — a
-second user running a teammate's certified skill is the next layer, still
-being built.
+running against the live gateway today. **Team sharing ships too:** `praxis members
+add <github-user>` grants a teammate read access — the owner certifies and pushes,
+members' agents pull and execute, and only the owner can write. Verified by tests
+that a member reads the certified skill but cannot push, that a non-member is
+forbidden everywhere, and that only an owner may add members.
 
 **"Your own numbers say extraction precision drops to 0.09 on a repo you didn't
 tune on. Isn't that fatal?"**
