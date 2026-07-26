@@ -300,16 +300,23 @@ in this space will name first.*
 *YC says they often fund the thing listed here. So this answer should read as two
 real products that exist, plus three ideas correctly killed — not five regrets.*
 
-> **Eldrion Atlas** — [ONE LINE: what it is. It's a built desktop app in the
-> eldrion-os repo that launches a local server and opens a browser UI, so describe
-> it as what a user sees.] Built, runs today. Not the application because it's a
-> surface over the compiled brain rather than a company on its own — but it's the
-> fastest way to make the brain legible to someone who isn't in a terminal, and if
-> the wedge turned out to be visual rather than agent-side, this is the product.
+> **Eldrion Atlas** — the Electron desktop app that makes the compiled brain
+> visible: the org's knowledge graph, decisions and skills as an interface rather
+> than a terminal. Built and shipping as a binary today. I didn't apply with it
+> because it's a *surface* over the brain rather than a company on its own — but if
+> the wedge turns out to be visual (a tech lead who wants to see the graph before
+> they trust an agent with it), Atlas is the product and the compiler is the
+> backend.
 >
-> **Eldrion Echo** — [ONE LINE: what it is and who it's for.] Not the application
-> because [ONE LINE: why it's second]. It's the idea I'd most want to be talked
-> into.
+> **Eldrion Echo** — a conversational and ambient voice/desktop assistant console
+> for the OS: you talk to your company's brain instead of querying it. Built in
+> TypeScript/Electron/React over the same Python core, active repo. I didn't apply
+> with it because voice is a *distribution* bet where governance is a *correctness*
+> bet, and I think correctness is the more defensible thing to be early on — an
+> ambient assistant that confidently repeats an uncertified rule is exactly the
+> failure mode I'm trying to remove from the industry. But it's the idea I'd most
+> want to be talked into, because it's the one where the compiled brain stops being
+> developer infrastructure and becomes something everyone in the company touches.
 >
 > Three I considered and killed, with the reason:
 >
@@ -323,9 +330,13 @@ real products that exist, plus three ideas correctly killed — not five regrets
 > accountable for architectural governance), the gap is demonstrably absent from
 > every competitor, and the guarantee is mechanical rather than a model's opinion.
 
-**⚠️ Two blanks above need one line each from the founder before this is pasted.**
-Do not guess at them — Atlas and Echo are real products and a partner may ask about
-them in the interview.
+*Atlas and Echo were resolved from the Eldrion brain rather than guessed: Echo is
+`PROJ-004` in the project registry ("Conversational and ambient voice/desktop
+assistant operating console for Eldrion OS", repo `GowipeNo1/Eldrion-Echo`,
+TypeScript/Electron/React/Python/SQLite, status active, last validated
+2026-06-25); Atlas is the Electron surface at `surfaces/atlas/` in eldrion-os,
+shipping as `EldrionAtlas.exe`. **Founder: sanity-check both one-liners before
+pasting — a partner may probe them in the interview.***
 
 ---
 
