@@ -49,6 +49,9 @@ and our cloud runs no inference — it verifies the seal and serves.
 
 ### Why did you pick this idea? What's your domain expertise?
 
+B.Tech in Computer Science, specialization in AI/ML — so the machine-learning half
+is formal training, and the part that decides this company is not.
+
 I built **eldrion-os** first — Eldrion's first system, a compiled-knowledge engine
 that runs today as a live brain with **111,678 claims** (grade A governance, 0 active
 violations, verified 2026-07-22), a CLI through **v1.9.x**, and 5 connectors, over
@@ -242,7 +245,8 @@ in-sample figure.
 
 ### Founder / team
 
-Solo technical founder; Eldrion is a one-person company today. Solo-founder risk is
+Solo technical founder — B.Tech CSE, specialization in AI/ML; Eldrion is a
+one-person company today. Solo-founder risk is
 pre-empted by shipped systems rather than slides: eldrion-os (111,678-claim live
 brain, CLI v1.9.x, 5 connectors, 280 commits — internal, no outside users) and the
 Praxis product (full certify-and-execute loop green on public data, deployed gateway

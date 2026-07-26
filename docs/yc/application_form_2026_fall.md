@@ -221,8 +221,9 @@ security review.*
 > assistants is quietly re-hiring humans to do the one thing the tools can't:
 > remember what the team already decided.
 >
-> My expertise is lived rather than credentialed, and it has a specific shape: I
-> built the wrong version of this first. My first system compiled organizational
+> My background is B.Tech in Computer Science with a specialization in AI/ML, but
+> the expertise that matters here is lived, and it has a specific shape: I built
+> the wrong version of this first. My first system compiled organizational
 > knowledge and it works — it's live with 111,678 claims in it — but building it
 > taught me that extraction quality commoditizes with every model release, and
 > **certification doesn't**. Who stands behind a rule, and where exactly it came
