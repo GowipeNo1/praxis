@@ -1,13 +1,19 @@
 # Eldrion — YC Fall 2026 application (live form answers)
 
 *Form: `https://apply.ycombinator.com/apps/da83aebd-9a56-4460-964f-e111e05a26ae/edit`*
-*Prepared 2026-07-26. This file is the source of truth for what goes in the form.*
+*Prepared 2026-07-26, editorial pass same day. This file is the source of truth for
+what goes in the form. Founder: Prabhakaran S. Company: Eldrion.*
 
 **Rule for this file:** every factual claim below is either verified in-repo (see the
 provenance table in `application_answers.md`) or is a clearly-labelled estimate. Four
 answers in the founder's first draft were changed because they conflicted with the
 repo — each is flagged **[CORRECTED]** with the reason. Judgment-call rewrites are
 flagged **[REWRITTEN]** and are easy to revert.
+
+**How a partner reads this application (the 90-second skim):** 50-char line → what
+are you making → how far along → who are you. The four answers below those headings
+carry the whole application; everything else just has to not contradict them. Every
+answer is written so its first sentence could stand alone.
 
 ---
 
@@ -30,9 +36,31 @@ it puts you in the crowded "AI OS" bucket you spend the rest of the application
 climbing out of. The replacement names the buyer's problem in the first four words.
 Revert freely if you disagree — this one is taste, not a factual fix.)*
 
-### What is your company going to make? — *unchanged*
+### What is your company going to make? **[REWRITTEN — same facts, sharper open]**
 
-The existing answer is accurate and stays as-is.
+> AI agents are getting write access to production codebases, and they're guessing
+> at your team's rules. Eldrion removes the guess: we compile a team's real
+> knowledge — PR threads, docs, code — into rules an agent executes, where every
+> rule is a verbatim quote from its source and a named human signed off on it.
+>
+> Concretely: connectors ingest GitHub/GitLab/Bitbucket threads, Slack exports,
+> local docs and git history. The compiler extracts claims where each assertion is
+> a **verbatim substring of its source**, with a permalink to the exact line or
+> comment — if it can't quote the source, it doesn't ship, and that's a fail-closed
+> CI gate, not a guideline. A distiller composes one skill per topic out of nothing
+> but cited claims; it never authors prose. A **named human certifies it.**
+> Certified skills are sealed into a hash-verified artifact and served over MCP, so
+> Claude Code, Cursor, Codex — whatever the team already uses — executes governed,
+> team-specific rules with an audit trail from action → skill → source line → the
+> person who approved it.
+>
+> Compilation runs on the customer's machine and is deterministic — zero model
+> calls on customer data, the raw repo never reaches us. Only the sealed artifact
+> is pushed, and our cloud runs no inference: it verifies a hash and serves.
+
+*Was: led with "a company-brain compiler with a certification gate" — accurate, but
+a category a partner has to decode. Now leads with the problem they already believe
+in (agents + write access), then the mechanism. Every fact identical.*
 
 ---
 
@@ -72,7 +100,7 @@ The existing answer is accurate and stays as-is.
 >   re-verified against live source. I ran the audit against myself and kept the
 >   defect list in the repo rather than discovering it in front of a customer.
 >
-> **Honest status of what is not done — three things, all recorded in-repo:**
+> **What is not done — three things, tracked in-repo the same way the wins are:**
 >
 > 1. **Extraction generalization is the weak link, and it's measured, not assumed.**
 >    The model-free extractor's precision is 0.750 on the repo it was tuned on and
@@ -164,23 +192,26 @@ security review.*
 
 ### Why did you pick this idea? Domain expertise? **[CORRECTED — six-month claim]**
 
-> I built this to solve a problem I was hitting every day as a developer using AI
-> coding tools. Cursor and Claude Code are fast at generating code, but they have no
-> account of what's forbidden — they'll violate a security constraint or an
-> architectural boundary set two sprints ago, and it surfaces in review, if at all.
-> Every engineering org adopting AI assistants is hitting this: the tools accelerate
-> output and hand the entire architectural-review burden back to humans.
+> Because I hit it every day, and I watched myself hit it. Claude Code and Cursor
+> are fast at generating code, but they have no account of what's *forbidden* —
+> they'll violate a security constraint or an architectural boundary set two
+> sprints ago, and it surfaces in review, if at all. Every org adopting AI
+> assistants is quietly re-hiring humans to do the one thing the tools can't:
+> remember what the team already decided.
 >
-> The expertise is lived rather than credentialed. I've been on this since May, and
-> I build the system with the system — the brain holds this codebase's own ADRs,
-> failures and constraints across every sprint, and enforces them on new work. When
-> it catches a violation it was designed to catch, that's the thesis validating
-> itself. I also run the tool against corpora I don't control (public repos) so I'm
-> not only testing on data I wrote.
+> My expertise is lived rather than credentialed, and it has a specific shape: I
+> built the wrong version of this first. My first system compiled organizational
+> knowledge and it works — it's live with 111,678 claims in it — but building it
+> taught me that extraction quality commoditizes with every model release, and
+> **certification doesn't**. Who stands behind a rule, and where exactly it came
+> from — no model produces that. So I rebuilt around certification, and I build the
+> system with the system: this codebase's own ADRs, failures and constraints run
+> through the brain, which enforces them on new work.
 >
-> The strongest evidence that the problem is real is the part I can't fake: I
-> audited my own demo path adversarially, found 46 reproducible defects, and fixed
-> all 46. You don't generate that list unless people are about to depend on it.
+> How I know it's needed, beyond my own pain: I run it against public repos I
+> don't control, and I audited my own demo path adversarially — 46 reproducible
+> defects found, all 46 fixed, list published in the repo. You don't do that to a
+> toy. You do it to something people are about to depend on.
 
 ### Competitors **[CORRECTED — removed unverified funding figures]**
 
@@ -233,15 +264,53 @@ in this space will name first.*
 
 ---
 
-## Equity / Curious / Batch — *unchanged*
+## Curious
+
+### What convinced you to apply? **[REWRITTEN — tightened]**
+
+> I've proven the technical thesis alone: the loop works, it's deployed, and it's
+> self-auditing. What I can't compress alone is the market half — finding which
+> regulated-industry segment pays first, and pressure-testing the wedge with people
+> who've watched a hundred infra companies pick theirs. YC's batch structure forces
+> those conversations into weeks.
+>
+> Timing is the other reason. "AI coding governance" is a differentiated category
+> right now; it becomes a checkbox feature the moment an incumbent bolts on a shallow
+> version. The certified corpus compounds for whoever starts accumulating it first —
+> I want that to be us, and YC is the fastest route to the customers who start it
+> compounding.
+
+## Equity / Batch / remaining Curious — *unchanged, reviewed, accurate*
 
 ---
 
 ## Still blocking submission
 
-1. **Founder video** — the form's own error. Script: `docs/yc/founder_video_script.md`.
-2. **Demo video** (optional but strong) — `docs/yc/demo_script.md`, which carries a
-   record-blocker: the cloud workspace currently holds **zero certified skills**.
-   Rebuild and push a governance corpus before recording anything against it.
+1. **Founder video** — the form's own error, and the single highest-leverage hour
+   left. Script: `docs/yc/founder_video_script.md`. One clean take beats eight
+   polished ones.
+2. **Demo video** (optional but the strongest evidence you can attach) —
+   `docs/yc/demo_script.md`, which carries a record-blocker: the cloud workspace
+   currently holds **zero certified skills**. Rebuild and push a governance corpus
+   before recording anything against it.
 3. **Product link** — the form's "link to the product" field is empty; `eldrion.in`
-   is in the company-URL field.
+   is in the company-URL field. Put `https://eldrion.in/` in the product-link field
+   too if the site shows the product; leave blank if it's a landing page only.
+
+## What makes this application interview-worthy — the honest read
+
+**Working for it:** a deployed, working system with a real cryptographic guarantee
+at its core; a falsifiable thesis ("extraction commoditizes, certification
+doesn't"); measured self-criticism (the 0.091 number, the 46-defect audit) that
+reads as operator discipline; genuine velocity — the rebuilt codebase went
+loop-green to deployed-with-auth in two weeks; and a clean answer to "why won't a
+better model kill you."
+
+**Working against it:** solo founder, no users, no revenue, pre-launch. None of
+those are fixable by Tuesday — but all four are *named in the application on our
+own terms* rather than discovered by the reader, which is the only version of those
+facts that interviews well.
+
+**The two levers that remain human:** record the founder video (blocking), and get
+even one design partner from "verbal yes" to "ran `praxis build` on their repo" —
+a single sentence of real outside usage upgrades the weakest answer in the form.
