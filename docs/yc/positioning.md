@@ -202,6 +202,38 @@ certification workflow + the accountability trail across a team, plus the connec
 that feed it (code, threads, chat) and the hosted certification queue. Single
 skills are the wedge; the governed corpus is the retention.
 
+**"Will you offer a self-hosted deployment for enterprises?"**
+No — and not because of margin. Self-hosting breaks the *product*.
+
+**It collapses the trust triangle.** The seal's whole value is that verification
+happens somewhere the audited party doesn't control. Served ⇔ certified ⇔ hashed is
+a guarantee precisely because we enforce it; hand the gateway to the customer and it
+degrades into a self-attestation — the team being audited now operates the auditor.
+A compliance officer can't hold up evidence their own engineers could have
+regenerated. The thing enterprises want from us is the part self-hosting removes.
+
+**It fragments multiplayer.** One brain per team, every certification upgrading
+everyone's agent, requires a single serving point. Self-hosted instances silo per
+team, drift across versions, and turn membership and revocation into the customer's
+ops problem — the network effect inside the company is exactly what gets cut.
+
+**It blinds the metric the product runs on.** Certified-skill executions per week is
+our retention signal and the moat's numerator; telemetry is local-only by design
+(ADR-0008). Self-hosted, we cannot tell whether a customer's corpus is load-bearing
+or dead weight — and neither can they.
+
+**And it kills velocity.** Every gateway fix would have to be shipped, adopted and
+version-skewed across N customer deployments. We've already been bitten once by a
+stale client resolving old code on a single machine; that failure mode multiplied
+across enterprises is a solo founder's whole calendar.
+
+The honest trade: some regulated buyers will demand self-hosting and we will lose
+them for now. We think that's the right loss, because the architecture already
+answers what they actually need — **the raw repo never leaves their machine and our
+cloud runs no inference.** What crosses the boundary is a sealed artifact of spans
+they chose to certify. A buyer who still refuses isn't a customer we're built for
+yet, and that's a segment decision rather than an oversight.
+
 **"Who's accountable when a certification is wrong? What stops someone certifying a
 bad rule to unblock their own PR — or leaving the company afterwards?"**
 The question a technical partner should ask, and the answer is mechanical rather
