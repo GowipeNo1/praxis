@@ -16,7 +16,9 @@ change the words to yours. It only has to sound like you.
 **[0:00 — who and what]**
 
 > I'm Prabhakaran, solo founder of Eldrion. We build the company brain — we compile
-> your team's knowledge into rules your AI agents actually follow.
+> everything your team knows into something your AI agents can actually work from.
+> How the system fits together, why it was built that way, and the rules they have
+> to follow.
 
 **[0:09 — why ours is different]**
 

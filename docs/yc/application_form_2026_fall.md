@@ -38,33 +38,38 @@ Revert freely if you disagree — this one is taste, not a factual fix.)*
 
 ### What is your company going to make? **[REWRITTEN — same facts, sharper open]**
 
-> AI agents are getting write access to production codebases, and they're guessing
-> at your team's rules. Eldrion removes the guess: we compile a team's real
-> knowledge — PR threads, docs, code — into rules an agent executes, where every
-> rule is a verbatim quote from its source and a named human signed off on it.
+> Eldrion is a company brain: we compile your team's real knowledge — code, PR
+> threads, docs, decisions — into something an AI agent can actually work from. AI
+> agents are getting write access to production codebases and they're guessing at
+> how your system fits together and why; we remove the guess.
 >
-> Concretely: connectors ingest GitHub/GitLab/Bitbucket threads, Slack exports,
-> local docs and git history. The compiler extracts claims where each assertion is
-> a **verbatim substring of its source**, with a permalink to the exact line or
-> comment — if it can't quote the source, it doesn't ship, and that's a fail-closed
-> CI gate, not a guideline. A distiller composes one skill per topic out of nothing
-> but cited claims; it never authors prose. A **named human certifies it.**
-> Certified skills are sealed into a hash-verified artifact and served over MCP, so
-> Claude Code, Cursor, Codex — whatever the team already uses — executes governed,
-> team-specific rules with an audit trail from action → skill → source line → the
-> person who approved it.
+> What the compiler produces is not a pile of text. It's a sealed artifact with
+> four things in it: **a knowledge graph** of the system (what exists, what calls
+> what, how the pieces relate); **the decisions and the reasoning behind them**, so
+> an agent knows why it was built this way and not another; **evidence-cited
+> claims**, each a verbatim quote from its source with a permalink to the exact
+> line; and **certified skills** — the rules an agent executes. Together that's
+> enough context for an agent to work on the project the way a senior engineer
+> who's been there two years would.
+>
+> Everyone says "company brain," and most of it is search over your docs with a
+> chat box on top. Ours differs in one way that decides everything: nothing enters
+> the brain unless it can be quoted verbatim from a real source line, and nothing
+> is served as a rule unless a named human approved it. If it can't be quoted, it
+> doesn't ship — a fail-closed build gate, not a guideline. The brain also enforces
+> its own decisions: work contradicting an accepted architectural decision is
+> flagged as a violation.
+>
+> And unlike the rest of the category, the brain is shared. Every other tool here
+> is single-player: your agent only knows what you did. Nobody ships a rule your
+> teammate approved steering your agent — which is exactly what certification is,
+> and it's live. Every certification by anyone on the team upgrades everyone's
+> agent, so the brain compounds with team size rather than with usage.
 >
 > Compilation runs on the customer's machine and is deterministic — zero model
 > calls on customer data, the raw repo never reaches us. Only the sealed artifact
-> is pushed, and our cloud runs no inference: it verifies a hash and serves.
->
-> **And unlike the rest of the category, the brain is shared.** Every other tool
-> here is single-player — Cursor's context is my context, agent memory is what my
-> agent saw in my session. Nobody ships *a rule my teammate approved, steering my
-> agent*, which is what certification is and it's live: the owner certifies and
-> pushes, one command grants teammates read access, their agents pull and execute,
-> writes stay owner-only. Every certification by anyone on the team upgrades
-> everyone's agent, so the brain compounds with team size instead of with usage.
+> is pushed, and our cloud runs no inference: it verifies a hash and serves it over
+> MCP to Claude Code, Cursor, Codex — whatever the team already uses.
 
 *Was: led with "a company-brain compiler with a certification gate" — accurate, but
 a category a partner has to decode. Now leads with the problem they already believe
