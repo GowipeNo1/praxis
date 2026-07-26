@@ -9,7 +9,13 @@ instead of guessing.*
 
 ## Company
 
-**Name:** Praxis
+**Name:** **Eldrion**
+
+*Naming, stated plainly: the company is Eldrion. **Praxis** is the working name of
+the product — the compiler and the CLI ship as `praxis` today, and the name may or
+may not survive. Where this document says "Praxis" it means the product; "Eldrion"
+means the company. `eldrion-os` is our first system, built by the same founder under
+the same company before the product was scoped down to what it is now.*
 
 **Describe what your company does in 50 characters or less.**
 
@@ -43,22 +49,24 @@ and our cloud runs no inference — it verifies the seal and serves.
 
 ### Why did you pick this idea? What's your domain expertise?
 
-I built and shipped **eldrion-os** first — a compiled-knowledge system that is now a
-live brain with **111,678 claims** (grade A governance, 0 active violations, verified
-2026-07-22), a CLI shipped through **v1.9.x**, and 5 connectors, over 280 commits.
+I built **eldrion-os** first — Eldrion's first system, a compiled-knowledge engine
+that runs today as a live brain with **111,678 claims** (grade A governance, 0 active
+violations, verified 2026-07-22), a CLI through **v1.9.x**, and 5 connectors, over
+280 commits. It is our own internal system, not a product with outside users, and I
+cite it as evidence of execution rather than traction.
 
 Building it taught me the lesson the product is now built on: **extraction quality
 commoditizes with every model release; certification and accountability do not.**
 Knowing *which* rule a team stands behind, and who put their name on it, is not
-something a better model produces. Praxis is that thesis extracted into a focused
+something a better model produces. Praxis is that thesis cut down into a focused
 product and proven on public data I don't control.
 
 ### How long have you been working on this?
 
-Praxis's first commit is **2026-07-22**; the client (`praxis-cli`) started
-2026-07-23. Both are ~5 days old. The system they were extracted from
-(eldrion-os) ran 2026-07-13 → 2026-07-23, 280 commits. So: two weeks of full-time
-work, of which the last five days are Praxis itself.
+The product's first commit is **2026-07-22**; the client (`praxis-cli`) started
+2026-07-23. Both are ~5 days old. Eldrion's first system (eldrion-os), which they
+were extracted from, ran 2026-07-13 → 2026-07-23, 280 commits. So: two weeks of
+full-time work, of which the last five days are this product.
 
 I am telling you the real dates rather than implying a longer runway. What matters
 is what is running, and that list is below.
@@ -215,10 +223,11 @@ in-sample figure.
 
 ### Founder / team
 
-Solo technical founder. Solo-founder risk is pre-empted by shipped systems rather
-than slides: eldrion-os (111,678-claim live brain, CLI v1.9.x, 5 connectors, 280
-commits) and Praxis (full certify-and-execute loop green on public data, deployed
-gateway with per-user auth, 1,495 passing tests across two repos, 10 ADRs).
+Solo technical founder; Eldrion is a one-person company today. Solo-founder risk is
+pre-empted by shipped systems rather than slides: eldrion-os (111,678-claim live
+brain, CLI v1.9.x, 5 connectors, 280 commits — internal, no outside users) and the
+Praxis product (full certify-and-execute loop green on public data, deployed gateway
+with per-user auth, 1,495 passing tests across two repos, 10 ADRs).
 
 The genuinely hard part — a fail-closed faithfulness gate that survives model
 changes — is built and enforced mechanically, not promised.

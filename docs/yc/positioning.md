@@ -1,6 +1,11 @@
-# Praxis — Positioning
+# Eldrion / Praxis — Positioning
 
 *One brain per team. Your company, compiled.*
+
+> **Naming:** the company is **Eldrion**. **Praxis** is the working name of the
+> product (the compiler and CLI ship as `praxis` today; the name may change).
+> `eldrion-os` is Eldrion's first system — internal, no outside users — cited as
+> evidence of execution, never as traction.
 
 ## One line
 
@@ -173,8 +178,8 @@ preceding ten days. The velocity is the signal; the age is just the honest label
 on it.
 
 **"Solo, non-technical-founder risk?"**
-Pre-empted by shipped work, not promises — see `application_answers.md`. The
-founder's prior product (eldrion-os) is a live compiled brain with **111,678
+Pre-empted by shipped work, not promises — see `application_answers.md`. Eldrion's
+first system (eldrion-os) is a live compiled brain with **111,678
 claims** (grade A, 0 active violations, verified 2026-07-22), a CLI shipped
 through v1.9.x, and 5 connectors. Praxis is the certification thesis extracted
 from that system and proven on public data.

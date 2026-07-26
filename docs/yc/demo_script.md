@@ -18,6 +18,9 @@ isn't real. Target: 80s.*
 
 ## Setup before recording
 
+- **Naming on screen:** the title card and close card carry **Eldrion** (the
+  company). `praxis` appears only where it genuinely does — in the terminal, as the
+  command you type. Don't add a second brand name to a 90-second video.
 - A brain compiled from a corpus with **real conventions in it** — the ruff cache
   (`data/cache/ruff/`) or this repo's own docs. Not a pure code-graph build.
 - At least one **certified** skill in it (`praxis skills approve` — you are the

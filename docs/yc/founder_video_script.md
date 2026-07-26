@@ -1,4 +1,9 @@
-# Praxis — YC Founder Video Script (1 minute)
+# Eldrion — YC Founder Video Script (1 minute)
+
+> **Naming, for delivery:** the company is **Eldrion**. **Praxis** is the working
+> name of the product. In a 60-second video, say **one** name — say "Eldrion" and
+> describe what it does. Do not spend a breath explaining that the product has a
+> different working name; if a partner asks later, it's a one-line answer.
 
 *YC asks for a ~1-minute video of the founder(s) talking to camera. It is not a
 demo — they are checking who you are, whether you're clear, and whether you're
@@ -28,9 +33,9 @@ provenance table in `application_answers.md` backs every number.
 
 ### Beat 1 — Who and what (0:00–0:12)
 
-> "Hey, I'm [NAME], solo founder of Praxis.
+> "Hey, I'm [NAME], solo founder of Eldrion.
 >
-> Praxis compiles your team's knowledge — your PR threads, your docs, your code —
+> We compile your team's knowledge — your PR threads, your docs, your code —
 > into rules an AI agent can actually execute. And every rule is quoted, word for
 > word, from the source it came from, with a human's name on it."
 
@@ -39,9 +44,9 @@ then pause half a beat before Beat 2.*
 
 ### Beat 2 — Why me (0:12–0:28)
 
-> "I got here by building the wrong version first. Before this I built a system
-> called eldrion-os — a compiled knowledge base that's live today with a hundred
-> and eleven thousand claims in it.
+> "I got here by building the wrong version first. Our first system — eldrion-os —
+> is a compiled knowledge base that's live today with a hundred and eleven thousand
+> claims in it. It's internal; nobody outside the company uses it.
 >
 > And building it taught me the thing this company is based on: extracting
 > knowledge gets cheaper every time a new model ships. Certifying it doesn't.
@@ -72,7 +77,7 @@ reads as velocity, and it pre-empts the question.*
 > "This year agents get write access to real codebases. They're guessing at your
 > team's conventions, and nobody can prove where those guesses came from.
 >
-> I want Praxis to be the layer that makes that provable — one certified rule at a
+> I want Eldrion to be the layer that makes that provable — one certified rule at a
 > time, compounding into something a competitor can't scrape.
 >
 > That's it. Thanks for watching."
@@ -83,15 +88,15 @@ reads as velocity, and it pre-empts the question.*
 
 ## If you only get 30 seconds in (backup cut)
 
-> "I'm [NAME], solo founder of Praxis. We compile your team's knowledge — threads,
+> "I'm [NAME], solo founder of Eldrion. We compile your team's knowledge — threads,
 > docs, code — into rules an AI agent executes, where every rule is quoted verbatim
 > from its source and approved by a named human.
 >
-> I built a version of this before, eldrion-os, live today with a hundred and
-> eleven thousand claims. It taught me that extraction commoditizes and
-> certification doesn't.
+> I built a version of this before — our internal system's live today with a
+> hundred and eleven thousand claims in it. It taught me that extraction
+> commoditizes and certification doesn't.
 >
-> Praxis is working end to end — public data, live cloud endpoint, real agents. Five
+> It's working end to end — public data, live cloud endpoint, real agents. Five
 > days old. Fifteen hundred tests. Thanks for watching."
 
 ---
