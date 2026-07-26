@@ -287,7 +287,11 @@ surfaces wired, 1,495 tests, 10 ADRs, and a published list of our own defects �
 46 found and all 46 closed. The velocity is the signal; the age is the honest label
 on it.
 
-**"Solo, non-technical-founder risk?"**
+**"Solo-founder risk?"**
+Solo *technical* founder — B.Tech CSE with an AI/ML specialization, and every line
+of production code is the founder's own. There is no cofounder and no CBO; a friend
+has expressed interest in joining later but has contributed nothing and is not a
+founder. The gap to be honest about is go-to-market, not engineering.
 Pre-empted by shipped work, not promises — see `application_answers.md`. Eldrion's
 first system (eldrion-os) is a live compiled brain with **111,678
 claims** (grade A, 0 active violations, verified 2026-07-22), a CLI shipped
