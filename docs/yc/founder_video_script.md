@@ -15,28 +15,32 @@ change the words to yours. It only has to sound like you.
 
 **[0:00 — who and what]**
 
-> I'm Prabhakaran, solo founder of Eldrion. We make AI coding multiplayer.
+> I'm Prabhakaran, solo founder of Eldrion. We build the company brain — we compile
+> your team's knowledge into rules your AI agents actually follow.
 
-**[0:05 — the problem and the product]**
+**[0:09 — why ours is different]**
 
-> Every AI tool today is single-player — your agent only knows what *you* did. We
-> compile your team's knowledge into rules, so one person approves a rule and it
-> steers *everyone's* agent. Every rule quoted from its source, with the approver's
-> name on it.
+> Everyone says "company brain," and most of it is search over your docs. Ours is
+> different in one way: every rule is quoted word for word from its source, and a
+> named human approved it. If it can't be quoted, it doesn't ship.
 
-**[0:21 — why me]**
+**[0:22 — why a team cares]**
+
+> And it's shared. One person approves a rule, and it steers *everyone's* agent —
+> not just theirs.
+
+**[0:28 — why me]**
 
 > I built the wrong version first. Our internal system is live with a hundred and
 > eleven thousand claims in it. It taught me what this whole company runs on:
 > extraction gets cheaper every time a model ships. Certification doesn't.
 
-**[0:35 — what's real]**
+**[0:42 — what's real]**
 
 > So I rebuilt around certification. It works end to end today — public data, a
-> live cloud endpoint, real agents. If a rule can't be quoted from a real source
-> line, the build fails.
+> live cloud endpoint, real agents.
 
-**[0:47 — the honest bit]**
+**[0:50 — the honest bit]**
 
 > I started in May. The code's two weeks old, because I threw the first version
 > away. Fifteen hundred tests. **[cut if long]** I audit it against myself and
@@ -54,9 +58,12 @@ change the words to yours. It only has to sound like you.
 
 - **Eyes on the lens**, not your preview window. Especially the first line and the
   last line.
-- **Pause after "multiplayer."** Half a beat. It's the hook — let it land.
-- **Lean on these four words:** *multiplayer*, *quoted*, *approver's name*,
+- **Pause after "the company brain."** Half a beat. That's what you are — let it
+  land before you say why yours is different.
+- **Lean on these four words:** *company brain*, *quoted*, *approver's name*,
   *certification*. Everything else can blur; those four carry the pitch.
+- The "everyone says company brain" line is the turn. Say it like you're conceding
+  something, then take it back — that's what makes the next sentence land.
 - "I built the wrong version first" — say it plainly, no apology in your voice.
   It's the most likeable line in the minute.
 - Record take three or four. Take one is cold; take eight is dead.
@@ -85,9 +92,10 @@ change the words to yours. It only has to sound like you.
 If you'd rather glance at keywords on the day, this is the same minute compressed.
 YC's own guidance prefers this form — use whichever gets you a natural take.
 
-- Prabhakaran, solo founder, Eldrion → **we make AI coding multiplayer**
-- every tool is single-player → one person approves → steers everyone's agent
-- every rule **quoted from source**, approver's name on it
+- Prabhakaran, solo founder, Eldrion → **we build the company brain**
+- everyone says that → most is search over docs → ours: every rule **quoted from
+  source**, approver's name on it, can't quote → doesn't ship
+- and it's **shared** → one person approves → steers everyone's agent
 - built the wrong version first → 111,678 claims → extraction cheapens,
   **certification doesn't**
 - rebuilt around it → works today: public data, live endpoint, real agents

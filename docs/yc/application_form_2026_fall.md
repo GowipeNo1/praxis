@@ -58,14 +58,13 @@ Revert freely if you disagree — this one is taste, not a factual fix.)*
 > calls on customer data, the raw repo never reaches us. Only the sealed artifact
 > is pushed, and our cloud runs no inference: it verifies a hash and serves.
 >
-> **The short version: we make AI coding multiplayer.** Every tool in this space is
-> single-player — Cursor's context is my context, agent memory is what my agent saw
-> in my session. Nobody ships the multiplayer act: *a rule my teammate approved,
-> steering my agent.* That's what certification is, and it's live — the owner
-> certifies and pushes, `praxis members add` grants teammates read access, their
-> agents pull and execute, writes stay owner-only. Every certification by anyone on
-> the team upgrades everyone's agent, so the corpus compounds with team size instead
-> of with usage.
+> **And unlike the rest of the category, the brain is shared.** Every other tool
+> here is single-player — Cursor's context is my context, agent memory is what my
+> agent saw in my session. Nobody ships *a rule my teammate approved, steering my
+> agent*, which is what certification is and it's live: the owner certifies and
+> pushes, one command grants teammates read access, their agents pull and execute,
+> writes stay owner-only. Every certification by anyone on the team upgrades
+> everyone's agent, so the brain compounds with team size instead of with usage.
 
 *Was: led with "a company-brain compiler with a certification gate" — accurate, but
 a category a partner has to decode. Now leads with the problem they already believe

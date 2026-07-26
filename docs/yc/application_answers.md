@@ -144,12 +144,17 @@ active talks; those are individuals, not company deals, and we say so. I'd rathe
 show you a working, self-audited system with an honest user count than a padded
 one — and the skill-read counter reports partner usage the day it happens.
 
-### The one-line frame: we make AI coding multiplayer
+### The company brain is the product — and it's shared, which is why it's different
 
-Every tool in this space is single-player. Cursor's context is my context; agent
-memory is what my agent saw in my session. Nobody ships the multiplayer act — **a
-rule my teammate approved, steering my agent.** That is what certification is, and
-it is live: the owner certifies and pushes the sealed brain, `praxis members add`
+We build the **company brain**: your team's knowledge compiled into rules your
+agents follow, every one quoted verbatim from its source and approved by a named
+human. That's the product.
+
+The property that separates it from every other company brain is that it's
+**shared** — the rest of the category is single-player. Cursor's context is my
+context; agent memory is what my agent saw in my session. Nobody ships **a rule my
+teammate approved, steering my agent.** That is what certification is, and it is
+live: the owner certifies and pushes the sealed brain, `praxis members add`
 grants teammates read access, their agents pull and execute it, and writes stay
 owner-only — the correct asymmetry for governance. Every certification by anyone on
 the team upgrades everyone's agent, so the asset compounds with team size rather
