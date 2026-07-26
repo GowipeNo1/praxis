@@ -31,9 +31,11 @@ change the words to yours. It only has to sound like you.
 
 **[0:28 — why me]**
 
-> I built the wrong version first. Our internal system is live with a hundred and
-> eleven thousand claims in it. It taught me what this whole company runs on:
-> extraction gets cheaper every time a model ships. Certification doesn't.
+> I got here sideways. I was building an attendance system for universities, and my
+> AI agents kept forgetting decisions we'd already made. So I built a compiler to
+> fix that — and the compiler turned out to be the real thing. It's live now with a
+> hundred and eleven thousand claims in it. And it taught me what this company runs
+> on: extraction gets cheaper every time a model ships. Certification doesn't.
 
 **[0:42 — what's real]**
 
@@ -96,8 +98,9 @@ YC's own guidance prefers this form — use whichever gets you a natural take.
 - everyone says that → most is search over docs → ours: every rule **quoted from
   source**, approver's name on it, can't quote → doesn't ship
 - and it's **shared** → one person approves → steers everyone's agent
-- built the wrong version first → 111,678 claims → extraction cheapens,
-  **certification doesn't**
+- got here sideways → attendance system for universities → agents kept forgetting
+  → built a compiler to fix it → **the compiler was the real thing**
+- live now, 111,678 claims → extraction cheapens, **certification doesn't**
 - rebuilt around it → works today: public data, live endpoint, real agents
 - can't quote the source → **build fails**
 - started May · code two weeks old · 1,500 tests · I publish what's broken

@@ -208,17 +208,32 @@ security review.*
 
 ### Why did you pick this idea? Domain expertise? **[CORRECTED — six-month claim]**
 
-> Because I hit it every day, and I watched myself hit it. Claude Code and Cursor
-> are fast at generating code, but they have no account of what's *forbidden* —
-> they'll violate a security constraint or an architectural boundary set two
-> sprints ago, and it surfaces in review, if at all. Every org adopting AI
-> assistants is quietly re-hiring humans to do the one thing the tools can't:
-> remember what the team already decided.
+> I didn't pick it. It fell out of a different project.
+>
+> I was building an attendance system for universities — real institutional
+> software, real constraints. And my AI agents kept forgetting things: a security
+> constraint I'd set, an architectural decision made two sprints earlier. I was
+> re-explaining the same rules every session and the agent would still violate
+> them. Claude Code and Cursor are fast at generating code, but they have no
+> account of what's *forbidden*, so the burden of remembering what the team already
+> decided lands back on a human in review.
+>
+> So I built myself a tool: a compiler that reads a codebase and turns its
+> knowledge into something an agent can actually load. That tool became Eldrion OS.
+> The attendance system was the customer; the compiler turned out to be the
+> product, and it took me a while to notice.
+>
+> **What I was originally chasing was accuracy and token cost** — make the agent
+> get it right, stop paying to re-explain the same context every session. That
+> motivation was half wrong, and working out why is the most valuable thing that
+> happened to me. Accuracy and cost are *symptoms*; token savings also evaporate
+> the moment models get cheaper, which they do every quarter. The durable problem
+> underneath is that nobody can say which rule the team actually stands behind, or
+> prove where it came from.
 >
 > My background is B.Tech in Computer Science with a specialization in AI/ML, but
-> the expertise that matters here is lived, and it has a specific shape: I built
-> the wrong version of this first. My first system compiled organizational
-> knowledge and it works — it's live with 111,678 claims in it — but building it
+> the expertise that matters here is that I built the wrong version of this first.
+> That first system works — it's live with 111,678 claims in it — and building it
 > taught me that extraction quality commoditizes with every model release, and
 > **certification doesn't**. Who stands behind a rule, and where exactly it came
 > from — no model produces that. So I rebuilt around certification, and I build the
