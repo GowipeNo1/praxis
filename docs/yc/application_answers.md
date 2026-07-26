@@ -63,13 +63,18 @@ product and proven on public data I don't control.
 
 ### How long have you been working on this?
 
-The product's first commit is **2026-07-22**; the client (`praxis-cli`) started
-2026-07-23. Both are ~5 days old. Eldrion's first system (eldrion-os), which they
-were extracted from, ran 2026-07-13 → 2026-07-23, 280 commits. So: two weeks of
-full-time work, of which the last five days are this product.
+**About three months, full-time — started May 2026.** The current codebases are
+much younger than that, and both numbers matter: the product's first commit is
+**2026-07-22**, the client's **2026-07-23**, and Eldrion's first system ran
+2026-07-13 → 2026-07-23 over 280 commits.
 
-I am telling you the real dates rather than implying a longer runway. What matters
-is what is running, and that list is below.
+Three months on the problem, two weeks on the code you would actually read. The gap
+is a rewrite, not a gap in effort: the first version taught me that extraction
+quality commoditizes and certification doesn't, so I rebuilt around certification
+rather than patching the old design.
+
+I'm giving you the real dates rather than implying one long runway. What matters is
+what is running, and that list is below.
 
 ### How far along are you? (all verified 2026-07-26)
 

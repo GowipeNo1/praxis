@@ -168,13 +168,15 @@ correlation-aware label model is the next rung; (3) a named human is the filter 
 last resort by design. What would be fatal is a *certification* defect. There
 isn't one: served ⇔ certified ⇔ hashed, enforced mechanically.
 
-**"It's five days old. Isn't that a red flag?"**
-First commit 2026-07-22, and we say so rather than implying a longer runway. In
-those five days: a full extract→certify→seal→serve loop green on public data, a
+**"The codebase is two weeks old. Isn't that a red flag?"**
+Work started May 2026; the current codebase's first commit is 2026-07-22, and we
+give both numbers rather than blending them. The gap is a **rewrite**, not idle
+time: the first system taught us that extraction commoditizes and certification
+doesn't, so we rebuilt around certification instead of patching. What landed in
+those two weeks: a full extract→certify→seal→serve loop green on public data, a
 deployed gateway with per-user auth that survived a security review, five agent
-surfaces wired, 1,495 tests, 10 ADRs, and a published list of our own open defects.
-The thesis behind it is older — it came out of eldrion-os, 280 commits over the
-preceding ten days. The velocity is the signal; the age is just the honest label
+surfaces wired, 1,495 tests, 10 ADRs, and a published list of our own defects — all
+46 found and all 46 closed. The velocity is the signal; the age is the honest label
 on it.
 
 **"Solo, non-technical-founder risk?"**

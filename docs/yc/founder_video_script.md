@@ -9,9 +9,9 @@
 demo — they are checking who you are, whether you're clear, and whether you're
 someone they want in a room. The product demo is separate (`demo_script.md`).*
 
-**Before recording — fill this in:** `[NAME]` = the name you actually go by, said
-once, at the top. Everything else below is verified and safe to say out loud; the
-provenance table in `application_answers.md` backs every number.
+**Name as you'll say it:** "Prabhakaran" (the application is filed as Prabhakaran S).
+Everything below is verified and safe to say out loud; the provenance table in
+`application_answers.md` backs every number.
 
 ---
 
@@ -33,7 +33,7 @@ provenance table in `application_answers.md` backs every number.
 
 ### Beat 1 — Who and what (0:00–0:12)
 
-> "Hey, I'm [NAME], solo founder of Eldrion.
+> "Hey, I'm Prabhakaran, solo founder of Eldrion.
 >
 > We compile your team's knowledge — your PR threads, your docs, your code —
 > into rules an AI agent can actually execute. And every rule is quoted, word for
@@ -66,11 +66,13 @@ soften it.*
 > promise about a model, it's a substring check — which means it doesn't break when
 > the model changes.
 >
-> It's five days old as a product. About fifteen hundred tests. I audit it against
-> myself and publish what's still broken."
+> I started on this in May. The code you'd actually read is two weeks old, because
+> I threw the first version away and rebuilt around certification. About fifteen
+> hundred tests. I audit it against myself and publish what's still broken."
 
-*Delivery note: say the age out loud. Five days plus a working deployed system
-reads as velocity, and it pre-empts the question.*
+*Delivery note: say the timeline out loud — three months on the problem, two weeks
+on the current code. Volunteering it pre-empts the question and the rewrite is the
+part that makes you sound like someone who learns, not someone who's early.*
 
 ### Beat 4 — Why now, and the ask (0:48–1:00)
 
@@ -88,7 +90,7 @@ reads as velocity, and it pre-empts the question.*
 
 ## If you only get 30 seconds in (backup cut)
 
-> "I'm [NAME], solo founder of Eldrion. We compile your team's knowledge — threads,
+> "I'm Prabhakaran, solo founder of Eldrion. We compile your team's knowledge — threads,
 > docs, code — into rules an AI agent executes, where every rule is quoted verbatim
 > from its source and approved by a named human.
 >
@@ -96,8 +98,8 @@ reads as velocity, and it pre-empts the question.*
 > hundred and eleven thousand claims in it. It taught me that extraction
 > commoditizes and certification doesn't.
 >
-> It's working end to end — public data, live cloud endpoint, real agents. Five
-> days old. Fifteen hundred tests. Thanks for watching."
+> It's working end to end — public data, live cloud endpoint, real agents. Started
+> in May, rebuilt it two weeks ago, fifteen hundred tests. Thanks for watching."
 
 ---
 
@@ -106,8 +108,9 @@ reads as velocity, and it pre-empts the question.*
 **Say:**
 - "verbatim", "quoted from the source", "a named human approved it" — the three
   words the whole thesis rests on.
-- The real age of the product and the real user count (me, plus one verbal design
-  partner). Understating traction is a feature in this video.
+- The real timeline (started May, current code two weeks old) and the real user
+  count (me, plus one verbal design partner). Understating traction is a feature in
+  this video — and the application says the same numbers, so they match.
 - "extraction commoditizes, certification doesn't" — if they remember one sentence,
   make it that one.
 
@@ -124,7 +127,7 @@ reads as velocity, and it pre-empts the question.*
 
 ## Recording checklist
 
-- [ ] `[NAME]` replaced, said once, in the first sentence.
+- [ ] Your name said once, clearly, in the first sentence.
 - [ ] Under 60 seconds (75 is a hard ceiling).
 - [ ] Eyes on the lens for Beat 1 and Beat 4 at minimum.
 - [ ] Audio is clean — play it back on phone speakers before accepting the take.
