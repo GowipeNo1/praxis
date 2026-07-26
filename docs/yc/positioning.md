@@ -199,6 +199,40 @@ certification workflow + the accountability trail across a team, plus the connec
 that feed it (code, threads, chat) and the hosted certification queue. Single
 skills are the wedge; the governed corpus is the retention.
 
+**"Who's accountable when a certification is wrong? What stops someone certifying a
+bad rule to unblock their own PR — or leaving the company afterwards?"**
+The question a technical partner should ask, and the answer is mechanical rather
+than cultural.
+
+**You cannot certify anonymously.** Approval refuses to run without a local
+identity and stamps `approved_by` (name, email, linked GitHub handle),
+`approved_at`, and `device_id` into the skill's frontmatter (ADR-0009). Those
+fields sit inside the ADR-0003 hash seal, so they can't be edited after the fact
+without the artifact failing closed. Every executed rule traces to a person and a
+timestamp.
+
+**You cannot certify a fabrication.** This is the part people miss: approval
+refuses any step marked `[uncited]`, and every step is a verbatim quote with a
+permalink. So a certifier's discretion is only over *which real rules the team
+stands behind* — never over what the source says. The worst a bad-faith certifier
+can do is promote a genuine quote that's wrong *for us*; they cannot invent a rule.
+That bounds the damage to something a reviewer can catch by clicking one link.
+
+**Wrong rules get caught mechanically, not by vigilance.** Drift detection marks a
+certified skill stale when a later claim contradicts it — polarity flip ("must" →
+"must not") or value swap (line-length 88 → 100). Revocation is a rebuild: because
+served ⇔ certified ⇔ hashed, dropping a skill and rebuilding stops it being served
+everywhere at once.
+
+**And leaving is the case this is built for.** The approver's name persisting in
+the artifact after they leave isn't a bug in the model — it's the entire point. The
+rule outlives the person, and you still know who stood behind it and which thread
+it came from. Compare that to the status quo, where the knowledge and the
+accountability both walk out together.
+
+What this does *not* claim: certification proves provenance and accountability, not
+correctness. See the next answer.
+
 **"Doesn't a citation stop short of proving the rule is correct for THIS new
 code?"**
 Yes — and we don't claim otherwise. A citation proves *provenance*: a named

@@ -138,20 +138,15 @@ Claude Desktop" reworded — it read as if written from inside a tool session.*
 
 ### How long have each of you been working on this? **[CORRECTED]**
 
-> About three months, full-time. I started in May 2026 on the underlying problem —
-> how a team's real conventions can be made provable and executable by AI agents —
-> and the systems have been rebuilt around what that work taught me. The current
-> codebases are recent and deliberate rewrites: the first system's git history
-> starts 2026-07-13, and the compiler that became the product starts 2026-07-22.
+> Three months full-time, since May 2026 — and two weeks on the code you'd actually
+> read, because I threw the first version away and rebuilt.
 >
-> I'd rather give you both numbers than average them into one that flatters me.
-> Three months on the problem, two weeks on the code you'd actually read. The
-> rewrite is the point: the first version taught me that extraction quality
-> commoditizes with every model release and certification doesn't, so I rebuilt
-> around certification instead of patching the old design. What's in those two
-> weeks: a full extract → certify → seal → serve loop green on public data, a
-> deployed gateway with per-user auth, five agent surfaces wired, and 1,495 passing
-> tests across the two repos.
+> That rewrite is the most useful thing I've done. The first system worked; it
+> taught me that extraction quality commoditizes with every model release and
+> certification doesn't, so I rebuilt around certification rather than patching a
+> design I'd stopped believing in. Two weeks later: a full extract → certify → seal
+> → serve loop green on public data, a deployed gateway with per-user auth, five
+> agent surfaces wired, team sharing live, and 1,495 passing tests.
 
 *Was: "Six months, full-time… vision and architecture stable for the last two
 months." **Six months is not supportable** — the earliest git history in either repo
@@ -320,6 +315,28 @@ in this space will name first.*
 ## Equity / Batch / remaining Curious — *unchanged, reviewed, accurate*
 
 ---
+
+## Prepared for the interview — the question the application doesn't answer
+
+*Not a form field. A technical partner will ask this live, so have it ready:*
+**"What stops someone certifying a bad rule to unblock their own PR? And what
+happens when that person leaves?"**
+
+> Three mechanical answers, not cultural ones. **You can't certify anonymously** —
+> approval refuses to run without an identity and stamps approver name, email,
+> GitHub handle, timestamp and device id into the skill, inside the hash seal, so
+> it can't be edited afterwards. **You can't certify a fabrication** — approval
+> refuses uncited steps and every step is a verbatim quote with a permalink, so a
+> certifier's discretion is only over *which real rules we stand behind*, never
+> over what the source says; the worst case is promoting a genuine quote that's
+> wrong for us, which a reviewer catches by clicking one link. **Wrong rules get
+> caught mechanically** — drift detection flags a certified skill when a later
+> claim contradicts it, and revocation is a rebuild, because served ⇔ certified ⇔
+> hashed. As for leaving: the name persisting after they go is the point. The rule
+> outlives the person and you still know who stood behind it — today both walk out
+> together.
+
+Full version: `positioning.md`, prepared answers.
 
 ## Still blocking submission
 
