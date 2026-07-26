@@ -295,7 +295,37 @@ in this space will name first.*
 
 *(Same funding figures removed as above.)*
 
-### Other ideas considered — *unchanged*
+### Other ideas considered **[REWRITTEN — adds Eldrion Atlas + Echo]**
+
+*YC says they often fund the thing listed here. So this answer should read as two
+real products that exist, plus three ideas correctly killed — not five regrets.*
+
+> **Eldrion Atlas** — [ONE LINE: what it is. It's a built desktop app in the
+> eldrion-os repo that launches a local server and opens a browser UI, so describe
+> it as what a user sees.] Built, runs today. Not the application because it's a
+> surface over the compiled brain rather than a company on its own — but it's the
+> fastest way to make the brain legible to someone who isn't in a terminal, and if
+> the wedge turned out to be visual rather than agent-side, this is the product.
+>
+> **Eldrion Echo** — [ONE LINE: what it is and who it's for.] Not the application
+> because [ONE LINE: why it's second]. It's the idea I'd most want to be talked
+> into.
+>
+> Three I considered and killed, with the reason:
+>
+> - **General-purpose AI agent memory layer** — too horizontal, no wedge customer,
+>   commodity problem with no moat.
+> - **Post-PR ADR violation checker** — catches violations too late; the developer
+>   has already built the wrong thing.
+> - **Documentation search / RAG wrapper** — saturated, no defensibility.
+>
+> I chose the certification wedge because the buyer already exists (tech leads
+> accountable for architectural governance), the gap is demonstrably absent from
+> every competitor, and the guarantee is mechanical rather than a model's opinion.
+
+**⚠️ Two blanks above need one line each from the founder before this is pasted.**
+Do not guess at them — Atlas and Echo are real products and a partner may ask about
+them in the interview.
 
 ---
 
