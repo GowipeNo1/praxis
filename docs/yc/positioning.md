@@ -136,9 +136,12 @@ and invites a race to zero. The margin is structural: compilation (extract/judge
 distill) runs **local / client-side and is deterministic by default** — zero LLM
 calls on partner data, so nothing leaves the customer's machine during compile,
 which is the enterprise trust story (data residency).
-Serving runs on our hosted cloud by default (self-hosted gateway is an opt-in
-escape hatch for privacy-max partners) — that hosting + serving layer is the
-actual margin driver. Certification is a thin human-in-the-loop step, not a
+Serving runs on our hosted cloud — **hosted only, no self-hosted deployment.** That
+hosting + serving layer is the actual margin driver, and we don't sell a version
+that removes it. The privacy story never depended on self-hosting anyway: it comes
+from compilation being client-side and deterministic (the raw repo never reaches
+us) and from our cloud running zero inference. Self-hosting would have traded away
+100% of the revenue layer to solve a problem the architecture already solves. Certification is a thin human-in-the-loop step, not a
 per-token cost. The asset (certified corpus) is built once and served
 indefinitely. Expected structural gross margin **80–90%**, driven by hosting +
 serving, not inference arbitrage.

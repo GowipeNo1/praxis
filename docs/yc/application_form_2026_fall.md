@@ -276,8 +276,11 @@ in this space will name first.*
 ### How do you make money? **[lightly corrected]**
 
 > Per-seat SaaS aimed at tech leads and architects first: $50–150/seat/month.
-> Enterprise tier with self-hosted deployment for regulated industries where the
-> compliance requirement carries the ACV.
+> Enterprise tier for regulated industries, where the compliance requirement
+> carries the ACV. **Hosted only — we don't sell a self-hosted deployment**, because
+> the privacy guarantee comes from compilation being client-side and our cloud
+> running zero inference, not from where the server sits. Self-hosting would trade
+> away the whole revenue layer to solve a problem the architecture already solves.
 >
 > The wedge customer is a 50–500 person engineering org in a regulated industry that
 > has already deployed an AI coding assistant and is now managing architectural

@@ -220,9 +220,12 @@ no inference: it verifies a hash and streams a sealed artifact. Certification is
 thin human step the *customer* performs. The corpus is compiled once and served
 indefinitely.
 
-Expected structural gross margin **80–90%**, driven by hosting and serving. A
-self-hosted gateway exists as an opt-in escape hatch for privacy-maximal buyers; it
-is not the default and not the revenue path.
+Expected structural gross margin **80–90%**, driven by hosting and serving.
+**Hosted only — we do not offer self-hosted deployment.** The privacy guarantee
+never depended on it: compilation is client-side and deterministic, so the raw repo
+never reaches us, and our cloud runs no inference. Shipping a self-hosted tier would
+hand away the entire revenue layer to solve a problem the architecture already
+solves.
 
 ### How will you get users?
 
