@@ -229,12 +229,24 @@ security review.*
 > measure, but none of them intercept AI-generated work against policy at execution
 > time, and none compile knowledge into an artifact an agent executes.
 >
+> And the honest elephant: hundreds of startups say "we're building the company
+> brain." Nearly all of them are RAG over your docs with a chat box — which is why
+> they're interchangeable, and why they all compete on retrieval quality, a race
+> every model release resets. We refuse that race. The one-minute test that
+> separates us from all of them: ask *"where did that rule come from, and who
+> approved it?"* Their honest answer is "the model retrieved something similar."
+> Ours is a permalink to the exact source line and the name of the human who
+> certified it — and if either is missing, the claim never shipped. That's a
+> fail-closed build gate, not a feature.
+>
 > What we understand that they don't: the unit of value is not the UI or the chat
-> box — it's the compiled organizational memory plus the enforcement runtime, and
-> the accountability trail attached to it. Extraction quality commoditizes with
-> every model release; certification doesn't, because the scarce input is a person's
-> accountability, not compute. Any coding tool becomes policy-aware by connecting to
-> our MCP server. That's our distribution, not our threat.
+> box — it's the certified corpus plus the enforcement runtime, and the
+> accountability trail attached to it. Retrieval pipelines get copied in a quarter;
+> a corpus of rules that named humans at *your* company certified cannot be
+> scraped, bought, or reproduced by a better model — the scarce input is
+> accountability, not compute. Extraction quality commoditizes with every model
+> release; certification doesn't. Any coding tool becomes policy-aware by
+> connecting to our MCP server. That's our distribution, not our threat.
 
 *Removed: "Cortex ($60M raised), LinearB ($50M raised), Backstage (500k+ users)" —
 plausible but unverified, and one wrong figure in front of an investor costs more

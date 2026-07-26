@@ -114,6 +114,37 @@ perfectly still can't tell an agent *which* extracted rule your team stands
 behind, or prove who approved it. We are the governance layer *on top of*
 whatever the best extractor of the day is.
 
+**"There must be hundreds of startups saying 'we're building the company brain.'
+Why are you different?"**
+There are — and that's the tell about the category, not about us. A "company
+brain" demo is a weekend of work: RAG over your docs, a chat box, done. That's why
+hundreds exist, and why they're interchangeable — they all compete on retrieval
+quality, which is a race the next model release resets to zero.
+
+We don't compete there. The one-minute test that separates us from every one of
+them: ask the brain a question, then ask **"where did that rule come from, and who
+approved it?"** Every RAG brain's honest answer is *"the model retrieved something
+similar."* Ours is a **permalink to the exact source line and the name of the human
+who certified it** — and if either is missing, the claim never shipped, because
+that's a fail-closed build gate, not a feature. Three structural differences fall
+out of that one choice:
+
+1. **They retrieve; we certify.** Their output is a suggestion with confidence.
+   Ours is a governance artifact with an approver. Only one of those goes in front
+   of an auditor, a compliance team, or a post-incident review.
+2. **Their quality claim expires; ours doesn't.** Every retrieval-quality brain
+   re-benchmarks against each new model. Our core guarantee is a substring check —
+   model-independent by construction. A better model makes our inputs cheaper and
+   changes our guarantee not at all.
+3. **Their moat is engineering; ours is accumulation.** Retrieval pipelines get
+   copied in a quarter. A corpus of rules that named humans at *your* company
+   certified cannot be scraped, bought, or reproduced by a competitor with a better
+   model — the scarce input is accountability, not compute.
+
+So when a hundred company brains and Eldrion all sit in front of the same
+enterprise buyer, the question that ends the meeting is the one only we can
+answer: *prove it.*
+
 **"Why not Graphiti / Zep / Mem0 — isn't this just agent memory?"**
 Memory is not governance. Those systems store what an agent saw and retrieve it
 probabilistically — uncertified, unattributed, best-effort. Praxis is
