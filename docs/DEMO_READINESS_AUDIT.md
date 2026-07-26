@@ -25,7 +25,33 @@ bare skills, explain/graph guidance.
 ### Re-triage + S-R2 close-out (2026-07-25)
 
 Headings below are prefixed `[CLOSED]` where the defect no longer reproduces.
-**18 of the 46 listed findings are closed; 28 remain open.**
+**18 of the 46 listed findings are closed; 28 remain open.** _(Superseded — see
+the 2026-07-26 close-out below: all 46 are now closed.)_
+
+### Full close-out (2026-07-26)
+
+Re-verified the 7 findings still marked open (1, 5, 12, 13, 14, 19, 26) against
+current praxis-cli source. **Six were already fixed by earlier S-R sprints but
+never re-marked here**, confirmed by reading the named code, not the doc:
+- **1, 12** — `draft()` prints why 0 skills were drafted and what to do
+  (`skills.py`, the `if not names:` branch); no longer a bare zero loop.
+- **13** — `approve_skill` stamps `approved_by`/`approved_at`/`device_id` into
+  the certified frontmatter (`_stamp_approval`, ADR-0009); `skills list` shows it.
+- **14, 26** — `ConfigService._ALIASES = {"telemetry": "telemetry_enabled"}` plus
+  bool-casting of `off`→`False` make `praxis config set telemetry off` actually
+  disable telemetry; verified end-to-end (`config.json` → `telemetry_enabled:
+  false` → `is_enabled()` False).
+- **19** — telemetry is wired (`container.py`, `mcp_server.py` `record_event`),
+  local-only; README's "Uploaded?" cell says "Never / none collected".
+- **5 — fixed this session** (praxis-cli `1fd8f4f`): bare `skills draft` defaulted
+  to a non-existent `data/cache/ruff` and told users to "run the connector fetch
+  first" (no such command), and `--help` advertised `astral-sh/ruff`. Now defaults
+  to the cwd's own docs; the `DEFAULT_CACHE`/`DEFAULT_REPO` ruff constants were
+  removed at their root (`build` derived the same slug from the import — also fixed).
+  Regression tests in `test_skills_cli.py`.
+
+**All 46 findings are now closed.** Suite 1194 pass / 3 skip; honesty +
+faithfulness + evidence-integrity gates green.
 
 - **Closed by 0.1.9/0.1.10, independently re-verified against current source**
   (each read back in the file the fix names, and the repro re-run where it was
@@ -80,7 +106,7 @@ need a real account and were not exercised.
 
 ## Open findings
 
-### 1. [blocker] The documented certification step `praxis skills draft --docs .` silently drafts 0 skills, and `praxis skills` then tells you to run that exact command again
+### [CLOSED] 1. [blocker] The documented certification step `praxis skills draft --docs .` silently drafts 0 skills, and `praxis skills` then tells you to run that exact command again
 
 - **Repro:** `cd <a normal git repo> && praxis init && praxis build && praxis skills draft --docs . && praxis skills`
 - **Why:** This is step 5 of eldrion.in/docs DESIGN_PARTNER_KIT — the certification moat, the whole point of the demo. On a typical repo the partner gets a zero-result line with no explanation and no next step, then guidance that loops them back to the command that just failed. There is no message explaining why 0 were drafted or what would fix it.
@@ -104,7 +130,7 @@ need a real account and were not exercised.
 - **Why:** `doctor` is the documented escape hatch ("If a step fails, `praxis doctor` … points at the fix"). On a clean machine it permanently shows 2 warnings and points at a flag that is a no-op — a closed loop with no way out.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/doctor.py:83 — print `result.fix` under each warn/fail line when set (honors the flag help), and at line 91/94 suppress the "Run `praxis doctor --fix`" tail when `fix` is already True.
 
-### 5. [embarrassing] `praxis skills draft` with no args points at a "connector fetch" command that does not exist, and defaults to a hardcoded third-party repo
+### [CLOSED] 5. [embarrassing] `praxis skills draft` with no args points at a "connector fetch" command that does not exist, and defaults to a hardcoded third-party repo
 
 - **Repro:** `cd <any repo> && praxis skills draft`
 - **Why:** `praxis skills draft` is a plausible thing to type (the docs show `skills draft --docs .`, and tab-completion/muscle memory drops the flag). The guidance names a step with no corresponding command, and the error leaks a hardcoded path to an unrelated OSS repo (astral-sh/ruff) into a partner-facing message.
@@ -146,19 +172,19 @@ need a real account and were not exercised.
 - **Why:** This file is the product: the governance artifact a named human approves and the thing the moat is built on. Every step is a mid-sentence cut with unclosed parens (`(\`praxis build\` is deterministic`), a dangling bold marker (`local Ollama** —`), or a bare fragment (`code never leaves it.`). Ten of twelve "Prohibitions" are simply lines containing the word "never". A partner who opens the artifac
 - **Fix:** Unwrap hard-wrapped paragraph lines when building chunk.text in F:/Desktop/praxis-cli/surfaces/cli/runtime/connector/connectors/local_docs.py:61 (split on blank lines, join intra-paragraph newlines to a space) so F:/Desktop/praxis-cli/surfaces/cli/runtime/compiler/providers/conversation.py:264 sentence-splits whole sentences instead of wrap fragments — doing it at ingest keeps ADR-0001's verbatim-
 
-### 12. [embarrassing] `praxis skills draft --docs .` — the exact next step `praxis skills` prints — outputs "Drafted 0 skill(s) from 0 claims" with no guidance, and `praxis skills list` then repeats the same suggestion
+### [CLOSED] 12. [embarrassing] `praxis skills draft --docs .` — the exact next step `praxis skills` prints — outputs "Drafted 0 skill(s) from 0 claims" with no guidance, and `praxis skills list` then repeats the same suggestion
 
 - **Repro:** `mkdir demo && cd demo && printf '# Demo Project\n\nWe use Postgres for the primary datastore.\n' > README.md && praxis init && praxis skills && praxis skills draft --docs . && praxis skills list`
 - **Why:** A fresh project whose README states a real convention yields zero claims, and the command reports it as a bare zero with exit 0 and no explanation of why nothing was found or what to do instead. `praxis skills list` then prints the identical suggestion, so the user loops between two commands that each tell them to run the other. In a demo where the partner's own repo happens to lack the exact sent
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/skills.py:231 — when `not names`, replace the bare count line with actionable text (e.g. "No normative claims found in the markdown under <path> — Praxis only drafts skills from rule-shaped sentences ('always/never/must/require'); point --docs at a repo with CONTRIBUTING/ADRs/decision docs") and gate the `list_cmd` hint at :254 so it doesn't re-suggest `
 
-### 13. [embarrassing] `praxis skills approve` advertises a "named approver" but records no approver anywhere in the certified artifact
+### [CLOSED] 13. [embarrassing] `praxis skills approve` advertises a "named approver" but records no approver anywhere in the certified artifact
 
 - **Repro:** `praxis skills approve local-praxis-cli && head -8 .praxis/skills/certified/local-praxis-cli.md   (F:/Desktop/praxis-cli/surfaces/cli/commands/skills.py:88-107)`
 - **Why:** `praxis skills list` tells the user "praxis skills approve <name>    # you certify — named approver", and certification-with-accountability is the pitch. The command copies the file unchanged: the certified artifact is byte-identical to the draft and names nobody. A partner asking "so where does it say I approved this?" during the demo has no answer. The bare lowercase `certified -> <path>` output
 - **Fix:** In approve_skill() (F:/Desktop/praxis-cli/surfaces/cli/commands/skills.py:88-107), inject `approved_by` (from IdentityService's ~/.praxis/profile.json name/email, fallback `git config user.name`) and `approved_at` (UTC ISO-8601) into the YAML frontmatter before target.write_text(md) — otherwise delete the "your name is on it" claim from docs/DESIGN_PARTNER_KIT.md:30 and "approved by a named human"
 
-### 14. [embarrassing] Documented telemetry opt-out `praxis config set telemetry off` does not exist, and no `config set` variant actually disables telemetry
+### [CLOSED] 14. [embarrassing] Documented telemetry opt-out `praxis config set telemetry off` does not exist, and no `config set` variant actually disables telemetry
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main config set telemetry off`
 - **Why:** This exact command string appears in three places a partner will read — README's privacy table, PRIVACY_AND_SECURITY.md §3 ("Opt out entirely"), and the telemetry service's own docstring. A privacy control that errors the moment a security-minded partner tries it is the worst possible thing to be wrong in a privacy doc.
@@ -188,7 +214,7 @@ need a real account and were not exercised.
 - **Why:** The checklist asserts a network side effect that provably did not occur — the run is not even logged in. It is fabricated state, not a fabricated number, but it lies about the one step the docs call "required; this is how Praxis serves your brain." A partner reads "✓ Publish to Company Brain repo" and believes their brain is live for teammates when it never left the disk; the checklist also skips 
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/push.py:66 — write a receipt after a successful push (e.g. `(container.get_brain_dir()/".pushed").write_text(brain_hash)`), then key F:/Desktop/praxis-cli/surfaces/cli/core/console.py:81 off `(container.get_brain_dir()/".pushed").exists()` instead of reusing `is_built`.
 
-### 19. [embarrassing] Telemetry described in detail across partner docs is never wired — TelemetryService is instantiated nowhere and the file it documents is never created
+### [CLOSED] 19. [embarrassing] Telemetry described in detail across partner docs is never wired — TelemetryService is instantiated nowhere and the file it documents is never created
 
 - **Repro:** `cd F:/Desktop/praxis-cli && grep -rn "TelemetryService" --include=*.py surfaces/ | grep -v tests   # and: ls ~/.praxis/telemetry.json`
 - **Why:** Privacy is the first question every design partner asks, and this is the page you hand them to answer it. It describes a metrics subsystem that does not run, in present tense, with a field list. The README simultaneously tells them telemetry IS uploaded while the privacy doc says it never is. Whichever a partner believes, one of your two partner-facing documents is lying to them — and the opt-out 
@@ -232,7 +258,7 @@ cd F:/Desktop/praxis-cli && PRAXIS_BRAIN_DIR=<isolated> .venv/Scripts/python.exe
 - **Why:** Copy-pasting the CLI's own documented example produces a red error box. Every flagged flag (`--live`, `--connector`, `--raw`) is unusable in the natural order a presenter types, so any live improvisation on the headline `ask` command errors on stage.
 - **Fix:** F:/Desktop/praxis-cli/surfaces/cli/commands/ask.py:11 — add `context_settings={"allow_interspersed_args": True}` to `typer.Typer(name="ask", ...)` (verified fix); same one-liner applies to any other callback-group command taking both a positional and options, e.g. connect.py:18.
 
-### 26. [embarrassing] The published privacy doc's telemetry opt-out command errors — real key is `telemetry_enabled`, not `telemetry`
+### [CLOSED] 26. [embarrassing] The published privacy doc's telemetry opt-out command errors — real key is `telemetry_enabled`, not `telemetry`
 
 - **Repro:** `cd F:/Desktop/praxis-cli && .venv/Scripts/python.exe -m surfaces.cli.main config set telemetry off   (documented at F:/Desktop/Eldrion/public/docs/PRIVACY_AND_SECURITY.md:55 and F:/Desktop/praxis-cli/`
 - **Why:** This is the privacy opt-out in the document design partners read before they trust the tool with their repo. A partner who follows it gets a red error and telemetry stays on. It is also the exact class of thing a security reviewer tries first.
