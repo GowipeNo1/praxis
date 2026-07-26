@@ -1,8 +1,9 @@
 """`praxis update` — upgrade the CLI to the latest version.
 
-Proprietary, not on PyPI: the default source is the GitHub repo it ships
-from. Override with --source for a private index, a pinned ref, or a local
-checkout (e.g. `--source .` in a dev clone, `--source git+…@v0.2.0`).
+Upgrades the installed distribution in place: `pip install --upgrade praxis`
+picks up a newer wheel from whatever index / find-links the environment is
+configured with. Override --source for a specific wheel path, a private
+index spec, or git (`--source git+…@v0.2.0`, `--source .` in a dev clone).
 """
 from __future__ import annotations
 
@@ -11,8 +12,9 @@ import sys
 
 import typer
 
-# The repo praxis ships from. `pip install --upgrade` pulls the latest commit.
-DEFAULT_SOURCE = "git+https://github.com/GowipeNo1/praxis.git"
+# The installed distribution name — pip resolves a newer wheel via the
+# environment's configured index/find-links, upgrading in place.
+DEFAULT_SOURCE = "praxis"
 
 
 def update(
@@ -25,7 +27,7 @@ def update(
     """Upgrade praxis to the newest version, then show it."""
     from praxis import __version__
 
-    typer.echo(f"praxis {__version__} → upgrading from {source} ...")
+    typer.echo(f"praxis {__version__} → upgrading ({source}) ...")
     cmd = [sys.executable, "-m", "pip", "install", "--upgrade"]
     if pre:
         cmd.append("--pre")
