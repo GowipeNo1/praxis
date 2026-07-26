@@ -215,7 +215,9 @@ Pre-empted by shipped work, not promises — see `application_answers.md`. Eldri
 first system (eldrion-os) is a live compiled brain with **111,678
 claims** (grade A, 0 active violations, verified 2026-07-22), a CLI shipped
 through v1.9.x, and 5 connectors. Praxis is the certification thesis extracted
-from that system and proven on public data.
+from that system and proven on public data. IP is clean: eldrion-os is the
+founder's own work, built on personal accounts and hardware, no employer or
+contractor entanglement — founder-confirmed 2026-07-26.
 
 ## Why now
 
