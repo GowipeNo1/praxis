@@ -1,106 +1,97 @@
-# Eldrion — YC Founder Video: cue card (1 minute)
+# Eldrion — YC Founder Video Script (1 minute)
 
-> **YC's rule, verbatim: "Do not recite a written script: Use bullet points
-> instead… Reading a written script doesn't help your application or convey
-> communication skills."**
->
-> So this file is **not a script**. It is bullets to glance at. There is no
-> paragraph here to read aloud, on purpose — if you memorize sentences, it shows in
-> your eyes and that is the one thing this video is graded on.
+**Founder:** Prabhakaran S · **Company:** Eldrion · **Target:** 60s (75s hard ceiling)
 
-**They are grading how you communicate, not what you built.** The written
-application already carries the facts. This video answers: is this person clear,
-and would I want to spend three months talking to them?
+~178 words. At a natural speaking pace that's about 62–66 seconds. Two lines are
+marked **[cut if long]** — drop those first.
+
+Written in spoken register on purpose: contractions, short sentences, no clause
+stacking. Say it out loud twice before you record; anywhere your tongue trips,
+change the words to yours. It only has to sound like you.
 
 ---
 
-## The card — print this, put it just under the lens
+## The script
 
-**Who** — Prabhakaran, solo founder, Eldrion
+**[0:00 — who and what]**
 
-**What** — we make AI coding **multiplayer**
-- every AI tool today is single-player → your agent knows what *you* did
-- one person approves a rule → it steers *everyone's* agent
-- every rule quoted word-for-word from where it came from, approver's name on it
+> I'm Prabhakaran, solo founder of Eldrion. We make AI coding multiplayer.
 
-**Why me** — I built the wrong version first
-- first system: live, 111,678 claims
-- lesson: extraction gets cheaper every model release — **certification doesn't**
-- so I threw it out and rebuilt around certification
+**[0:05 — the problem and the product]**
 
-**What's running**
-- working end to end: public data, live cloud endpoint, real agents
-- can't quote the source → build fails. not a promise about a model, a substring check
-- started May, current code two weeks old, ~1,500 tests
-- I audit it against myself and publish what's still broken
+> Every AI tool today is single-player — your agent only knows what *you* did. We
+> compile your team's knowledge into rules, so one person approves a rule and it
+> steers *everyone's* agent. Every rule quoted from its source, with the approver's
+> name on it.
 
-**Why now / close**
-- this year agents get write access to real codebases
-- they're guessing at your team's rules, nobody can prove where the guess came from
-- I want Eldrion to be the layer that makes it provable
-- "thanks for watching"
+**[0:21 — why me]**
 
----
+> I built the wrong version first. Our internal system is live with a hundred and
+> eleven thousand claims in it. It taught me what this whole company runs on:
+> extraction gets cheaper every time a model ships. Certification doesn't.
 
-## Numbers — the only four you say out loud
+**[0:35 — what's real]**
 
-Say these exactly or not at all. Everything else, speak loosely.
+> So I rebuilt around certification. It works end to end today — public data, a
+> live cloud endpoint, real agents. If a rule can't be quoted from a real source
+> line, the build fails.
 
-| Number | Say it as |
-|---|---|
-| 111,678 | "a hundred and eleven thousand claims" |
-| ~1,500 tests | "about fifteen hundred tests" |
-| Started May | "I started in May" |
-| Code age | "two weeks old" |
+**[0:47 — the honest bit]**
 
-Nothing else numeric. If you feel a statistic coming, replace it with "it works."
+> I started in May. The code's two weeks old, because I threw the first version
+> away. Fifteen hundred tests. **[cut if long]** I audit it against myself and
+> publish what's still broken.
+
+**[0:55 — close]**
+
+> This year agents get write access to real codebases, and they're guessing at your
+> team's rules. **[cut if long]** I want Eldrion to be the thing that makes it
+> provable. Thanks for watching.
 
 ---
 
-## How to actually do this
+## Delivery
 
-1. **Read the card twice. Then look away and say it.** Out loud, to the wall.
-2. **Do it three times, deliberately differently each time.** Different opening
-   words, different order inside a beat. If take three sounds like take one, you've
-   memorized it — shake it up before recording.
-3. **Record take four.** Not take one (cold), not take eight (dead).
-4. **Keep the stumble.** One "uh, sorry —" and a recovery reads as human. A
-   flawless read reads as recited, which is the thing they penalize.
-5. Time it. Over 75s, cut from "what's running", never from the opening.
-
-**Talk to a person, not a camera.** If it helps, imagine explaining it to an
-engineer friend who asked what you've been building. That's the register.
-
----
+- **Eyes on the lens**, not your preview window. Especially the first line and the
+  last line.
+- **Pause after "multiplayer."** Half a beat. It's the hook — let it land.
+- **Lean on these four words:** *multiplayer*, *quoted*, *approver's name*,
+  *certification*. Everything else can blur; those four carry the pitch.
+- "I built the wrong version first" — say it plainly, no apology in your voice.
+  It's the most likeable line in the minute.
+- Record take three or four. Take one is cold; take eight is dead.
+- Keep a small stumble if the take is otherwise good. Perfect delivery reads as
+  read, and YC explicitly grades for spontaneity.
 
 ## Setup
 
-- Face on camera, head and shoulders. **Eyes on the lens**, not your own preview.
-- Light in front of you, not behind. Laptop or phone mic is fine.
-- Nothing on screen but you — YC: *"nothing except the founders talking."*
-- **No demo, no slides, no screen share.** There's a separate field for the demo.
-- Solo founder, so no call recording needed.
+- Head and shoulders, light in front of you, quiet room. Phone on a stack of books
+  is fine.
+- **Nothing on screen but you** — YC: *"nothing except the founders talking."*
+- No slides, no demo, no screen share. The demo has its own field.
+- Under 100 MB. Export as `docs/yc/founder.mp4`.
 
----
+## Never say
 
-## Don't say
-
-- Any number not in the table above.
-- "AI memory", "second brain", "RAG", "X for Y" — each puts you in a category
-  you're trying to leave.
-- "revolutionary", "game-changing", "10x". The substring check is the flex.
-- The fabricated-benchmark files in the old repo. If asked later, answer plainly;
-  60 seconds is not where that gets explained.
+- Any number except: **111,678** ("a hundred and eleven thousand"), **fifteen
+  hundred tests**, **May**, **two weeks**.
 - "Praxis" — the company is **Eldrion**. One name in one minute.
+- "AI memory", "second brain", "RAG", "X for Y", "revolutionary", "10x".
 
 ---
 
-## Checklist
+## Bullet fallback
 
-- [ ] Recorded from bullets, not read from prose.
-- [ ] Under 60s (75 hard ceiling).
-- [ ] Your name in the first sentence.
-- [ ] Eyes on the lens at the open and the close.
-- [ ] Audio checked on phone speakers before you accept it.
-- [ ] Under 100 MB.
-- [ ] Exported as `docs/yc/founder.mp4`, uploaded to the Founder Video field.
+If you'd rather glance at keywords on the day, this is the same minute compressed.
+YC's own guidance prefers this form — use whichever gets you a natural take.
+
+- Prabhakaran, solo founder, Eldrion → **we make AI coding multiplayer**
+- every tool is single-player → one person approves → steers everyone's agent
+- every rule **quoted from source**, approver's name on it
+- built the wrong version first → 111,678 claims → extraction cheapens,
+  **certification doesn't**
+- rebuilt around it → works today: public data, live endpoint, real agents
+- can't quote the source → **build fails**
+- started May · code two weeks old · 1,500 tests · I publish what's broken
+- agents get write access this year → they're guessing → make it provable
+- thanks for watching
