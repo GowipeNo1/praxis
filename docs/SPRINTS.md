@@ -325,3 +325,58 @@ An audit of the whole track at S-R8 close found items that **no sprint owned**. 
 ### S-K6 — Drive / Gmail — build only if a design partner asks
 
 - **Deliberately last.** Matches the competitor's list, but not Praxis's stated ICP (`positioning.md`'s wedge is an engineering org already on Cursor/Copilot — conventions don't live in email). **Scope honesty gate, same shape as S-R11's:** check whether an actual partner's knowledge lives here before opening this sprint; if none has asked, this buys nothing the product currently needs.
+
+---
+
+## S-P track — product-ready: one core, everything reachable (opened 2026-07-27)
+
+**Why now.** Exploring the multiplayer direction against the code surfaced a structural blocker sitting in front of every remaining sprint. `praxis` and `praxis-cli` are **copy-forked, not shared**: `brain/artifact.py`, `brain/mcp_server.py`, `cloud/client.py` and `skill_distiller.py` exist twice with real divergence, both packages declare a console script named `praxis` (installing both collides), and neither imports the other. **That fork has already shipped a bug.** S-R8's `ask` honesty fix landed in praxis-cli only, and the cloud gateway serves *the kernel's* copy — `src/praxis/brain/mcp_server.py:305` joins compiler-composed `human_readable` strings into an "answer" with no corpus-DF filter, where praxis-cli's `runtime/brain/mcp_server.py` has `_discriminating_terms()`. That is the recorded 2026-07-26 demo blocker (`ask` answered instead of refusing, rendering a README marketing line under predicate `prohibits`), root-caused. S-K3–S-K5 add three more connectors: across a fork that is three features written twice, or three features that drift the same way. **Unifying is the cheapest path to feature velocity, not a detour from it** — which is why this track precedes the rest of S-K rather than following it. Order: S-P1 → S-P2 → S-K3.
+
+### S-P1 — one core: praxis-cli depends on praxis (ADR-0012 + ADR-0013 first)
+
+- **Goal:** one shared core, no duplicated module, one console script — so every sprint after this is written once instead of twice.
+- **ADRs first (gate rule 5).** **ADR-0012 — single shared core:** praxis is the compiler + server + shared core and becomes a library (drops its `praxis = praxis.main:run` console script; the gateway runs as `python -m praxis.cloud.gateway`), praxis-cli is the client surface and takes it as a dependency, published to the same private index so the dependency resolves for a real install. Proprietary, no LICENSE, unchanged. **ADR-0013 — session state lives outside the seal:** amends ADR-0003's boundary — a sealed artifact is immutable by definition, so mutable conversation state never belonged inside `brain_dir`.
+- **Work — the reconciliation direction is the substance, and getting it backwards silently un-ships shipped work.** `brain/mcp_server.py` and `cloud/client.py` take **the CLI's behaviour into the kernel** (the CLI carries `_discriminating_terms()`, the refusal path and the honest render; and S-R9's read-back-before-delete) — merging in that direction *is* the `ask` fix, and it lands in the copy the gateway actually serves. `brain/artifact.py` keeps the kernel as canonical, with any CLI-only delta folded in explicitly rather than by overwrite. `skill_distiller.py` is reported byte-identical at 507 lines — verify parity before deleting either. **Sessions are unavoidably in scope:** `brain/sessions.py:31` writes `.sessions/` *inside* `brain_dir` while `artifact.py:79` excludes only `manifest.json` and `.git/` from the hash, so the first `session.create` makes the next `praxis mcp` start raise `BrainError`, and `artifact.py:126`'s stale-file GC deletes every session on `praxis build`; move `_sessions_dir` off `brain_dir` and make `_save_session` atomic with the lock + `os.replace` pattern already in `cloud/store.py:AuthStore` rather than writing a second one. Check the sibling caller: `sessions.session_context` has its own scoring loop and will not inherit the DF filter unless pointed at the same helper.
+- **Eval-first gate:** before deleting anything, run praxis-cli's honesty suites (`test_ask_honesty.py`, `test_no_fabricated_numbers.py`, `test_faithfulness.py`, `test_evidence_integrity.py`) **against the kernel's modules**. They fail today, and that RED is the merge's acceptance criterion — green means the kernel inherited the fixes rather than the CLI losing them. Plus a RED-first `session.create` → `load_artifact(verify=True)`, which raises today.
+- **Gate:** a **clean-venv install** of praxis-cli resolves praxis and `praxis --help` works with exactly one `praxis` console script on PATH (this is the real gate — a passing suite does not prove it); the four duplicated modules exist in one place only; praxis-cli's honesty suites green against the kernel's modules; a session survives `praxis build` and `praxis mcp` starts clean after session writes; the previously-fabricating query **refuses** over the deployed gateway and a session write survives a gateway restart (200, not `BrainError`) — both bugs only appear at the seam, so a local suite alone does not close this; both suites green (kernel 341/5, cli 1201/3) across praxis-cli's 3.10–3.14 matrix; faithcheck green with `test_invariant_holds_on_real_ruff_data` RUN.
+
+### S-P2 — shipped means reachable
+
+- **Goal:** nothing ships in the package that a user cannot invoke.
+- **Why:** `slack_export.py` and `code_archaeology.py` (S-K1) ship with no CLI entry point, so a capability the notes record as delivered is unreachable in the product. Separately, `services/connect_service.py` writes an MCP entry invoking `praxis mcp --remote` — an option `commands/mcp.py` does not accept, i.e. wiring that would fail if reached.
+- **Work:** entry points for `slack_export` and `code_archaeology` on the CLI side, routing the way `fetch` and `compile_repo_docs` already reach `dispatch`/`local_docs`. The kernel's unreachable client commands are resolved by S-P1's split, not reimplemented — client surface lives in praxis-cli. Either wire `mcp --remote` or delete the `connect_service` branch that emits it; no third option. **Explicitly not in scope:** ADR-0011 §6's `praxis <provider> login/logout/whoami`, which S-K2 deliberately deferred to S-K3, the first connector that needs it.
+- **Gate:** every ingest connector in the package is invocable from the CLI; no command writes config referencing a flag that does not exist; a regression test enumerates `praxis.connectors.*` and fails if a connector is added without an entry point (same shape as praxis-cli's `test_registry_command_surface.py`) — extended to `oauth_core`'s providers in S-K3, once the auth command exists.
+
+---
+
+## S-M track — multiplayer: the shared act, accountable and revocable (opened 2026-07-27)
+
+**Why now.** `positioning.md` argues *governed* multiplayer — "a rule your teammate approved, steering your agent" — and the serving layer backs it: owner writes, members read, GitHub identity, tested four ways in `tests/test_gateway_auth.py`. Two features that claim implies are missing, and both are things a partner's security review asks for before a pitch does. Runs after S-P2 so each is written once. **Deliberately not in this track:** live co-presence in the YC-RFS sense. `positioning.md` and `application_form_2026_fall.md` already state ours is asynchronous and "closer to git than to a shared cursor"; that answer stays exactly as written until S-M3 ships, per S-R2's rule against a claim outrunning the code.
+
+### S-M1 — the audit trail's missing half: who executed
+
+- **Goal:** close the chain the moat claims — "executed action → certified skill → source line → approving human".
+- **Why:** S-R4 shipped the approver end. The executor end does not exist — `skill_reads.jsonl` records `{skill, at}` and nothing more, and telemetry has no per-user field — so "every certification upgrades every teammate's agent" is currently unmeasurable.
+- **Work:** stamp the identity that already exists rather than building a second one — `UserIdentity.device_id`/name from `identity_service.py` locally, the authenticated session `sub` on the gateway; per-actor breakdown in `status`'s executions summary.
+- **Boundary (frozen invariant + ADR-0008):** local file and the customer's own gateway workspace only. Nothing outbound. This must not become telemetry.
+- **Gate:** in a two-member workspace the log distinguishes A's execution from B's; a skill certified by A and executed by B yields a complete four-link chain readable from one command; ADR-0008's no-network assertion still green.
+
+### S-M2 — membership you can see and revoke
+
+- **Goal:** access that can be granted can also be enumerated and withdrawn.
+- **Why:** `praxis members add` exists; there is no `list` and no `remove`. `AuthStore` already holds `members.json` and `revoked.json` — the storage exists, the surface does not. For a governance product, granting access you cannot see or revoke is the first thing a partner security review finds.
+- **Work:** `GET /workspace/members` and a remove path on the gateway, owner-only via the same authz check as `_add_member`; `praxis members list` / `members remove` on the client. Security-reviewer pass before merge, per ADR-0007's precedent for anything auth-shaped.
+- **Gate:** owner lists members; a removed member's next `/pull` and `/mcp` return 403; a non-owner can neither list nor remove; tested the four ways `tests/test_gateway_auth.py` already tests `add`.
+
+### S-M3 — live co-presence: attach to a running session (OPTIONAL, founder-gated)
+
+- **Scope honesty gate, same shape as S-R11's and S-K6's:** probe the design partner before opening — do two people ever need to steer one agent run? The RFS asked for this; no user has. If none has asked, close it honestly the way S-R11 was closed and leave the positioning answer as written.
+- **If it opens,** the delta is small because S-P1 built the primitive: identity-partitioned, atomically-appended sessions. The remaining work is a second member attaching to a session they did not create, tailing it, and appending an attributed redirect.
+
+---
+
+## Not opened, and why (recorded so it is not re-litigated)
+
+- **Physical-world / field-ops direction** (construction, fleet, maintenance; agents + robots + humans). Nothing in the repo touches it and the ICP is explicitly software engineering orgs — a different company, not an extension. Founder call, 2026-07-27.
+- **Paid GA** (billing, multi-tenant storage, SLA) — that is S9, a wider bar than feature-complete. `cloud/store.py:BlobStore` and `cloud/ratelimit.py` are both single-tenant by design and would need replacing first.
+- **The self-hosted-gateway divergence** — `CLAUDE.md` invariant 6 and ADR-0006 promise a self-hostable gateway and the code delivers one, while the GTM stance is hosted-only. Amending a frozen invariant is founder territory; flagged, not touched.
