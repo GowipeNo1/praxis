@@ -3,7 +3,11 @@ requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "praxis"
+# Distribution name only — the import package stays `praxis` (`import praxis`).
+# `praxis` is taken on public PyPI by an unrelated ML library at 1.4.0, so a
+# dependency on the bare name resolves to a stranger's package, not ours
+# (ADR-0013). The two names need not match, and nothing about imports changes.
+name = "praxis-core"
 version = "0.1.0"
 description = "Compile a company into evidence-cited skills its AI agents execute."
 requires-python = ">=3.10"
@@ -18,8 +22,9 @@ dependencies = [
 dev = ["pytest>=7.0"]
 code = ["tree-sitter-language-pack>=1.13"]
 
-[project.scripts]
-praxis = "praxis.main:run"
+# No console script: praxis is the shared core library (ADR-0013). The `praxis`
+# command is owned by praxis-cli alone, so installing both cannot collide. The
+# gateway runs as `python -m praxis.cloud.gateway`.
 
 [tool.setuptools.packages.find]
 where = ["src"]

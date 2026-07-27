@@ -18,6 +18,7 @@ import threading
 import time
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Optional
 from urllib.parse import urlparse, parse_qs
 
 from praxis.brain.artifact import load_artifact
@@ -131,9 +132,11 @@ class _Handler(BaseHTTPRequestHandler):
         self.server.cache.pop(brain_hash, None)
         self._send(200, json.dumps({"brain_hash": brain_hash}).encode("utf-8"))
 
-    def _do_mcp(self, ws: str):
+    def _do_mcp(self, ws: str, actor: Optional[str] = None):
         request = json.loads(self._read_body())
-        response = self._server_for(ws).handle_request(request)
+        # Every member of a workspace is served from one materialized brain, so
+        # the authenticated subject is what keeps their sessions apart (ADR-0014).
+        response = self._server_for(ws).handle_request(request, actor=actor)
         if response is None:
             return self._send_status(202)  # notification — no reply
         if self._accepts_sse():
@@ -249,7 +252,7 @@ class _Handler(BaseHTTPRequestHandler):
             if route == "/push":
                 return self._do_push(ws)
             if route == "/mcp":
-                return self._do_mcp(ws)
+                return self._do_mcp(ws, actor=ident["sub"])
         except Exception:  # noqa: BLE001 — log full trace server-side, generic body to client
             log.exception("unhandled error on %s %s", self.command, self.path)
             return self._send(500, b'{"error": "internal server error"}')

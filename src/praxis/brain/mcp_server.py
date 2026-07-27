@@ -185,8 +185,12 @@ _TOOLS = [
 
 
 class BrainMCPServer:
-    def __init__(self, brain: LoadedBrain):
+    def __init__(self, brain: LoadedBrain, *, on_skill_read=None):
+        # on_skill_read lets the client surface count a read without the core
+        # importing it: praxis-cli records an ADR-0008 telemetry event here.
+        # Local-only by that ADR — the core never transmits anything.
         self._brain = brain
+        self._on_skill_read = on_skill_read
         # ponytail: one lock guarding a read-only, __init__-built FTS conn. The conn
         # is shared across the gateway's request threads (check_same_thread=False);
         # CPython sqlite is serialized-mode, and nothing writes after __init__, so a
@@ -266,7 +270,13 @@ class BrainMCPServer:
     def list_tools(self) -> List[Dict]:
         return _TOOLS
 
-    def call_tool(self, name: str, arguments: Dict) -> Any:
+    def call_tool(self, name: str, arguments: Dict, *, actor: Optional[str] = None) -> Any:
+        # Session tools are partitioned by actor (ADR-0014 §4). The caller's
+        # identity is supplied by the transport — the authenticated session
+        # subject on the gateway — and always overrides anything in the request
+        # body, so a client cannot name itself someone else.
+        if actor is not None and name.startswith("session."):
+            arguments = {**arguments, "actor": actor}
         # Original 4 tools
         if name == "search":
             return self._search(arguments.get("query", ""), int(arguments.get("limit", 10)))
@@ -391,6 +401,8 @@ class BrainMCPServer:
             rec = {"skill": name, "at": datetime.datetime.now().isoformat(timespec="seconds")}
             with meter.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rec) + "\n")
+            if self._on_skill_read is not None:
+                self._on_skill_read(name)
         except Exception:
             pass
 
@@ -410,8 +422,12 @@ class BrainMCPServer:
 
     # ── JSON-RPC 2.0 framing ─────────────────────────────────────────────────
 
-    def handle_request(self, request: Dict) -> Optional[Dict]:
-        """Return a JSON-RPC response dict, or None for notifications (no reply)."""
+    def handle_request(self, request: Dict, *, actor: Optional[str] = None) -> Optional[Dict]:
+        """Return a JSON-RPC response dict, or None for notifications (no reply).
+
+        `actor` is the authenticated caller when the transport knows one; it
+        partitions session state so workspace members cannot read each other's
+        conversations. Omitted, behaviour is byte-identical to before."""
         method = request.get("method")
         req_id = request.get("id")
 
@@ -432,7 +448,8 @@ class BrainMCPServer:
         if method == "tools/call":
             params = request.get("params", {}) or {}
             try:
-                result_data = self.call_tool(params.get("name"), params.get("arguments", {}) or {})
+                result_data = self.call_tool(params.get("name"), params.get("arguments", {}) or {},
+                                             actor=actor)
                 return {
                     "jsonrpc": "2.0",
                     "result": {"content": [{"type": "text", "text": json.dumps(result_data, indent=2)}]},
