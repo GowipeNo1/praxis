@@ -169,13 +169,25 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 **Fits what praxis already is:** deterministic-not-probabilistic, audit trail as a first-class artifact, evidence you can point at. "They guess, we remember" is the same argument as the certification wedge, aimed at memory instead of skills.
 
-**Four tensions to resolve before this becomes a sprint — flagged, not decided:**
-1. **`positioning.md` currently says praxis is "not a memory layer"**, and a prepared answer differentiates it from Mem0/Zep/Graphiti on exactly that line ("memory ≠ governance"). This goal is a memory product. Either the positioning changes or this is a second product — that's a founder call, not a doc edit.
-2. **"Zero cloud dependencies" sits against `CLAUDE.md` invariant 6 / ADR-0006**, where hosted serving is the default deployment *and* the revenue source. Striking "local-first" narrows the conflict but does not remove it.
-3. **"Single Rust binary" is a rewrite** — praxis is Python end to end. Nothing here is portable; it is a new codebase that would have to re-earn the ADR-0001 faithfulness gate from scratch.
-4. **57 MCP tools vs the 16 shipped today.** The reuse ladder and the repo's own discipline would ask which of the 57 a user actually calls before any of them get built.
+**RESOLVED by the founder (2026-07-27): this is praxis's evolution, not a separate product.** Praxis *should have* persistent, deterministic memory for AI agents. That answer collapses most of the tensions and rules out a Rust rewrite — memory is a praxis capability, in Python, inheriting ADR-0001 faithfulness, ADR-0003 sealing and ADR-0006 hosted serving like everything else. The source description's "single Rust binary, zero cloud dependencies" therefore does **not** carry over as stated: compilation is already local with zero outbound calls, and serving stays hosted per invariant 6.
 
-**Open question for the founder:** is this praxis's evolution, or a separate product that happens to share a philosophy? The answer changes everything downstream — a second product does not inherit the certification moat, and praxis does not inherit "zero cloud dependencies". No work should start on this until that is answered.
+**Most of the primitives already exist — this is completion + re-framing, not a new build.** Mapping the goal onto what is in the repo today:
+
+| Goal element | Already in praxis | Gap |
+|---|---|---|
+| persistent memory | `brain/sessions.py` — create / add_message / context / list / get / messages | no identity, breaks the seal, no locking — **S-P1 already fixes exactly this** |
+| deterministic | ADR-0001 verbatim-substring faithfulness; deterministic artifact hash | none — this is the differentiator, already frozen |
+| recall / search | `search` (FTS5 bm25), `ask`, `get_context` | naming, not capability |
+| link entities | `graph` tool over `graph/nodes.jsonl` + `edges.jsonl`, relationships as first-class | none |
+| audit trail | claims → evidence permalink → approver (ADR-0009); `skill_reads.jsonl` | the executor end — **S-M1 already scoped** |
+| bi-temporal journal | claims carry `generated_at`; sessions carry `created_at`/`updated_at` | no valid-time vs transaction-time split — real work |
+| AES-256-GCM at rest | **nothing** — tokens are 0600 files, gateway sessions are HMAC | real gap, needs an ADR |
+| state management | — | undefined; needs scoping before it means anything |
+| 57 MCP tools | 16 shipped | 57 is the source's number, not a requirement — the reuse ladder asks which ones get called |
+
+**The positioning tension resolves in praxis's favour, not against it.** `positioning.md` says praxis is "not a memory layer" and differentiates from Mem0/Zep/Graphiti as "memory ≠ governance". That line now needs rewriting — but *upward*: praxis's memory is **cited and certified** where theirs is probabilistic recall. "They guess, we remember" is the certification argument pointed at memory. Do not delete the differentiator; sharpen it. **No doc edit until a sprint gate is green** (S-R2's rule — a claim must not outrun the code).
+
+**Not yet a sprint.** The honest sequence is S-P1 → S-M1 first, because they build the substrate this goal needs (durable identity-partitioned sessions, and who-executed), after which the remaining net-new work is: bi-temporal time model, encryption at rest (ADR first), and a memory-shaped MCP surface. Scope that as an S-N track when S-M1 closes, not before.
 
 ---
 
