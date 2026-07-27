@@ -15,6 +15,7 @@ brain onto the CLI artifact brain — making (A) canonical for Phase 1.5.
 """
 from __future__ import annotations
 
+import datetime
 import json
 import re
 import sqlite3
@@ -213,17 +214,51 @@ class BrainMCPServer:
             return None
 
     @staticmethod
-    def _fts_match_expr(query: str) -> str:
-        """Split on non-word characters (not `.split()`) so a hyphenated token
-        like 'sync-tool' becomes two independent OR terms, not a quoted phrase
-        FTS5 would read as a strict adjacency match; quoting each surviving
-        token keeps FTS5 operator syntax (stray '-'/':') from breaking the
-        MATCH parse. Function words are dropped so they can't out-vote the few
-        specific terms that actually distinguish one claim from another —
+    def query_terms(query: str) -> List[str]:
+        """Content terms of a question. Split on non-word characters (not
+        `.split()`) so a hyphenated compound like 'sync-tool' becomes two
+        independent terms, not a quoted phrase FTS5 would read as a strict
+        adjacency match. Function words are dropped so they can't out-vote the
+        few specific terms that actually distinguish one claim from another —
         keeping every deontic/obligation word (must, required, approval, ...),
-        since that's exactly the signal claims are ranked on here."""
-        tokens = [t for t in re.findall(r"\w+", query.lower())]
-        terms = [t for t in tokens if t not in _FTS_STOPWORDS] or tokens
+        since that's exactly the signal claims are ranked on here. Falls back to
+        the raw tokens if the question is nothing but function words."""
+        tokens = re.findall(r"\w+", query.lower())
+        return [t for t in tokens if t not in _FTS_STOPWORDS] or tokens
+
+    @staticmethod
+    def discriminating_terms(terms: List[str], texts: List[tuple]) -> List[str]:
+        """Drop query terms carried by most of the corpus — they distinguish nothing.
+
+        The fixed `_FTS_STOPWORDS` list cannot do this job: the words that flood a
+        *governance* corpus are the deontic ones ("must", "required", "approval"),
+        and those are precisely the terms that must stay searchable in a corpus
+        where they are rare. So the corpus decides, not a vocabulary. Without it,
+        every question containing "must" matches every rule in the brain, and an
+        absent topic gets a confident wrong claim instead of an honest refusal —
+        the recorded 2026-07-26 demo blocker.
+        """
+        n = len(texts)
+        # Discrimination needs something to discriminate between. Below two
+        # claims there is no pair to separate, so "carried by most of the corpus"
+        # is not a signal — it would drop every term of a one-claim brain and
+        # make search answer nothing at all.
+        if n < 2:
+            return terms
+        # ponytail: majority cut-off, no tuning knob. Swap in an IDF weighting if
+        # ranking order (not just membership) starts to mislead on a real corpus.
+        return [t for t in terms if sum(1 for _, txt in texts if t in txt) * 2 <= n]
+
+    def _corpus(self) -> List[tuple]:
+        return [
+            (c, f"{c.subject} {c.predicate} {c.object} {c.metadata.get('human_readable', '')}".lower())
+            for c in self._brain.claims
+        ]
+
+    @staticmethod
+    def _fts_match_expr(terms: List[str]) -> str:
+        """Quoting each term keeps FTS5 operator syntax (stray '-'/':') from
+        breaking the MATCH parse."""
         return " OR ".join('"' + t.replace('"', '""') + '"' for t in terms)
 
     # ── MCP tool surface ─────────────────────────────────────────────────────
@@ -275,7 +310,16 @@ class BrainMCPServer:
         raise KeyError(f"Unknown tool: {name}")
 
     def _search(self, query: str, limit: int) -> Dict:
-        match_expr = self._fts_match_expr(query)
+        texts = self._corpus()
+        # The corpus filter runs *before* retrieval, not as a re-rank: bm25 orders
+        # what it is given but never withholds it, so a term every claim carries
+        # still returns the whole corpus, ranked. Membership is the honesty
+        # property here — an absent topic must return nothing at all.
+        terms = self.discriminating_terms(self.query_terms(query), texts)
+        if not terms:
+            return {"results": []}
+
+        match_expr = self._fts_match_expr(terms)
         if self._fts_conn is not None and match_expr:
             try:
                 with self._fts_lock:  # shared conn across gateway threads — serialize reads
@@ -289,14 +333,12 @@ class BrainMCPServer:
                     return {"results": [self._claim_view(self._brain.claims[i]) for i in rowids]}
             except sqlite3.OperationalError:
                 pass  # malformed MATCH expression → fall through to substring scan
-        return self._search_substring(query, limit)
+        return self._search_substring(terms, texts, limit)
 
-    def _search_substring(self, query: str, limit: int) -> Dict:
-        terms = [t for t in query.lower().split() if t]
+    def _search_substring(self, terms: List[str], texts: List[tuple], limit: int) -> Dict:
         scored = []
-        for c in self._brain.claims:
-            text = f"{c.subject} {c.predicate} {c.object} {c.metadata.get('human_readable', '')}".lower()
-            score = sum(text.count(t) for t in terms) if terms else 0
+        for c, text in texts:
+            score = sum(text.count(t) for t in terms)
             if score > 0:
                 scored.append((score, c))
         scored.sort(key=lambda pair: -pair[0])
@@ -334,8 +376,23 @@ class BrainMCPServer:
             target = skills_dir / name
             if not target.exists() or target.parent != skills_dir:
                 raise FileNotFoundError(f"No such skill file: {name}")
-            return {"name": name, "content": target.read_text(encoding="utf-8")}
+            content = target.read_text(encoding="utf-8")
+            self._record_skill_read(name)  # executions/week meter (G6a)
+            return {"name": name, "content": content}
         return {"files": sorted(p.name for p in skills_dir.glob("*.md"))}
+
+    def _record_skill_read(self, name: str) -> None:
+        """Append a timestamped read of a certified skill — the executions/week
+        meter. An agent reading a certified skill IS an execution. Local file
+        only, never transmitted (ADR-0008). Fail-open: metering must never break
+        serving."""
+        try:
+            meter = self._brain.brain_dir.parent / "skill_reads.jsonl"
+            rec = {"skill": name, "at": datetime.datetime.now().isoformat(timespec="seconds")}
+            with meter.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(rec) + "\n")
+        except Exception:
+            pass
 
     @staticmethod
     def _claim_view(c) -> Dict:
@@ -346,6 +403,9 @@ class BrainMCPServer:
             "confidence": c.confidence,
             "statement": c.metadata.get("human_readable", f"{c.subject} {c.predicate} {c.object}"),
             "source": c.metadata.get("source", "compiler"),
+            # A claim served without its permalink is an uncited citation — the
+            # agent over MCP gets the same evidence link the CLI prints (ADR-0010 §6).
+            "evidence_url": c.metadata.get("evidence_url", ""),
         }
 
     # ── JSON-RPC 2.0 framing ─────────────────────────────────────────────────

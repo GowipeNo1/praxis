@@ -13,6 +13,7 @@ from __future__ import annotations
 import io
 import json
 import shutil
+import sys
 import tarfile
 import tempfile
 import urllib.error
@@ -57,8 +58,18 @@ def pack_dir(brain_dir: Path) -> bytes:
 
 def _unpack(tar_bytes: bytes, dest: Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
+    # The "data" extraction filter blocks path traversal and absolute paths in a
+    # server-supplied archive. It is stdlib from 3.12, backported to 3.10.12 /
+    # 3.11.4 — but `requires-python` allows earlier patch releases, where
+    # extracting without it would be unsafe. Fail closed rather than silently
+    # dropping the guard.
+    if not hasattr(tarfile, "data_filter"):
+        raise BrainError(
+            "This Python is missing the tarfile safe-extraction filter "
+            f"(have {sys.version.split()[0]}). Upgrade to 3.10.12+, 3.11.4+, or 3.12+ to pull a brain."
+        )
     with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:gz") as tar:
-        tar.extractall(dest, filter="data")  # 3.12+ safe extraction
+        tar.extractall(dest, filter="data")
 
 
 # ── HTTP ─────────────────────────────────────────────────────────────────────────
@@ -128,9 +139,16 @@ def push_bytes(tar_bytes: bytes, base_url: str, token: Optional[str], *, workspa
     return json.loads(raw)["brain_hash"]
 
 
+def _manifest(brain_dir: Path) -> Dict:
+    return json.loads((Path(brain_dir) / MANIFEST_FILE).read_text(encoding="utf-8"))
+
+
 def manifest_brain_hash(brain_dir: Path) -> str:
-    data = json.loads((Path(brain_dir) / MANIFEST_FILE).read_text(encoding="utf-8"))
-    return data.get("brainHash", "")
+    return _manifest(brain_dir).get("brainHash", "")
+
+
+def manifest_workspace_id(brain_dir: Path) -> str:
+    return _manifest(brain_dir).get("workspace", {}).get("id", "")
 
 
 def push(brain_dir: Path, base_url: str, token: Optional[str], *,
