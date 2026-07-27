@@ -283,3 +283,41 @@ An audit of the whole track at S-R8 close found items that **no sprint owned**. 
 - **The one escalation rung left:** a **correlation-aware LabelModel** (sklearn — already installed, no new dep). A1 proved the cheap unlabeled estimator cannot substitute: `agreement.py` estimated ~0.45 against a true ~0.09, over-estimating **5–9×**, because its conditional-independence assumption is violated (the three detectors' errors are correlated — the exact failure its own docstring flagged). Snorkel (Apache-2.0) is the next rung above that if LF correlation modelling proves insufficient.
 - **Scope honesty (why this is optional at all).** `CLAUDE.md` states extraction quality is explicitly **not** the moat and commoditizes. Spending a sprint here is justified only if a real partner's corpus is casual-discussion-shaped; if partners arrive with docs/ADRs, this work buys nothing the product needs. **Check the partner's corpus shape before opening this sprint.**
 - **Gate (if opened):** cross-repo precision materially above the ~0.06 ceiling on the flask/express holdouts with **recall 1.0 preserved** on all labeled positives and **no ruff regression**; improvements must come from mechanisms justifiable without reference to the specific labeled spans (the standing anti-eval-gaming rule); the agent-proposed flask labels either founder-certified or still wired to no gate; and an honest "the deterministic path cannot clear this, here is the model-backed rung" is an acceptable outcome.
+
+---
+
+## S-K track — connectors: more of a company's real knowledge, certifiable (opened 2026-07-27)
+
+**Why now.** S-R closed the demo-readiness/audit track end to end (S-R1–S-R11). Connector breadth is the next real gap: a competitive scan (`okaditya84/Company-Brain`, 2026-07-27) showed a comparable project shipping four OAuth connectors; more importantly, customer discovery (2026-07-25, Person 2) named a **specific, real** gap none of Praxis's five existing connectors touch. Sequence below is deliberately ICP-driven (50–500 person engineering org, tech leads/architects, per `positioning.md`) rather than matching a competitor's list feature-for-feature — extraction breadth is not the moat (`CLAUDE.md`), certifiable coverage of what the ICP actually has is.
+
+### S-K1 — Code-archaeology connector (no ADR — same trust boundary as `local_docs.py`)
+
+- **Goal:** mine a repo's *own source* for tribal knowledge no existing connector reaches — the rationale trapped in comments, dead code, and naming, not prose docs.
+- **Why:** customer-discovery finding (2026-07-25, Person 2): "tribal knowledge lives partly IN CODE (variable names, commented-out code, unused endpoints, why a resource was provisioned)." Already named as a "next connector" in `application_answers.md`, explicitly not claimed as built.
+- **Work:** `src/praxis/connectors/code_archaeology.py`, mirroring `local_docs.py`'s pure-ingest shape — `ingest(repo_path, workspace, repo) -> (documents, chunks)`, no network, no third-party LLM. Reuse tree-sitter (already a dep, `code` extra) for accurate comment/dead-code boundary detection rather than regex line-scanning. Mine: (a) explanatory comment text adjacent to `TODO`/`FIXME`/`HACK`/`XXX`/`WARNING`/`NOTE` markers — the rationale sentence, not the marker itself; (b) commented-out code blocks **paired with an adjacent explanatory comment** (bare commented code with no rationale is noise — skip it, no silent lowering of the bar); (c) explicitly exclude module/function docstrings — already covered by existing doc extraction, would double-count. Faithfulness rides the same rail as every other connector: a claim is a verbatim substring of the mined comment text, ADR-0001 applies unchanged, no new exception.
+- **Eval-first gate:** a hand-labeled holdout of real "why this exists" comments across a few repos, baselined RED before implementation; recall on that labeled set; precision held to the existing extractor's bar (no lowering the honesty threshold to hit a number); zero fabricated claims (faithcheck green, same as always).
+
+### S-K2 — Generalize ADR-0011 into a provider-agnostic OAuth core
+
+- **Goal:** one audited OAuth implementation reused by every OAuth-requiring connector below, not four copies.
+- **Work:** promote ADR-0011's Google-specific design (PKCE, local loopback, stdlib-only, `~/.praxis/<provider>.json` mode 600) into `connectors/oauth_core.py`, parameterized by provider (`authorize_url`, `token_url`, `scopes`, `client_id`). Amend ADR-0011 to record the generalization.
+- **Gate:** ADR-0011's existing eval-first list (PKCE round-trip, state-CSRF check, loopback bind/replay guards, file-mode 600, revocation, zero-Google-data-to-cloud) re-run against the generalized core with a second provider's endpoints substituted — proves it's actually provider-agnostic, not Google-shaped with extra parameters. Security-reviewer pass required before merge (per ADR-0007's own precedent for anything auth-shaped).
+
+### S-K3 — Confluence / Notion connector
+
+- **Why first among the OAuth-requiring connectors:** highest-signal for the stated ICP — engineering wikis are where ADR-shaped prose actually lives, the shape the extractor is already tuned for (per S-R11's own finding: structured governance prose, not casual chat).
+- **Work:** built on S-K2's OAuth core; ingest half follows the `slack_export.py`/`local_docs.py` pattern (redact-before-chunk, permalink per chunk, `language="conversation"`).
+- **Gate:** a real Confluence-or-Notion space round-trips to certified-skill-eligible claims with working permalinks; redaction verified before persistence (same bar as `slack_export.py`'s PII gate).
+
+### S-K4 — Live Slack app (replaces export-ZIP-only)
+
+- **Why:** `slack_export.py`'s own docstring already defers this — "the network fetch half (a Slack API app + consent/DPA flow) is deferred." Closing it removes a manual-export step for every future partner.
+- **Gate:** live workspace ingest matches export-ZIP ingest byte-for-byte on the same channel (parity test), consent/DPA flow documented, redaction unchanged.
+
+### S-K5 — Jira / Linear
+
+- **Why:** decisions embedded in tickets — a real source, lower priority than S-K3 because it's structured metadata (title/description/comments) rather than long-form prose; smaller expected yield per connector-hour.
+
+### S-K6 — Drive / Gmail — build only if a design partner asks
+
+- **Deliberately last.** Matches the competitor's list, but not Praxis's stated ICP (`positioning.md`'s wedge is an engineering org already on Cursor/Copilot — conventions don't live in email). **Scope honesty gate, same shape as S-R11's:** check whether an actual partner's knowledge lives here before opening this sprint; if none has asked, this buys nothing the product currently needs.
