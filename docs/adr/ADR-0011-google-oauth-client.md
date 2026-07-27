@@ -1,10 +1,11 @@
-# ADR-0011 — Google OAuth client for connector auth (local-only, PKCE)
+# ADR-0011 — OAuth client for connector auth (local-only, PKCE, provider-agnostic)
 
-**Status:** Accepted (2026-07-27) — design approved; implementation is S-K2,
-not yet started (deliberately not built in the same session as S-K1, per
-ADR-0007's own closing rule against hot-coding auth into an unrelated
-session). The eval-first gates below are the baseline S-K2 must clear, and a
-security-reviewer pass is still required before merge.
+**Status:** Accepted (2026-07-27); **implemented and generalized in S-K2
+(2026-07-27)** — see the *Generalization* section at the end, which is the
+normative record of what actually shipped. The title said "Google" because
+Google was the motivating provider; the code is provider-agnostic
+(`connectors/oauth_core.py`) and Google is now one `Provider` constant among
+others. The eval-first gates below all run, twice, once per provider profile.
 **Amends:** nothing. Sits alongside ADR-0007 (per-user GitHub auth to *our*
 gateway) as a distinct concern: authenticating *this tool* to fetch a user's
 *Google* data (Drive/Gmail/etc.), entirely locally.
@@ -117,3 +118,62 @@ larger follow-on once this client exists, scoped and eval-gated on its own.
   from this ADR alone, same rule ADR-0007 states for itself.
 - Follow-on (separate ADR/sprint): the actual Drive/Gmail connector that
   *uses* this client to fetch and parse content.
+
+## Generalization (S-K2, 2026-07-27) — what actually shipped
+
+`src/praxis/connectors/oauth_core.py`. Everything above holds; the changes are
+scope and shape, recorded here rather than in a new ADR because the decision is
+unchanged — only its parameterization is.
+
+1. **Provider is data, not code.** A frozen `Provider` dataclass (`name`,
+   `client_id`, `authorize_url`, `token_url`, `revoke_url`, `scopes`,
+   `extra_authorize_params`). Nothing else in the module knows which provider it
+   is talking to. `GOOGLE` and `ATLASSIAN` (Confluence, for S-K3) ship as
+   endpoint constants. Every gate eval runs against **both** profiles — a
+   Google-shaped implementation with extra parameters fails the suite.
+2. **Scopes are not in the constants.** §security requires narrowest-scope-per-
+   product decided when a connector is built; a constant carrying standing
+   scopes would request them speculatively. `GOOGLE.with_scopes(...)` at the
+   connector's call site, and a test asserts the constants ship `scopes == ()`.
+3. **`client_id` ships empty.** A public client id is not a secret, but it is
+   also not something to invent in source. `login()` refuses a provider with no
+   registered client id.
+4. **Atlassian publishes no OAuth 2.0 (3LO) revocation endpoint.**
+   `revoke_url=None` records that as a fact about the provider, and `logout()`
+   returns `revoked_at_provider: False` rather than letting a local delete look
+   like a revocation. This is a real limit on §security's revocation
+   requirement for that provider, not an implementation gap.
+5. **Known ceiling — Windows file mode.** §4's `0o600` is POSIX. On Windows
+   `chmod` only toggles the read-only bit; the actual protection is the
+   per-user ACL on `%USERPROFILE%`. The mode assertion is POSIX-only and
+   labelled as such; a second, always-running test asserts the write path
+   re-asserts `0o600` rather than inheriting an existing file's mode, so the
+   Windows gap is a stated limit rather than an untested assumption.
+6. **CLI surface deferred.** §6 scoped `praxis <provider> login/logout/whoami`.
+   S-K2 shipped the reusable core (`login()`/`logout()` orchestrators) only;
+   the CLI commands land with S-K3, the first connector that needs them. Note
+   for that sprint: `login()` returns the raw token dict — the CLI layer must
+   never print, log, or export it (§security).
+
+### Security-reviewer pass (required before merge — done, S-K2)
+
+Findings addressed in the same sprint, each with a regression test:
+
+- **HIGH — `logout()` left the token on disk when revocation failed.** The
+  revoke call could raise (offline, provider down, endpoint moved) before the
+  local `unlink`, so the one command whose purpose is removing a live
+  credential from this machine failed to do it. The local delete is now
+  unconditional and a failed revocation is reported in `revoke_error`.
+- **MEDIUM — the loopback handler answered any path.** A favicon probe, a
+  browser prefetch, or a co-resident port scanner could trip the single-use
+  guard and silently block the real redirect. Non-`/callback` requests now get
+  404 without consuming the flow. (Denial of the login, never a hijack — PKCE
+  holds regardless.)
+- **MEDIUM — token write was not symlink-safe and `~/.praxis` had no explicit
+  mode.** The temp path is deterministic and therefore plantable. Now
+  `mkdir(mode=0o700)`, stale temp cleared, then `O_CREAT|O_EXCL` — a re-planted
+  symlink fails the open instead of redirecting the token write (and its
+  `chmod 0600`) onto an attacker-chosen file.
+- **LOW — state compared with `!=`.** Now `hmac.compare_digest`.
+- **LOW — `logout()` reported `local_token_removed: True` with no file to
+  remove.** Now reports what actually happened (honesty gate).
