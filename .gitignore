@@ -18,3 +18,5 @@ data/cache/
 pip/
 # generated video/demo artifacts from the brag skill
 brag-output-*/
+# demo recordings — kept on disk, never pushed (past the demo phase)
+*.mp4

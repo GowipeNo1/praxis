@@ -1,0 +1,14 @@
+[
+  {"id": "01", "start": 1.0,  "text": "Eldrion compiles everything your team knows into a brain your AI agents can work from."},
+  {"id": "02", "start": 8.0,  "text": "First, we compile the repository. This runs on your machine, and it is deterministic. Zero model calls on your code."},
+  {"id": "03", "start": 16.0, "text": "Eighteen hundred entities, twelve thousand claims, in under two seconds."},
+  {"id": "04", "start": 23.0, "text": "Next, we draft rules from the team's own architectural decisions. Every step has to cite a source."},
+  {"id": "05", "start": 32.0, "text": "Look at what came out. Nothing here was authored. Every line is quoted, and linked to the exact line it came from."},
+  {"id": "06", "start": 42.0, "text": "Then a named human certifies it. That approval is stamped into the artifact and sealed inside the brain hash. This step is never automated."},
+  {"id": "07", "start": 53.0, "text": "Now an agent fetches the certified skill over M C P. Real JSON R P C, the same wire any I D E already speaks."},
+  {"id": "08", "start": 62.0, "text": "And here is the proof. The rule the agent was served is byte identical to line thirteen of the source file."},
+  {"id": "09", "start": 70.0, "text": "Finally we push the sealed brain to the cloud, and the local copy is deleted. Employees never hold the artifact."},
+  {"id": "10", "start": 82.0, "text": "Now a real agent uses it. This is Claude Code, connected to the Eldrion brain over M C P."},
+  {"id": "11", "start": 92.0, "text": "It answers with the certified rule, names the human who approved it, and cites the exact source line."},
+  {"id": "12", "start": 101.0, "text": "The agent did not guess. Eldrion. Your company, compiled."}
+]

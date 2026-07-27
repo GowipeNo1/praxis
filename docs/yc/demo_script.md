@@ -4,15 +4,15 @@
 output below is reproducible — no staging, no fake data, nothing on screen that
 isn't real. Target: 80s.*
 
-> **Blocker before you record — read this.** The workspace currently served from the
-> cloud gateway (`workspace_id=gowipeno1`) holds a **code-graph brain with no
-> certified skills in it**. Verified 2026-07-26: `skills` returns `{"files": []}`,
-> `governance_adrs` returns none, and `ask` answers structural code facts rather
-> than governed rules. **Beat 3 cannot be recorded against it as-is.** Rebuild and
-> push a workspace that contains a certified skill first:
-> `praxis build --docs .` → `praxis skills draft --docs .` → `praxis skills approve
-> <skill>` → `praxis build` → `praxis push`, then re-verify `skills` returns the
-> file over the remote endpoint before you hit record.
+> **RECORDED 2026-07-26 — blocker cleared.** `docs/yc/demo.mp4` (111s, 1.1 MB, 1080p)
+> captures the full loop on the praxis repo: compile → cited rules → the founder's
+> approval stamp → an agent reading the certified skill over real JSON-RPC → the
+> byte-exact proof → `praxis push` to the deployed gateway. The cloud workspace now
+> holds a certified skill (`adr-0001-faithfulness-select-not-generate-md.md`),
+> verified served into Claude Desktop from the deployed endpoint.
+>
+> **Closing beat included:** Claude Code reading the certified rule from the cloud —
+> see "The Claude beat" at the bottom of this file.
 
 ---
 
@@ -99,3 +99,59 @@ record time, **cut this beat entirely** rather than using a placeholder.*
       terminal scrollback and any config file you open.
 - [ ] Under 90s. Exported as `docs/yc/demo.mp4`.
 - [ ] No fabricated-benchmark references anywhere on screen (kernel invariant 3).
+
+---
+
+## The Claude beat — RECORDED
+
+Filmed 2026-07-26 using **Claude Code in a terminal** rather than the Desktop app,
+which avoided colliding with a live Claude session and needed no config change at
+all (`praxis-company-brain` is already in `~/.claude.json` globally).
+
+The beat runs one command and shows the answer:
+
+```
+claude -p "Use the praxis-company-brain skills tool to read our certified
+faithfulness skill. Quote the rule about verbatim spans and give its exact
+source citation."
+```
+
+The agent returns the rule from `adr-0001-faithfulness-select-not-generate-md.md`,
+names the approver (`GowipeNo1, 2026-07-26`), quotes *"Extraction selects verbatim
+spans; it never authors prose."*, and cites
+`ADR-0001-faithfulness-select-not-generate.md#L13`. The brain is served from the
+cloud; nothing is stored on that machine.
+
+**Never run `praxis connect claude` to set this up** — the existing Desktop entry
+is an `mcp-remote` bridge to the deployed gateway with a bearer token, and
+`connect` would overwrite it with a local stdio entry, breaking the remote path.
+
+---
+
+## Voiceover
+
+`docs/yc/demo.mp4` carries a generated narration — 12 lines timed to the on-screen
+beats. Produced with **microsoft/VibeVoice-1.5B** (MIT, ungated) locally on the
+RTX 5060 Ti; `scripts/tts/narration.json` is the script and `scripts/tts/gen_vo.py`
+regenerates the audio.
+
+Reproducing it needs a separate venv — do **not** add these to the project env:
+
+```
+python -m venv tts
+tts/Scripts/pip install torch --index-url https://download.pytorch.org/whl/cu128
+tts/Scripts/pip install transformers accelerate soundfile vibevoice
+```
+
+Two gotchas that cost time, recorded so they don't again:
+
+- **transformers does not recognise the `vibevoice` architecture.** `AutoConfig`
+  fails; you must load through the `vibevoice` package's
+  `VibeVoiceForConditionalGenerationInference`.
+- **transformers 5.x renamed `torch_dtype` to `dtype`**, but VibeVoice's signature
+  predates that — pass `torch_dtype`, and cast with `.to()` afterwards.
+- Blackwell GPUs (sm_120) need a **cu128** torch build; older CUDA wheels won't run.
+
+The voice is a reference sample (`en-Carter_man`) from the VibeVoice demo set —
+it is a synthetic narrator, not the founder. If you'd rather narrate it yourself,
+record over the silent cut and I'll re-mux.
