@@ -1,9 +1,10 @@
 # ADR-0011 — Google OAuth client for connector auth (local-only, PKCE)
 
-**Status:** Proposed (2026-07-27) — design only. Per ADR-0007's own closing rule
-("does not authorize hot-coding auth into an unrelated session"), no code lands
-until this is Accepted, eval gates are baselined RED, and a security-reviewer
-pass runs.
+**Status:** Accepted (2026-07-27) — design approved; implementation is S-K2,
+not yet started (deliberately not built in the same session as S-K1, per
+ADR-0007's own closing rule against hot-coding auth into an unrelated
+session). The eval-first gates below are the baseline S-K2 must clear, and a
+security-reviewer pass is still required before merge.
 **Amends:** nothing. Sits alongside ADR-0007 (per-user GitHub auth to *our*
 gateway) as a distinct concern: authenticating *this tool* to fetch a user's
 *Google* data (Drive/Gmail/etc.), entirely locally.
