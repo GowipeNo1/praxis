@@ -4,7 +4,9 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1.
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2.
+
+**Unpushed as of 2026-07-30.** `origin/main` is at `e0dddd8`; 9 green commits are local-only (S-X1, S-X2, S-G2 + their docs) and bundled at `..\praxis-g2.bundle`. Push from a working network before treating any of them as shipped remotely.
 
 **Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
 
@@ -21,10 +23,10 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 4. ~~**S-K3**~~ — DONE 2026-07-30 (`48d6e30`); Confluence connector + `praxis auth` CLI, gate MET on clause 2, **NARROWED on clause 1** — `ATLASSIAN.client_id` ships empty, so the fetch half is tested against a local fake serving documented v2 payload shapes and **no real space has been touched**. Until a founder registers a public 3LO client, no material may say Confluence ingest is *exercised* — only *implemented and tested against documented payload shapes*
 5. ~~**S-IN3a**~~ — DONE 2026-07-30 (`2911ee5` + praxis-cli `698ea58`); gate MET on clauses 1 and 3, clause 2's *touch* OPEN (no physical key on the build machine — see ADR-0018)
 6. ~~**S-G1**~~ — DONE 2026-07-30 (`9a08b74`); gate MET on all four clauses — resolved-bucket precision 1.000 (111/111) on a 150-row hand-audited holdout, flat `confidence=0.9` replaced by six strategy bands, ADR-0001 unchanged. **S-G2 is now unblocked** (its strategy chain and its `external` bucket both exist)
-7. **S-X1 → S-X2** — Merkle-sealed brain → verifiable answers
-8. **S-G2** — package-manifest resolution — **NEXT in the S-G track.** Consumes S-G1's `resolve_import()`: a manifest scan runs *before* a bare specifier falls to `external` (0.50), shrinking the bucket S-G1 measured at 34/150 on the donor tree
+7. ~~**S-X1 → S-X2**~~ — DONE 2026-07-30 (`0f89938`, ADR-0021; `79e5192`, ADR-0022); Merkle-sealed brain → every served claim carries its inclusion proof, verifiable by a stdlib-only script that never imports praxis. **Limit that survives both:** the root is a commitment, not an authenticity claim — a consumer taking the root from the same gateway has gained nothing, so no material may call hosted serving "trustless". Out-of-band root distribution is S-X3
+8. ~~**S-G2**~~ — DONE 2026-07-30 (`cf4062b`); gate MET. Manifest scan resolves a declared bare specifier internally at 0.90, and tree-sitter claims gained the `evidence_url` they never had. **The stated motive did not hold on our corpus:** eldrion-os declares no npm/cargo/uv/go workspace, so S-G1's 34/150 `external` bucket shrinks by **zero rows** there — no material may claim a measured reduction on the donor tree. **S-G3 is now the only open S-G sprint**
 9. **S-IN3b** — zk-MCP Phase 0 (ADR-0016)
-10. **S-G3** — git-diff-scoped incremental compilation
+10. **S-G3** — git-diff-scoped incremental compilation — **NEXT in the S-G track**
 11. **S-K4** — live Slack app (replaces export-ZIP-only)
 12. **S-X3 ∥ S-X5** — certification transparency log, quorum certification
 13. **S-K5** — Jira/Linear connector
