@@ -20,6 +20,13 @@ from pathlib import Path
 import typer
 
 from praxis.brain.artifact import write_artifact
+from praxis.brain.attestation import (
+    KIND_CACHE,
+    KIND_DOCS,
+    build_attestation,
+    digest_inputs,
+    digest_texts,
+)
 from praxis.commands.skills import (
     DEFAULT_CACHE,
     DEFAULT_REPO,
@@ -70,13 +77,18 @@ def build(
         source_repo = repo if repo != DEFAULT_REPO else f"local/{docs.resolve().name}"
         entities, claims = compile_repo_docs(docs, source_repo)
         repo = source_repo
+        kind, source = KIND_DOCS, docs
     else:
         if not cache.exists():
             typer.echo(f"No cache at {cache} — run the connector fetch first.", err=True)
             raise typer.Exit(1)
         entities, claims = compile_cached_threads(cache, repo)
+        kind, source = KIND_CACHE, cache
     skills = collect_certified(skills_store())
     brain_dir = get_brain_dir()
+    # Certified skills are folded into the artifact, so they are compilation
+    # inputs exactly like the source corpus is (ADR-0020).
+    inputs = {**digest_inputs(kind, source), **digest_texts(skills, prefix="skills/")}
     manifest = write_artifact(
         brain_dir,
         workspace_id="spike",
@@ -86,6 +98,7 @@ def build(
         claims=claims,
         relationships=[],
         skills=skills,
+        attestation=build_attestation(kind=kind, source=source, repo=repo, inputs=inputs),
     )
     elapsed = time.perf_counter() - start
     typer.echo(

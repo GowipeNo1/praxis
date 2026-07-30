@@ -38,6 +38,10 @@ class BrainManifestContract:
     claims: int
     generated_at: str
     enriched_hash: Optional[str] = None  # sha256 of the enriched (deterministic) claim content
+    # Reproducible-compilation attestation (ADR-0020): input digests + toolchain +
+    # config + output hash, so a party with source access can re-run and compare.
+    # Lives here because manifest.json is outside `brainHash` by construction.
+    attestation: Optional[Dict[str, Any]] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -54,6 +58,7 @@ class BrainManifestContract:
             "knowledgeNodes": self.knowledge_nodes,
             "claims": self.claims,
             "generatedAt": self.generated_at,
+            "attestation": self.attestation,
         }
 
     @classmethod
@@ -71,4 +76,5 @@ class BrainManifestContract:
             knowledge_nodes=data.get("knowledgeNodes", 0),
             claims=data.get("claims", 0),
             generated_at=data.get("generatedAt", ""),
+            attestation=data.get("attestation"),
         )

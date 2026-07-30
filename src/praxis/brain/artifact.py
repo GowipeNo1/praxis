@@ -94,8 +94,13 @@ def write_artifact(
     skills: Optional[Dict[str, str]] = None,
     decisions: Optional[Dict[str, str]] = None,
     enriched_claims: Optional[List[ClaimContract]] = None,
+    attestation: Optional[Dict] = None,
 ) -> BrainManifestContract:
-    """Write a deterministic brain artifact to `brain_dir`. Returns the manifest."""
+    """Write a deterministic brain artifact to `brain_dir`. Returns the manifest.
+
+    `attestation` (ADR-0020) is embedded in the manifest, which brain_hash
+    excludes — so recording how the artifact was compiled never changes it.
+    """
     brain_dir.mkdir(parents=True, exist_ok=True)
 
     entities_sorted = sorted(entities, key=lambda e: e.id)
@@ -146,6 +151,9 @@ def write_artifact(
         knowledge_nodes=len(entities_sorted),
         claims=len(claims_sorted),
         generated_at=datetime.now(timezone.utc).isoformat(),
+        # The caller cannot know the hash before we compute it, so the output
+        # side of the attestation is stamped here.
+        attestation=None if attestation is None else {**attestation, "outputHash": brain_hash},
     )
     (brain_dir / MANIFEST_FILE).write_text(
         json.dumps(manifest.to_dict(), indent=2, sort_keys=True) + "\n", encoding="utf-8"
