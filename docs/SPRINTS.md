@@ -4,7 +4,7 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4.
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1.
 
 **Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
 
@@ -18,11 +18,11 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 1. ~~**S-IN1**~~ — DONE 2026-07-30 (`8f3612e`)
 2. ~~**S-P2**~~ — DONE 2026-07-30 (`6a0e728`); gate MET on all three clauses. **S-K3 and the whole product chain below are now unblocked**, and adding a connector means adding one `praxis.connectors.sources` row, not four call sites
 3. ~~**S-X4**~~ — DONE 2026-07-30 (`f122c43`, ADR-0020); the zkVM probe's boundary is now measured, not guessed
-4. **S-K3** — Confluence/Notion connector — **NEXT in the product chain.** S-P2's registry is its entry point (one `Source` row = CLI flag + attestation kind + digest set) and its `test_connector_surface.py` will fail the sprint if the connector ships without one; S-P2 also left `oauth_core`'s providers as the stated extension of that test, once the auth command exists
+4. ~~**S-K3**~~ — DONE 2026-07-30 (`48d6e30`); Confluence connector + `praxis auth` CLI, gate MET on clause 2, **NARROWED on clause 1** — `ATLASSIAN.client_id` ships empty, so the fetch half is tested against a local fake serving documented v2 payload shapes and **no real space has been touched**. Until a founder registers a public 3LO client, no material may say Confluence ingest is *exercised* — only *implemented and tested against documented payload shapes*
 5. ~~**S-IN3a**~~ — DONE 2026-07-30 (`2911ee5` + praxis-cli `698ea58`); gate MET on clauses 1 and 3, clause 2's *touch* OPEN (no physical key on the build machine — see ADR-0018)
-6. **S-G1** — graded-confidence resolution (kernel-only, no dependency on the tracks above)
+6. ~~**S-G1**~~ — DONE 2026-07-30 (`9a08b74`); gate MET on all four clauses — resolved-bucket precision 1.000 (111/111) on a 150-row hand-audited holdout, flat `confidence=0.9` replaced by six strategy bands, ADR-0001 unchanged. **S-G2 is now unblocked** (its strategy chain and its `external` bucket both exist)
 7. **S-X1 → S-X2** — Merkle-sealed brain → verifiable answers
-8. **S-G2** — package-manifest resolution (depends on S-G1's resolution strategy)
+8. **S-G2** — package-manifest resolution — **NEXT in the S-G track.** Consumes S-G1's `resolve_import()`: a manifest scan runs *before* a bare specifier falls to `external` (0.50), shrinking the bucket S-G1 measured at 34/150 on the donor tree
 9. **S-IN3b** — zk-MCP Phase 0 (ADR-0016)
 10. **S-G3** — git-diff-scoped incremental compilation
 11. **S-K4** — live Slack app (replaces export-ZIP-only)
