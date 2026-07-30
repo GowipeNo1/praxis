@@ -15,6 +15,17 @@ def get_brain_dir() -> Path:
     return Path.home() / ".praxis" / "brain"
 
 
+def get_incremental_dir() -> Path:
+    """Where the incremental-compilation cache lives (S-G3).
+
+    Repo-local, never user-level: the cache is keyed to one checkout's commits,
+    so it belongs beside that checkout and is disposable — deleting it costs one
+    full rebuild.
+    """
+    env = os.environ.get("PRAXIS_INCREMENTAL_DIR")
+    return Path(env) if env else Path.cwd() / ".praxis" / "incremental"
+
+
 def get_config_dir() -> Path:
     """Where per-provider connector credentials live (ADR-0011 §4).
 

@@ -105,17 +105,55 @@ def compile_source(source: Source, path: Path, label: str, link: Optional[str] =
 
     Every connector feeds the identical ConversationCompiler, so faithfulness and
     permalinks (ADR-0001) hold the same way whichever source the user picked, and
-    the partner path stays third-party-LLM-free (ADR-0005)."""
+    the partner path stays third-party-LLM-free (ADR-0005).
+
+    Extraction is git-diff-scoped (S-G3): when `path` is a git worktree and a
+    prior compilation of this same (source, path, label) is cached, the chunks of
+    files git reports as unchanged are not re-extracted — their rows are replayed
+    from the cache at the position a full rebuild would have produced them, so the
+    result is identical row-for-row and in order. Where git cannot answer,
+    `incremental.plan` reuses nothing and this is the original full compile.
+
+    Note the scope, so nobody reads more into it: this skips *extraction*, not
+    ingest — `source.ingest` still walks and chunks the whole corpus, because the
+    connector protocol has no per-file entry point. Adding one is the upgrade
+    path if walking ever dominates."""
+    from praxis.compiler import incremental
     from praxis.compiler.providers.conversation import ConversationCompiler
+    from praxis.contracts.claim_contract import ClaimContract
+    from praxis.contracts.entity_contract import EntityContract
 
     _, chunks = source.ingest(path, "ws", label if source.takes_repo else link)
+    reuse = incremental.plan(source.name, Path(path), label)
     comp = ConversationCompiler()
+
     entities, claims = {}, []
+    rows: incremental.Rows = {}
+    replayed = set()
     for ch in chunks:
-        ents, cl, _ = comp.compile_chunk(ch, "ws")
+        if ch.path in reuse.paths:
+            # A path's chunks are contiguous, and its cached rows were recorded
+            # in that same chunk order — so replaying them all at its first chunk
+            # reproduces the full-rebuild sequence exactly.
+            if ch.path in replayed:
+                continue
+            replayed.add(ch.path)
+            row = reuse.rows[ch.path]
+            rows[ch.path] = row
+            ents = [EntityContract.from_dict(d) for d in row["entities"]]
+            cl = [ClaimContract.from_dict(d) for d in row["claims"]]
+        else:
+            ents, cl, _ = comp.compile_chunk(ch, "ws")
+            row = rows.setdefault(ch.path, {"entities": [], "claims": []})
+            row["entities"].extend(e.to_dict() for e in ents)
+            row["claims"].extend(c.to_dict() for c in cl)
         for e in ents:
             entities[e.id] = e
         claims.extend(cl)
+
+    # `rows` is built from the chunks that actually appeared, so a file deleted
+    # since the cached commit drops out of it — and its claims with it.
+    incremental.save(reuse, rows)
     return list(entities.values()), claims
 
 
