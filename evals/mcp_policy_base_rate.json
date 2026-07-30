@@ -1,0 +1,38 @@
+{
+  "corpus": {
+    "path_basename": "claims.jsonl",
+    "sha256": "da435f1c5077d646376d47ca65dc355f61317a9d96b49238851724a464c54335",
+    "claims_total": 190505,
+    "claims_sampled": 190505,
+    "seed": "adr0016"
+  },
+  "policies": {
+    "content": {
+      "allowed_paths": [
+        "**"
+      ],
+      "blocked": 25,
+      "passed": 190480,
+      "block_rate": 0.0001,
+      "reason_histogram": {
+        "sensitive file": 27,
+        "pii pattern": 8
+      }
+    },
+    "scoped": {
+      "allowed_paths": [
+        "docs/**",
+        "src/**",
+        "tests/**"
+      ],
+      "blocked": 165059,
+      "passed": 25446,
+      "block_rate": 0.8664,
+      "reason_histogram": {
+        "path outside skill scope": 266023,
+        "sensitive file": 27,
+        "pii pattern": 8
+      }
+    }
+  }
+}

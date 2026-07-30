@@ -76,6 +76,51 @@ logically prior to the proof half — there is nothing to prove compliance *with
 sensitivity decision exists that a filter cannot make. S-ZK1 should be scoped in that
 order, and it is not opened by this result.
 
+## Addendum — base rate on a real brain (S-IN3b, same day, founder authorised the data)
+
+The 30-payload set measures whether the filter *can* separate safe from unsafe. It cannot
+say how often that distinction arises in traffic that actually occurs. Measured on the
+founder's local compiled brain — **190,505 real served claims**, `claims.jsonl`
+sha256 `da435f1c5077d646376d47ca65dc355f61317a9d96b49238851724a464c54335` — by
+`tools/adr0016_base_rate.py`, which builds one realistic outbound `ask` payload per claim
+and runs `check_payload`. Fully deterministic and offline: **no LLM, no network, nothing
+left the machine**, so invariant 6 holds even though the corpus is private. Aggregates in
+`evals/mcp_policy_base_rate.json`; **raw claims are not committed and must not be.**
+
+| policy | allowed_paths | blocked | block rate | reasons |
+|---|---|---|---|---|
+| `content` | `**` (isolates the credential/PII/size rules) | **25 / 190,505** | **0.0001** | sensitive-file 27, PII 8 |
+| `scoped` | `docs/** src/** tests/**` | 165,059 / 190,505 | 0.8664 | path-outside-scope 266,023 (+ the same 35) |
+
+**Two findings, both sharper than the labeled set could give.**
+
+1. **The content rules essentially never fire on real traffic — and when they do they are
+   almost always wrong.** All 25 blocks were audited (the whole population, not a sample):
+   **10** were blocked because a *filename* contains "secret"/"credentials" while the payload
+   carried only a symbol name (`private encryptionKey` in a `secret_manager.ts`); **7** were
+   digit runs read as phone numbers (GitHub comment ids, a Cloud Run project number); **4**
+   were documentation *prose mentioning* a path such as `tests/.env*`; **3** were
+   `.env.example` templates, which exist to be public; **1** was a public OSS commit
+   author's email — the only defensible block in the set. **Precision on real traffic ≈ 0.04,
+   with zero true leaks caught.** The credential and private-key rules — the filter's whole
+   reason to exist — fired **not once** in 190,505 payloads.
+2. **All of the filter's real-world behaviour is scope enforcement, which is a configuration
+   statement, not a sensitivity judgment.** Under a realistic skill policy, 86.6% of served
+   claims are blocked solely because their path is outside the allowlist. That number is a
+   property of how the allowlist was written, not of whether anything sensitive was about to
+   leave; move the allowlist and it moves with it.
+
+Meanwhile the classes Phase 0 named as invisible are demonstrably present in the same
+corpus and passed: proprietary auth internals, an internal recon directory of a third
+party's sourcemaps, unreleased planning notes. Nothing in the filter saw them, because
+nothing in their *shape* differs from the 190,480 benign claims around them.
+
+This strengthens the Phase 0 conclusion rather than changing it: the deterministic filter's
+usable contribution is scope enforcement and out-of-scope-path denial. As a *content*
+control it is, on real traffic, a near-pure false-positive generator. Any next phase must
+decide sensitivity by meaning; a proof layer over a shape filter would be proving the
+honest application of a control that does not work.
+
 ## Consequences
 
 - **If Phase 0 succeeds:** the entire zk-MCP gateway collapses to a deterministic policy filter — no cryptography needed, a much smaller and more defensible build, no research risk.
