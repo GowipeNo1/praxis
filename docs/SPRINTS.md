@@ -4,7 +4,7 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below).
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below), S-M1 (gate met on all three clauses; the executor end of the audit chain now exists, but **attribution is only as strong as the identity behind it** — local execution is `PRAXIS_IDENTITY`/profile, so one operator can execute as any name; only the gateway's session `sub` is authenticated — see below).
 
 **All pushed as of 2026-07-30** (`origin/main` = `c02c8f3`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
@@ -32,8 +32,8 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 13. ~~**S-X5**~~ — DONE 2026-07-30 (`5358f7a`, ADR-0024); a draft may declare `quorum: 2` / `certifiers: …` and does not seal until m distinct named approvers have signed; every approval is its own hash-chained log entry and all of them are stamped into the sealed frontmatter. **Limit that travels with it:** identity is still `PRAXIS_IDENTITY`/local profile, so **one operator holding the store can approve as each name in turn and it verifies** — this defeats unilateral certification by a distinct person, not impersonation of the set. Not multi-party non-repudiable until ADR-0018 key-signing binds each approval. **The S-X track now has only S-X6 open** (waiting on S-IN3c)
 14. ~~**S-K5**~~ — DONE 2026-07-31 (`862c8fe`); Jira project connector — tickets *and* comments, each comment its own cited chunk; one registry row, so `--jira` builds and `verify --recompute` reproduces it. Gate MET **against the S-K track's standing gate, because S-K5 shipped no Gate line of its own** (recorded, not invented). **Two limits travel with it:** **Linear is not implemented** (it needs a new OAuth provider profile and a GraphQL client; only Jira reuses `oauth_core.ATLASSIAN`), and **no real Jira site has been touched** — the fetch half runs against a local fake serving the documented v3 shapes, so Jira ingest is *implemented and tested against documented payload shapes*, never *exercised*
 15. ~~**S-IN3c**~~ — DONE 2026-07-31 (`280a4fc`, ADR-0017); the sprint's Gate is MET (the probe ran to its own eval discipline) and **the probe itself FAILED clause 3** — that failure is the deliverable. One rule class ("a def added to library code is fully annotated"), checker inferring from each file's own adherence whether the convention is in force at all: **in-sample 1.000/1.000, held-out (flask, never tuned against) precision 0.700 / recall 0.875**. Precision does not clear the judge-tier 1.000. **Limit that travels with it:** file adherence is not a sufficient signal for *is this convention in force* — no threshold clears both splits (0.25–0.30 → in-sample 1.000/1.000, held-out precision 0.700; 0.40 → held-out 1.000/0.875, in-sample recall 0.750), because praxis holds a low-adherence file to the convention and flask does not. **The checker is wired into nothing**, and **S-NS1 does not open** (its precondition was this probe passing). **S-X6** must now choose a fingerprinting approach that does not rest on this result
-16. **S-M1** — **NEXT** — audit trail's missing half: who executed (the M track's "runs after S-P2" precondition is satisfied as of `6a0e728`; it stays here on cost, not on dependency)
-17. **S-IN3d** — zkVM probe (ADR-0015), scoped by S-X4's boundary
+16. ~~**S-M1**~~ — DONE 2026-07-31 (`83f66d1` + praxis-cli `cc6779b`); gate MET on all three clauses — the execution log carries an actor, two gateway members are distinguishable in it, and `praxis skills chain` prints executed-by → skill → source line → approver from one command. **Limits that travel with it:** attribution is only as strong as the identity behind it — locally that is `PRAXIS_IDENTITY`/the local profile, so **one operator can execute as any name** (S-X5's limit, restated for the executor end); only the gateway's GitHub session `sub` is authenticated. Pre-S-M1 rows carry no actor and read as `unattributed` forever. The identity never enters the ADR-0008 telemetry counters, so no aggregate exists anywhere
+17. **S-IN3d** — **NEXT** — zkVM probe (ADR-0015), scoped by S-X4's boundary
 18. **S-M2** — membership you can see and revoke
 19. **S-ZK1 / S-NS1 / S-DORA1** — gated builds, each opening only when its probe (10, 14, or DORA's own Phase 0) resolves
 20. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
@@ -412,7 +412,35 @@ Evals: `tests/test_jira_connector.py` baselined **RED** (collection error — no
 
 **Why now.** `positioning.md` argues *governed* multiplayer — "a rule your teammate approved, steering your agent" — and the serving layer backs it: owner writes, members read, GitHub identity, tested four ways in `tests/test_gateway_auth.py`. Two features that claim implies are missing, and both are things a partner's security review asks for before a pitch does. Runs after S-P2 so each is written once. **Deliberately not in this track:** live co-presence in the YC-RFS sense. `positioning.md` and `application_form_2026_fall.md` already state ours is asynchronous and "closer to git than to a shared cursor"; that answer stays exactly as written until S-M3 ships, per S-R2's rule against a claim outrunning the code.
 
-### S-M1 — the audit trail's missing half: who executed
+### S-M1 — the audit trail's missing half: who executed — COMPLETE (2026-07-31), Gate MET
+
+All three clauses hold. `skill_reads.jsonl` rows now carry `actor`; over the
+gateway that is the authenticated session `sub`, so two members of one workspace
+are distinguishable in one log (asserted end-to-end through a real two-session
+gateway, not a stub). `praxis skills chain` joins the two halves that were built
+a sprint apart — the ADR-0023 transparency log and the execution log — and
+prints, from one command: **executed by → certified skill → the source line it
+cites → approving human.** An execution of a skill with no recorded
+certification is shown with an empty approver list rather than dropped: that
+absence is the audit finding. On the client, `praxis mcp` serves as the logged-in
+profile and `status` breaks executions down per actor. Commits `83f66d1`
+(kernel) + praxis-cli `cc6779b`; evals `tests/test_execution_identity.py`
+baselined RED, now 8/8; suite 540 pass / 5 skip; praxis-cli 1213 pass / 3 skip;
+faithcheck 38/38, real-ruff invariant RUN. **No new ADR** — the sprint's own
+Boundary line scopes this inside ADR-0008 (local-only, nothing outbound) and
+ADR-0009 (the identity already stamped on an approval); nothing new was decided.
+
+**Three limits travel with it.** (1) **Attribution is as strong as the identity
+behind it, which is exactly S-X5's recorded limit** — locally the actor is
+`PRAXIS_IDENTITY` or the local profile name, so one operator can execute as any
+name; on the gateway it is a verified GitHub session `sub`, which is the only
+place attribution is actually authenticated. No material may call the local
+execution log non-repudiable. (2) **Pre-S-M1 rows have no actor and never will**
+— they read as `unattributed`, and any "who used what" number spanning them
+undercounts. (3) The identity deliberately does **not** reach the ADR-0008
+telemetry counters, which still record no identities at all — so the per-actor
+view exists only on the machine (or the customer's own workspace) that produced
+it, and there is no aggregate anywhere.
 
 - **Goal:** close the chain the moat claims — "executed action → certified skill → source line → approving human".
 - **Why:** S-R4 shipped the approver end. The executor end does not exist — `skill_reads.jsonl` records `{skill, at}` and nothing more, and telemetry has no per-user field — so "every certification upgrades every teammate's agent" is currently unmeasurable.
