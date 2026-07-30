@@ -22,3 +22,5 @@ brag-output-*/
 *.mp4
 # third-party clone kept for architecture reference only, never committed
 codebase-memory-mcp/
+# Rust build output from the ADR-0015 zkVM probe (crates + receipt are committed)
+tools/zkvm_probe/**/target/

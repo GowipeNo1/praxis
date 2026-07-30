@@ -1,0 +1,15 @@
+{
+  "adr": "ADR-0015",
+  "batch_sha256": "1a20cb59646fb9b5b0592cb39018e792cd93527d9bfda76fdfb0bb08e57e0f1c",
+  "claims_proved": 100,
+  "cycles": 3178496,
+  "dev_mode": false,
+  "host": "Linux 6.6.87.2-microsoft-standard-WSL2 12 cores",
+  "journal_bytes": 26568,
+  "proving_seconds": 565.953525081,
+  "receipt_bytes": 1106640,
+  "segments": 4,
+  "source_bytes": 265057,
+  "toolchain": "Installed components: -------------------- cargo-risczero * 3.0.6 cpp * 2024.1.5 r0vm * 3.0.6 rust * 1.97.0 rzup home: /home/prabh/.risc0 ",
+  "user_cycles": 2699813
+}
