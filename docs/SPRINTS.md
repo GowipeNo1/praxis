@@ -555,7 +555,7 @@ filing until the gate passes.
   Also verified by hand on a real 49-file corpus. `--cache` inputs are digested by
   directory sweep (a superset of what is compiled — over-reports, never under-).
 
-### S-X1 — Merkle-sealed brain: partial verification without the whole artifact
+### S-X1 — Merkle-sealed brain: partial verification without the whole artifact (COMPLETE 2026-07-30, `0f89938`; ADR-0021)
 
 - **Goal:** augment the ADR-0003 single-hash seal with a **Merkle root over
   per-claim/per-skill leaves**, so a consumer verifies ONE served skill with a
@@ -567,6 +567,13 @@ filing until the gate passes.
 - **Gate:** inclusion proof for a served skill verifies against the root on a machine
   holding nothing but root + proof; tampered leaf or forged proof rejected; existing
   seal tests untouched-green. RED first.
+- **Result: MET, all clauses.** `tests/test_merkle_seal.py` baselined RED at collection
+  → 16/16; suite 417 pass / 5 skip; `test_brain_artifact.py` untouched-green.
+  "Machine holding nothing but root + proof" is stood in for by a subprocess that runs
+  **after the artifact directory is deleted**, given only `{path, content, proof, root}`
+  as JSON — it imports the verifier, nothing else (a verifier with no praxis import is
+  S-X2's gate). Forgery clause covers tampered content, forged sibling, truncated proof,
+  swapped sibling order, and leaf replay under another path.
 
 ### S-X2 — Verifiable answers: every served claim carries its inclusion proof (needs S-X1)
 
