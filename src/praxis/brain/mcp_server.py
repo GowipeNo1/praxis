@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import re
 import sqlite3
 import threading
@@ -286,7 +287,7 @@ class BrainMCPServer:
         if name == "graph":
             return self._graph(arguments.get("entity", ""))
         if name == "skills":
-            return self._skills(arguments.get("name"))
+            return self._skills(arguments.get("name"), actor=actor)
         if name == "get_context":
             from praxis.brain.onboarding import get_context
             ctx = get_context(self._brain, arguments.get("task", ""),
@@ -382,7 +383,7 @@ class BrainMCPServer:
             "relationships": rels,
         }
 
-    def _skills(self, name: Optional[str]) -> Dict:
+    def _skills(self, name: Optional[str], *, actor: Optional[str] = None) -> Dict:
         skills_dir = self._brain.brain_dir / "skills"
         if not skills_dir.exists():
             return {"files": []}
@@ -391,18 +392,27 @@ class BrainMCPServer:
             if not target.exists() or target.parent != skills_dir:
                 raise FileNotFoundError(f"No such skill file: {name}")
             content = target.read_text(encoding="utf-8")
-            self._record_skill_read(name)  # executions/week meter (G6a)
+            self._record_skill_read(name, actor)  # executions/week meter (G6a)
             return {"name": name, "content": content, **self.proof_block(f"skills/{name}")}
         return {"files": sorted(p.name for p in skills_dir.glob("*.md"))}
 
-    def _record_skill_read(self, name: str) -> None:
-        """Append a timestamped read of a certified skill — the executions/week
-        meter. An agent reading a certified skill IS an execution. Local file
-        only, never transmitted (ADR-0008). Fail-open: metering must never break
-        serving."""
+    def _record_skill_read(self, name: str, actor: Optional[str] = None) -> None:
+        """Append a timestamped, attributed read of a certified skill — the
+        executions/week meter. An agent reading a certified skill IS an execution.
+        Local file only, never transmitted (ADR-0008). Fail-open: metering must
+        never break serving.
+
+        `actor` (S-M1) is the executor end of the audit chain: the authenticated
+        session subject when the transport knows one (gateway), else the local
+        `PRAXIS_IDENTITY` — the same identity ADR-0009 stamps on an approval, so
+        certifier and executor are comparable names. Never invented: an unknown
+        actor stays null rather than becoming "local" or a machine fingerprint.
+        This row stays in the local/workspace log; it must not reach the
+        ADR-0008 telemetry counters, which record no identities at all."""
         try:
             meter = self._brain.brain_dir.parent / "skill_reads.jsonl"
-            rec = {"skill": name, "at": datetime.datetime.now().isoformat(timespec="seconds")}
+            rec = {"skill": name, "at": datetime.datetime.now().isoformat(timespec="seconds"),
+                   "actor": actor or os.environ.get("PRAXIS_IDENTITY") or None}
             with meter.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rec) + "\n")
             if self._on_skill_read is not None:

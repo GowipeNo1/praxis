@@ -13,14 +13,16 @@ precision-filtered first, otherwise the raw deterministic candidates are used
 """
 from __future__ import annotations
 
+import json
 import os
+import re
 from pathlib import Path
 from typing import Dict, List, Optional
 
 import typer
 
 from praxis.brain import quorum
-from praxis.brain.transparency import append_event, log_path, sealed_bytes
+from praxis.brain.transparency import append_event, log_path, read_log, sealed_bytes
 from praxis.connectors.sources import SOURCES, Source
 from praxis.distiller.skill_distiller import (
     SkillDraft,
@@ -178,6 +180,69 @@ def revoke_skill(name: str, store: Path, certifier: Optional[str] = None) -> str
     target.unlink()
     append_event(store, event="revoke", skill=name, content=content, certifier=certifier)
     return name
+
+
+# ── the four-link audit chain (S-M1) ───────────────────────────────────────────
+
+_EVIDENCE_LINK = re.compile(r"\[evidence\]\(([^)]+)\)")
+
+
+def _skill_sources(name: str, store: Path, brain_dir: Path) -> List[str]:
+    """The source permalinks a skill's steps cite, in order, deduped.
+
+    Certified store first, sealed brain second: a revoked skill is gone from the
+    store but its past executions still name it, and the brain copy is what was
+    actually served."""
+    for candidate in (_certified_dir(store) / name, Path(brain_dir) / "skills" / name):
+        if candidate.exists():
+            urls = _EVIDENCE_LINK.findall(candidate.read_text(encoding="utf-8"))
+            return list(dict.fromkeys(urls))
+    return []
+
+
+def execution_chain(
+    store: Path, brain_dir: Path, skill: Optional[str] = None, limit: Optional[int] = None
+) -> List[Dict]:
+    """One row per recorded execution: who ran it -> which certified skill ->
+    the source lines it cites -> the humans who approved it.
+
+    The two halves were built a sprint apart and never joined: approvals live in
+    the ADR-0023 transparency log, executions in `skill_reads.jsonl`. This reads
+    both and nothing else — no network, no aggregation, no new store.
+
+    A skill with no recorded certification yields `approvers: []` rather than
+    being dropped: an execution of something nobody approved is the finding.
+    """
+    meter = Path(brain_dir).parent / "skill_reads.jsonl"
+    if not meter.exists():
+        return []
+    approvers: Dict[str, List[str]] = {}
+    for e in read_log(store):
+        if e.get("event") in ("certify", "approve") and e.get("certifier"):
+            named = approvers.setdefault(e["skill"], [])
+            if e["certifier"] not in named:
+                named.append(e["certifier"])
+        elif e.get("event") == "revoke":
+            approvers.pop(e["skill"], None)
+
+    rows: List[Dict] = []
+    for line in meter.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            rec = json.loads(line)
+        except ValueError:
+            continue  # a malformed row is not a chain; skip it rather than guess
+        if skill is not None and rec.get("skill") != skill:
+            continue
+        rows.append({
+            "actor": rec.get("actor"),
+            "at": rec.get("at"),
+            "skill": rec.get("skill"),
+            "sources": _skill_sources(rec.get("skill", ""), store, brain_dir),
+            "approvers": approvers.get(rec.get("skill"), []),
+        })
+    return rows[-limit:] if limit else rows
 
 
 # ── claim sourcing (every registered ingest connector) ──────────────────────────
@@ -342,6 +407,30 @@ def approve(name: str = typer.Argument(..., help="Draft filename to certify.")) 
         typer.echo(f"approval recorded ({have} of {need}: {approvers}) — not yet certified.")
         return
     typer.echo(f"certified -> {target}")
+
+
+@app.command()
+def chain(
+    skill: str = typer.Option(None, "--skill", help="Only executions of this skill."),
+    limit: int = typer.Option(20, "--limit", help="Show the last N executions."),
+) -> None:
+    """Who executed what, and who approved it — the four-link audit chain.
+
+    executed by -> certified skill -> the source line it cites -> approving human.
+    Local files only (ADR-0008): the execution log beside the brain and the
+    ADR-0023 transparency log in the skills store."""
+    from praxis.paths import get_brain_dir
+
+    store = skills_store()
+    rows = execution_chain(store, get_brain_dir(), skill=skill, limit=limit)
+    if not rows:
+        typer.echo("No executions recorded yet (a certified skill served over MCP is one).")
+        return
+    for r in rows:
+        typer.echo(f"{r['at']}  {r['actor'] or '<unattributed>'}  executed  {r['skill']}")
+        typer.echo(f"    approved by: {', '.join(r['approvers']) or '<no certification recorded>'}")
+        for url in r["sources"]:
+            typer.echo(f"    cites: {url}")
 
 
 @app.command()
