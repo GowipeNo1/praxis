@@ -429,7 +429,26 @@ An audit of the whole track at S-R8 close found items that **no sprint owned**. 
 - **Eval-first gate:** a labeled holdout of real imports/calls across already-cached repos (resolved-internal / external / ambiguous), baselined RED before the strategy chain lands.
 - **Gate:** holdout precision on the "resolved" bucket matches a hand audit; every claim carries a real (non-constant) confidence tied to its strategy; faithfulness unchanged (object still verbatim substring of evidence); suite green. Commit.
 
-### S-G2 — Package-manifest resolution for bare imports
+### S-G2 — Package-manifest resolution for bare imports — COMPLETE (2026-07-30), Gate MET
+
+Shipped as `src/praxis/compiler/extractors/package_map.py` + a `package_map=` argument on
+`resolve_import` / `TreeSitterCompiler` / `build_default_registry(repo_root=)`. New
+`package-manifest` band at 0.90, between `relative-path` (0.95) and `external` (0.50).
+tree-sitter claims also gained `metadata["evidence_url"]`, read from the chunk's own
+permalink — the Gate's "working evidence permalink" clause had no way to hold without it,
+since the provider previously emitted none. Commit `cf4062b`; detail in `SHARED_TASK_NOTES.md`.
+
+**The probe is the story.** A first pass trusted any nested manifest and produced 44 names on
+the donor tree — including clones of `express`, `axios`, `supabase-js`, `fastapi` under a
+benchmark fixture dir, each declaring its upstream name. A file importing the *dependency*
+`express` would have resolved at 0.90 to a benchmark fixture: precisely the wrong-at-high-
+confidence failure S-G1 exists to prevent. A nested manifest is now trusted only when a root
+workspace file of its own ecosystem declares it (npm `workspaces`, Cargo `[workspace] members`,
+`[tool.uv.workspace] members`, `go.work use`), and nested git checkouts are skipped outright.
+Donor tree: 44 → 3 names, 24.8s → 0.06s. **The honest consequence: eldrion-os is not a
+workspace monorepo, so S-G1's 34/150 external bucket shrinks by zero rows there** — the
+capability is real and tested on a workspace monorepo fixture, and no material may claim a
+measured shrink on the donor corpus.
 
 - **Goal:** a bare import like `@myorg/pkg` or an unqualified internal package resolves to an in-repo module when a manifest says so, instead of defaulting into S-G1's external bucket.
 - **Why second:** directly shrinks S-G1's "external" bucket — in a monorepo most bare specifiers ARE internal, just not relatively-pathed.
