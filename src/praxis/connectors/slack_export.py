@@ -1,15 +1,27 @@
-"""Slack export-ZIP connector — ingest a workspace export into the pipeline (S7).
+"""Slack connector — a workspace into the pipeline, exported or live (S7, S-K4).
 
-Mirrors `github_threads.ingest` (the pure/offline half): a user-provided Slack
-export ZIP -> Documents + Chunks, one chunk per authored message,
-language="conversation" so the ConversationCompiler claims rule-spans with
-faithfulness + permalinks for free. The network fetch half (a Slack API app +
-consent/DPA flow) is deferred — the export ZIP is the v0 input.
+Two responsibilities, the split every connector here uses:
+
+  fetch_workspace(...)  network, one-time: the Slack Web API -> an export-layout ZIP.
+  ingest(...)           pure, offline, deterministic: that ZIP -> Documents + Chunks.
+
+S-K4's gate is byte-for-byte parity between a live workspace and a manual export
+on the same channel, so **there is one ingest path, not two**: the live fetch
+writes the documented export layout and `ingest` — unchanged since S7 — compiles
+it. Parity is therefore structural rather than maintained by hand, and a second
+copy of the redaction rule never comes into existence.
+
+Chunks are one per authored message, language="conversation", so the
+ConversationCompiler claims rule-spans with faithfulness + permalinks for free.
 
 PRIVACY (S7 gate): every message is run through `redact()` BEFORE a chunk is
 constructed, and the chunk checksum is over the REDACTED text — raw PII is never
-persisted. Stdlib only (zipfile + json); no third-party Slack SDK for the export
-path, and no better parser exists for the documented export layout.
+persisted. Note the boundary honestly: the *fetch cache* is raw API JSON, exactly
+as `praxis fetch` and `praxis confluence fetch` cache theirs; redaction is the
+gate on what enters the brain, on the user's own machine either way.
+
+Stdlib only (zipfile + json + urllib); no `slack_sdk` — the four read methods
+below are three URL builds and a cursor loop (reuse ladder rung 3).
 
 Slack export layout:
   channels.json                 [{id, name}, ...]
@@ -17,23 +29,42 @@ Slack export layout:
   <channel-name>/<YYYY-MM-DD>.json   [{type:"message", user, text, ts}, ...]
 
 Permalinks: export ZIPs contain none; an archive URL is constructed only when a
-`team_domain` is supplied (else the chunk carries no url — honest, not faked).
+`team_domain` is supplied (else the chunk carries no url — honest, not faked). A
+live fetch records the domain `auth.test` itself reports (`read_team_domain`), so
+it is never a user-typed guess at someone else's workspace.
+
+Stays inside ADR-0006: fetch, cache, and compile all happen on the user's
+machine, and this module imports nothing from `praxis.cloud`.
 """
 from __future__ import annotations
 
+import datetime as _dt
 import hashlib
 import json
+import urllib.error
+import urllib.parse
+import urllib.request
 import uuid
 import zipfile
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from praxis.contracts.chunk_contract import ChunkContract
 from praxis.contracts.document_contract import DocumentContract
 from praxis.connectors.redact import redact
 
 LANGUAGE = "conversation"
+SLACK_API = "https://slack.com/api"
+MAX_RESPONSE_BYTES = 32 * 1024 * 1024
+PAGE_LIMIT = 200
 _NS = uuid.NAMESPACE_URL
+# Written by a live fetch, ignored by `load_export` (a real export carries extra
+# top-level files too). Holds only what the workspace told us about itself.
+_FETCH_META = "praxis_fetch.json"
+
+
+class SlackError(Exception):
+    """A refused token, a workspace that answered `ok: false`, a hostile payload."""
 
 
 def _doc_id(workspace: str, channel: str) -> str:
@@ -144,3 +175,166 @@ def ingest(zip_path: Path, workspace: str, team_domain: Optional[str] = None
         documents.append(channel_to_document(channel, export, workspace))
         chunks.extend(channel_to_chunks(channel, export, workspace, team_domain))
     return documents, chunks
+
+
+def read_team_domain(zip_path: Path) -> str:
+    """The workspace domain a live fetch recorded, or "" for a manual export.
+
+    Feed it to `ingest(team_domain=...)` to get archive permalinks without the
+    user typing a domain — a typed one can name a workspace the token never had.
+    """
+    with zipfile.ZipFile(Path(zip_path)) as zf:
+        if _FETCH_META not in zf.namelist():
+            return ""
+        return json.loads(zf.read(_FETCH_META)).get("team_domain", "")
+
+
+# ── fetch (network) ─────────────────────────────────────────────────────────────
+
+
+def _safe_channel_name(channel: Dict[str, Any]) -> str:
+    """A channel name fit to be a directory inside the archive.
+
+    The name arrives in an API response and becomes a ZIP entry prefix. `zipfile`
+    writes whatever path it is given, so a name of `../../evil` from a hostile or
+    MITM'd response would produce an archive that escapes its own extraction dir.
+    Slack channel names are lowercase alphanumerics plus `-` and `_`; anything
+    else is refused rather than sanitized, because a silently-renamed channel
+    would break parity with the export it is supposed to match.
+    """
+    name = str(channel.get("name", ""))
+    if not name or not all(c.isalnum() or c in "-_" for c in name):
+        raise SlackError(f"refusing a channel name that is not a plain slug: {name!r}")
+    return name
+
+
+def _http_get(url: str, token: str) -> Any:
+    req = urllib.request.Request(url, headers={
+        "Authorization": f"Bearer {token}",
+        "Accept": "application/json",
+        "User-Agent": "praxis-connector",
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            # Bounded read: `timeout` caps latency, not payload size, and a
+            # compromised or mis-resolved endpoint could otherwise stream until
+            # memory ran out.
+            raw = resp.read(MAX_RESPONSE_BYTES + 1)
+        if len(raw) > MAX_RESPONSE_BYTES:
+            raise SlackError(f"response from {url} exceeds {MAX_RESPONSE_BYTES} bytes")
+        return json.loads(raw.decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raise SlackError(f"Slack API {exc.code} for {url}") from None
+    except urllib.error.URLError as exc:
+        raise SlackError(f"could not reach {url}: {exc.reason}") from None
+
+
+def _api_get(url: str, token: str, _get: Callable[[str, str], Any] = _http_get) -> Dict[str, Any]:
+    """One Slack call, with the `ok` flag enforced.
+
+    Slack answers **200** with `{"ok": false, "error": ...}` for a refused token,
+    a missing scope, or a channel the app was never invited to. Read as success,
+    that yields an empty workspace and a silently empty brain — the worst failure
+    a compiler has, so it is an exception here rather than a falsy return.
+    """
+    payload = _get(url, token)
+    if not isinstance(payload, dict) or not payload.get("ok"):
+        error = (payload or {}).get("error", "unknown_error") if isinstance(payload, dict) else "non_json"
+        raise SlackError(f"Slack refused {url.rsplit('/', 1)[-1]}: {error}")
+    return payload
+
+
+def _paged(url: str, token: str, key: str, *, max_items: int) -> List[Dict[str, Any]]:
+    """Follow Slack's `response_metadata.cursor` paging until the list ends."""
+    items: List[Dict[str, Any]] = []
+    cursor = ""
+    while len(items) < max_items:
+        query = {"limit": min(PAGE_LIMIT, max_items - len(items))}
+        if cursor:
+            query["cursor"] = cursor
+        payload = _api_get(f"{url}{'&' if '?' in url else '?'}{urllib.parse.urlencode(query)}", token)
+        items.extend(payload.get(key) or [])
+        cursor = ((payload.get("response_metadata") or {}).get("next_cursor") or "").strip()
+        if not cursor:
+            break
+    return items[:max_items]
+
+
+def _day(ts: str) -> str:
+    """The export's per-day filename for a message timestamp.
+
+    UTC, where a real Slack export uses the workspace's own timezone — so a live
+    fetch's *filenames* can differ from an export's by a day at the boundary.
+    Ingest is unaffected: `load_export` concatenates a channel's day files in
+    sorted order, and any monotone grouping of ascending timestamps yields the
+    same message order. Stated here so it is a known difference, not a surprise.
+    """
+    try:
+        return _dt.datetime.fromtimestamp(float(ts), _dt.timezone.utc).strftime("%Y-%m-%d")
+    except (TypeError, ValueError):
+        return "0000-00-00"
+
+
+def fetch_workspace(
+    out_zip: Path,
+    *,
+    token: Optional[str] = None,
+    api_base: Optional[str] = None,
+    channels: Optional[List[str]] = None,
+    max_channels: int = 200,
+    max_users: int = 10000,
+    max_messages: int = 5000,
+) -> Path:
+    """Live workspace -> an export-layout ZIP at `out_zip`. Returns `out_zip`.
+
+    Reads exactly what the export path reads (`conversations.list`, `users.list`,
+    `conversations.history`) and writes it in the export layout, so `ingest` is
+    the same code on both. `channels` restricts the fetch by name; the default is
+    every channel the token can list.
+    """
+    # Resolved at call time, never bound as a default and never a CLI flag: this
+    # is where the bot token is sent, so it is not something a pasted command
+    # line can redirect. Tests substitute a local fake by patching SLACK_API.
+    api_base = api_base or SLACK_API
+    if token is None:
+        import os
+
+        token = os.environ.get("SLACK_TOKEN", "")
+    if not token:
+        raise SlackError(
+            "no Slack token — set SLACK_TOKEN (see docs/connectors/slack-app.md)")
+
+    identity = _api_get(f"{api_base}/auth.test", token)
+    team_domain = urllib.parse.urlsplit(identity.get("url") or "").hostname or ""
+    team_domain = team_domain.split(".")[0]
+
+    listed = _paged(f"{api_base}/conversations.list?types=public_channel", token,
+                    "channels", max_items=max_channels)
+    wanted = set(channels or [])
+    kept = [c for c in listed if not wanted or c.get("name") in wanted]
+    names = [_safe_channel_name(c) for c in kept]  # refuse before writing anything
+
+    users = _paged(f"{api_base}/users.list", token, "members", max_items=max_users)
+
+    out_zip = Path(out_zip)
+    out_zip.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("channels.json", json.dumps(kept, indent=2, sort_keys=True))
+        zf.writestr("users.json", json.dumps(users, indent=2, sort_keys=True))
+        zf.writestr(_FETCH_META, json.dumps(
+            {"provider": "slack", "team_domain": team_domain,
+             "team_id": identity.get("team_id", ""), "channel_count": len(kept)},
+            indent=2, sort_keys=True))
+        for channel, name in zip(kept, names):
+            history = _paged(
+                f"{api_base}/conversations.history?channel={urllib.parse.quote(channel['id'])}",
+                token, "messages", max_items=max_messages)
+            # `conversations.history` returns NEWEST first; an export is oldest
+            # first, and chunk index (hence claim id) follows message order.
+            history.sort(key=lambda m: float(m.get("ts") or 0))
+            by_day: Dict[str, List[Dict[str, Any]]] = {}
+            for message in history:
+                by_day.setdefault(_day(message.get("ts", "")), []).append(message)
+            for day, messages in sorted(by_day.items()):
+                zf.writestr(f"{name}/{day}.json", json.dumps(messages, indent=2, sort_keys=True))
+    return out_zip
