@@ -86,7 +86,8 @@ class _FakeSlack:
     HTTP error code.
     """
 
-    def __init__(self, *, bad_channel_name: str | None = None):
+    def __init__(self, *, bad_channel_name: str | None = None,
+                 not_in_channel: tuple[str, ...] = ()):
         self.bearer_tokens: list[str] = []
         self.paths: list[str] = []
         outer = self
@@ -113,7 +114,10 @@ class _FakeSlack:
                     return self._json({"ok": True, "members": _USERS,
                                        "response_metadata": {"next_cursor": ""}})
                 if path == "/api/conversations.history":
-                    msgs = _HISTORY.get(params.get("channel", ""), [])
+                    channel_id = params.get("channel", "")
+                    if channel_id in not_in_channel:
+                        return self._json({"ok": False, "error": "not_in_channel"})
+                    msgs = _HISTORY.get(channel_id, [])
                     return self._json({"ok": True, "messages": list(reversed(msgs)),
                                        "has_more": False,
                                        "response_metadata": {"next_cursor": ""}})
@@ -283,6 +287,60 @@ def test_slack_fetch_is_reachable_from_the_cli(tmp_path, fake_slack, monkeypatch
     assert out.exists()
     _, chunks = slack_export.ingest(out, "ws")
     assert chunks
+
+
+# ── first-real-run regressions (2026-07-30, found by a founder against a live
+#    workspace — the exact class of bug the local fake could not surface) ────────
+
+
+def test_a_channel_the_bot_is_not_in_is_skipped_and_named_not_fatal(tmp_path):
+    """A workspace has public channels the bot was never invited to, and that is
+    the normal state. Aborting the whole fetch on the first one would mean
+    inviting the bot to every channel in the org — but a skip must be RECORDED,
+    never silent, or a partial corpus passes for a whole one."""
+    api = _FakeSlack(not_in_channel=("C02",))
+    try:
+        out = slack_export.fetch_workspace(
+            tmp_path / "live.zip", token="xoxb-TEST", api_base=api.api_base)
+    finally:
+        api.close()
+    meta = slack_export.read_fetch_meta(out)
+    assert meta["skipped_not_in_channel"] == ["random"], meta
+    assert meta["channel_count"] == 1
+    _, chunks = slack_export.ingest(out, "ws")
+    assert {c.metadata["channel"] for c in chunks} == {"engineering"}
+
+
+def test_a_failed_fetch_leaves_no_zip_for_build_to_compile(tmp_path):
+    """The bug the first live run found: the fetch died mid-loop, the partial ZIP
+    (channels.json + users.json, no messages) stayed on disk, and `build` turned
+    it into a valid, empty, sealed brain and reported success. A fetch that does
+    not finish must leave nothing behind."""
+    api = _FakeSlack(not_in_channel=("C01", "C02"))
+    out = tmp_path / "live.zip"
+    try:
+        with pytest.raises(slack_export.SlackError, match="not a member"):
+            slack_export.fetch_workspace(out, token="xoxb-TEST", api_base=api.api_base)
+    finally:
+        api.close()
+    assert not out.exists(), "a failed fetch left a ZIP that build would compile"
+    assert not list(tmp_path.glob("*.part")), "partial ZIP left behind"
+
+
+def test_a_non_membership_slack_error_still_aborts(tmp_path, fake_slack, monkeypatch):
+    """Skipping is scoped to membership. A bad token or a missing scope is a
+    broken fetch, not a channel to step over."""
+    real_get = slack_export._http_get  # capture before patching, or _refuse recurses
+
+    def _refuse(url, token, *a, **k):
+        if "conversations.history" in url:
+            return {"ok": False, "error": "missing_scope"}
+        return real_get(url, token)
+
+    monkeypatch.setattr(slack_export, "_http_get", _refuse)
+    with pytest.raises(slack_export.SlackError, match="missing_scope"):
+        slack_export.fetch_workspace(tmp_path / "live.zip", token="xoxb-TEST",
+                                     api_base=fake_slack.api_base)
 
 
 def test_connector_never_imports_the_cloud():

@@ -15,7 +15,9 @@ from typing import List, Optional
 
 import typer
 
-from praxis.connectors.slack_export import SlackError, fetch_workspace, read_team_domain
+from praxis.connectors.slack_export import (
+    SlackError, fetch_workspace, read_fetch_meta, read_team_domain,
+)
 
 app = typer.Typer(help="Fetch a live Slack workspace into an export-layout ZIP.")
 
@@ -38,6 +40,12 @@ def fetch(
     except SlackError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1)
+    meta = read_fetch_meta(out)
     domain = read_team_domain(out)
-    typer.echo(f"Fetched slack -> {out}  (compile with: praxis build --slack {out}"
-               + (f" --team-domain {domain})" if domain else ")"))
+    typer.echo(f"Fetched {meta.get('channel_count', 0)} channel(s) -> {out}")
+    skipped = meta.get("skipped_not_in_channel") or []
+    if skipped:
+        # Never a silent drop: a corpus missing channels must say which.
+        typer.echo(f"  skipped (bot not a member, /invite it): {', '.join(skipped)}")
+    typer.echo(f"  compile with: praxis build --slack {out}"
+               + (f" --team-domain {domain}" if domain else ""))

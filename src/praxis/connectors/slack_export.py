@@ -41,6 +41,7 @@ from __future__ import annotations
 import datetime as _dt
 import hashlib
 import json
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -177,16 +178,21 @@ def ingest(zip_path: Path, workspace: str, team_domain: Optional[str] = None
     return documents, chunks
 
 
+def read_fetch_meta(zip_path: Path) -> Dict[str, Any]:
+    """What a live fetch recorded about itself — {} for a manual export ZIP."""
+    with zipfile.ZipFile(Path(zip_path)) as zf:
+        if _FETCH_META not in zf.namelist():
+            return {}
+        return json.loads(zf.read(_FETCH_META))
+
+
 def read_team_domain(zip_path: Path) -> str:
     """The workspace domain a live fetch recorded, or "" for a manual export.
 
     Feed it to `ingest(team_domain=...)` to get archive permalinks without the
     user typing a domain — a typed one can name a workspace the token never had.
     """
-    with zipfile.ZipFile(Path(zip_path)) as zf:
-        if _FETCH_META not in zf.namelist():
-            return ""
-        return json.loads(zf.read(_FETCH_META)).get("team_domain", "")
+    return read_fetch_meta(zip_path).get("team_domain", "")
 
 
 # ── fetch (network) ─────────────────────────────────────────────────────────────
@@ -229,7 +235,7 @@ def _http_get(url: str, token: str) -> Any:
         raise SlackError(f"could not reach {url}: {exc.reason}") from None
 
 
-def _api_get(url: str, token: str, _get: Callable[[str, str], Any] = _http_get) -> Dict[str, Any]:
+def _api_get(url: str, token: str, _get: Optional[Callable[[str, str], Any]] = None) -> Dict[str, Any]:
     """One Slack call, with the `ok` flag enforced.
 
     Slack answers **200** with `{"ok": false, "error": ...}` for a refused token,
@@ -237,7 +243,9 @@ def _api_get(url: str, token: str, _get: Callable[[str, str], Any] = _http_get) 
     that yields an empty workspace and a silently empty brain — the worst failure
     a compiler has, so it is an exception here rather than a falsy return.
     """
-    payload = _get(url, token)
+    # Resolved at call time, not bound as a default: a default would freeze the
+    # transport at import and quietly ignore anything that replaces it.
+    payload = (_get or _http_get)(url, token)
     if not isinstance(payload, dict) or not payload.get("ok"):
         error = (payload or {}).get("error", "unknown_error") if isinstance(payload, dict) else "non_json"
         raise SlackError(f"Slack refused {url.rsplit('/', 1)[-1]}: {error}")
@@ -297,8 +305,6 @@ def fetch_workspace(
     # line can redirect. Tests substitute a local fake by patching SLACK_API.
     api_base = api_base or SLACK_API
     if token is None:
-        import os
-
         token = os.environ.get("SLACK_TOKEN", "")
     if not token:
         raise SlackError(
@@ -318,17 +324,33 @@ def fetch_workspace(
 
     out_zip = Path(out_zip)
     out_zip.parent.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(out_zip, "w", zipfile.ZIP_DEFLATED) as zf:
+    # Written to a temp path and moved into place only on success. A fetch that
+    # dies mid-loop used to leave a ZIP holding channels.json and users.json and
+    # no messages — which `build` then compiled into a perfectly valid, empty
+    # brain and called success. Same atomic-write pattern as `oauth_core.
+    # save_tokens` and `cloud/store.py`; a failed fetch now leaves nothing.
+    tmp_zip = out_zip.with_suffix(out_zip.suffix + ".part")
+    tmp_zip.unlink(missing_ok=True)
+    skipped: List[str] = []
+    with zipfile.ZipFile(tmp_zip, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("channels.json", json.dumps(kept, indent=2, sort_keys=True))
         zf.writestr("users.json", json.dumps(users, indent=2, sort_keys=True))
-        zf.writestr(_FETCH_META, json.dumps(
-            {"provider": "slack", "team_domain": team_domain,
-             "team_id": identity.get("team_id", ""), "channel_count": len(kept)},
-            indent=2, sort_keys=True))
         for channel, name in zip(kept, names):
-            history = _paged(
-                f"{api_base}/conversations.history?channel={urllib.parse.quote(channel['id'])}",
-                token, "messages", max_items=max_messages)
+            try:
+                history = _paged(
+                    f"{api_base}/conversations.history?channel={urllib.parse.quote(channel['id'])}",
+                    token, "messages", max_items=max_messages)
+            except SlackError as exc:
+                # A workspace has public channels the bot was never invited to,
+                # and that is the normal state, not a failure of the fetch —
+                # failing the whole run on the first one would mean inviting the
+                # bot to every channel in the org. Skipped channels are RECORDED
+                # and reported, never silently dropped (gate rule 3). Any other
+                # Slack refusal — bad token, missing scope — still aborts.
+                if "not_in_channel" in str(exc) or "channel_not_found" in str(exc):
+                    skipped.append(name)
+                    continue
+                raise
             # `conversations.history` returns NEWEST first; an export is oldest
             # first, and chunk index (hence claim id) follows message order.
             history.sort(key=lambda m: float(m.get("ts") or 0))
@@ -337,4 +359,19 @@ def fetch_workspace(
                 by_day.setdefault(_day(message.get("ts", "")), []).append(message)
             for day, messages in sorted(by_day.items()):
                 zf.writestr(f"{name}/{day}.json", json.dumps(messages, indent=2, sort_keys=True))
+        # Written last, so it can record what the fetch actually got — including
+        # the channels it could not read. A cache that does not say what is
+        # missing from it is how a partial corpus passes for a whole one.
+        zf.writestr(_FETCH_META, json.dumps(
+            {"provider": "slack", "team_domain": team_domain,
+             "team_id": identity.get("team_id", ""),
+             "channel_count": len(kept) - len(skipped),
+             "skipped_not_in_channel": sorted(skipped)},
+            indent=2, sort_keys=True))
+    if skipped and len(skipped) == len(kept):
+        tmp_zip.unlink(missing_ok=True)
+        raise SlackError(
+            "the bot is not a member of any listed channel "
+            f"({', '.join(skipped)}) — /invite it, then re-run")
+    os.replace(tmp_zip, out_zip)
     return out_zip
