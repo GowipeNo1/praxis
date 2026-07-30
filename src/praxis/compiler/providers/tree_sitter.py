@@ -7,7 +7,9 @@ ImportError unless `pip install praxis[code]` provided tree-sitter-language-pack
 build_default_registry then simply skips it (Python still gets full `ast` extraction).
 
 ponytail: one generic node-type walk instead of per-grammar query files — coarser
-than a hand-tuned query but covers every grammar uniformly; hence confidence 0.9.
+than a hand-tuned query but covers every grammar uniformly. Confidence is no longer
+a constant: every claim is banded by the strategy that produced it (S-G1, see
+`extractors/resolution.py`).
 """
 from __future__ import annotations
 
@@ -21,6 +23,9 @@ from praxis.contracts.claim_contract import ClaimContract
 from praxis.contracts.relationship_contract import RelationshipContract
 from praxis.compiler.extractors.evidence import (
     build_evidence, make_evidence_id, make_entity_id, make_claim_id,
+)
+from praxis.compiler.extractors.resolution import (
+    STRATEGY_CONFIDENCE, import_specifier, resolve_import,
 )
 
 # our language tag → tree-sitter grammar name
@@ -74,20 +79,22 @@ class TreeSitterCompiler:
 
         tree = parser.parse((chunk.text or "").encode("utf-8"))
 
-        def name_of(node) -> Optional[str]:
+        def name_of(node) -> Tuple[Optional[str], str]:
+            """Return `(name, strategy)` — the grammar's `name` field is trusted
+            more than the first-identifier-child guess."""
             named = node.child_by_field_name("name")
             if named is not None:
-                return named.text.decode("utf-8", "replace")
+                return named.text.decode("utf-8", "replace"), "field-name"
             for child in node.children:
                 if child.type in _NAME_CHILD_TYPES:
-                    return child.text.decode("utf-8", "replace")
-            return None
+                    return child.text.decode("utf-8", "replace"), "child-scan"
+            return None, "child-scan"
 
         stack = [tree.root_node]
         while stack:
             node = stack.pop()
             if node.type in _DEF_TYPES:
-                name = name_of(node)
+                name, strategy = name_of(node)
                 if name:
                     entities.append(EntityContract(
                         id=make_entity_id(workspace, repo, path, name), name=name,
@@ -96,14 +103,37 @@ class TreeSitterCompiler:
                     ))
                     claims.append(ClaimContract(
                         id=make_claim_id(path, "contains", name), subject=path,
-                        predicate="contains", object=name, confidence=0.9, evidence=ev_id, metadata={},
+                        predicate="contains", object=name,
+                        confidence=STRATEGY_CONFIDENCE[strategy], evidence=ev_id,
+                        metadata={"resolution_strategy": strategy},
                     ))
             elif node.type in _IMPORT_TYPES:
-                mod = node.text.decode("utf-8", "replace").strip()
-                if mod:
+                statement = node.text.decode("utf-8", "replace").strip()
+                if statement:
+                    spec = import_specifier(statement)
+                    if spec is None or spec not in (chunk.text or ""):
+                        # nothing recoverable — keep the statement itself, which is
+                        # verbatim by construction, and say so in the strategy.
+                        obj, strategy, resolved = (
+                            statement[:200], "raw-text", None,
+                        )
+                    else:
+                        # a quoted #include is relative to the including file even
+                        # though it carries no `./` prefix.
+                        relative = (
+                            True if node.type == "preproc_include" and '"' in statement
+                            else None
+                        )
+                        obj = spec
+                        strategy, resolved, _ = resolve_import(spec, path, relative=relative)
+                    meta = {"resolution_strategy": strategy}
+                    if resolved:
+                        meta["resolved_path"] = resolved
                     claims.append(ClaimContract(
-                        id=make_claim_id(path, "imports", mod), subject=path,
-                        predicate="imports", object=mod[:200], confidence=0.9, evidence=ev_id, metadata={},
+                        id=make_claim_id(path, "imports", obj), subject=path,
+                        predicate="imports", object=obj,
+                        confidence=STRATEGY_CONFIDENCE[strategy], evidence=ev_id,
+                        metadata=meta,
                     ))
             stack.extend(node.children)
 
