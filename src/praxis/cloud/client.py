@@ -17,6 +17,7 @@ import sys
 import tarfile
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Dict, Optional
@@ -130,6 +131,31 @@ def add_member(base_url: str, session_token: str, workspace_id: str, *,
     else:
         raise ValueError("add_member needs a login or github_id")
     raw = _request("POST", f"{base_url}/workspace/members", session_token,
+                   body=json.dumps(body).encode("utf-8"), content_type="application/json")
+    return json.loads(raw)
+
+
+def list_members(base_url: str, session_token: str, workspace_id: str) -> Dict:
+    """Who has read access to a workspace you own (S-M2). Owner-only: a member
+    sees 403. Returns {workspace_id, owner, members: [github_id, ...]}."""
+    ws = urllib.parse.quote(workspace_id, safe="")  # a stray '&' must not split the query
+    raw = _request("GET", f"{base_url}/workspace/members?workspace_id={ws}", session_token)
+    return json.loads(raw)
+
+
+def remove_member(base_url: str, session_token: str, workspace_id: str, *,
+                  login: Optional[str] = None, github_id: Optional[str] = None) -> Dict:
+    """Withdraw read access (S-M2). Takes effect on the member's next request —
+    authz is evaluated per request, not baked into their session token. Returns
+    the gateway's {workspace_id, github_id, removed}."""
+    body: Dict = {"workspace_id": workspace_id}
+    if github_id is not None:
+        body["github_id"] = str(github_id)
+    elif login is not None:
+        body["login"] = login
+    else:
+        raise ValueError("remove_member needs a login or github_id")
+    raw = _request("DELETE", f"{base_url}/workspace/members", session_token,
                    body=json.dumps(body).encode("utf-8"), content_type="application/json")
     return json.loads(raw)
 

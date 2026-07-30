@@ -95,8 +95,12 @@ class AuthStore:
 
     ponytail: read-through JSON, no in-process cache — single-tenant files are
     tiny; add a cache (invalidate-on-write) only if throughput ever demands it.
-    Read-modify-write is not cross-process atomic; fine for the single-threaded
-    gateway, revisit with the ASGI/worker-pool swap.
+    ponytail: read-modify-write is thread-safe (`self._lock`) but NOT cross-process
+    atomic. On one gateway process that is exact; run two instances against a shared
+    store and a concurrent add can resurrect a member a concurrent remove just
+    dropped (last writer wins on the whole file). Upgrade trigger: the first
+    multi-instance deployment — then take a file lock here, or move authz into a
+    store with real compare-and-set.
     """
 
     def __init__(self, root: Path):
@@ -148,6 +152,22 @@ class AuthStore:
             if str(github_id) in ids or self.owns(github_id, workspace_id):
                 return False
             ids.append(str(github_id))
+            self._write(self._members, members)
+            return True
+
+    def list_members(self, workspace_id: str) -> list[str]:
+        """Everyone granted read access, owner excluded (they hold it by ownership)."""
+        return list(self._load(self._members).get(workspace_id, []))
+
+    def remove_member(self, workspace_id: str, github_id: str) -> bool:
+        """Withdraw read access. Idempotent; returns True if the id was a member.
+        The owner is never in this list, so removing them cannot orphan a workspace."""
+        with self._lock:
+            members = self._load(self._members)
+            ids = members.get(workspace_id, [])
+            if str(github_id) not in ids:
+                return False
+            members[workspace_id] = [i for i in ids if i != str(github_id)]
             self._write(self._members, members)
             return True
 

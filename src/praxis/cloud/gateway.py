@@ -187,27 +187,64 @@ class _Handler(BaseHTTPRequestHandler):
         ws, created = self.server.authz.provision(ws, ident["sub"])
         self._send(200, json.dumps({"workspace_id": ws, "created": created}).encode("utf-8"))
 
+    def _member_target(self, ident: dict):
+        """`{workspace_id, github_id|login}` -> (ws, github_id), or None once the
+        403 has been sent. Ownership is checked BEFORE the login lookup, so a
+        stranger cannot make the gateway call GitHub on their behalf."""
+        payload = json.loads(self._read_body() or b"{}")
+        ws = payload.get("workspace_id", "")
+        if not self._owns(ident, ws):  # membership is owner-administered, S-M2
+            self._send(403, b'{"error": "forbidden"}')
+            return None
+        member_id = payload.get("github_id")
+        if member_id is None:
+            login = payload.get("login")
+            if not login:
+                raise ValueError("github_id or login required")
+            member_id = self.server.login_resolver(login)
+        return ws, str(member_id)
+
     def _add_member(self, ident: dict):
-        """Owner grants read access to another GitHub user (by id or login). Only the
-        owner of the target workspace may add members (checked below)."""
+        """Owner grants read access to another GitHub user (by id or login)."""
         try:
-            payload = json.loads(self._read_body() or b"{}")
-            ws = payload.get("workspace_id", "")
-            member_id = payload.get("github_id")
-            if member_id is None:
-                login = payload.get("login")
-                if not login:
-                    raise ValueError("github_id or login required")
-                member_id = self.server.login_resolver(login)
+            target = self._member_target(ident)
         except AuthError as exc:
             return self._send(400, json.dumps({"error": str(exc)}).encode("utf-8"))
         except Exception as exc:  # noqa: BLE001 — malformed member request -> 400
             return self._send(400, json.dumps({"error": f"invalid member request: {exc}"}).encode("utf-8"))
-        if not self._owns(ident, ws):  # only the owner may share their workspace
-            return self._send(403, b'{"error": "forbidden"}')
-        added = self.server.authz.add_member(ws, str(member_id))
-        self._send(200, json.dumps({"workspace_id": ws, "github_id": str(member_id),
+        if target is None:
+            return  # forbidden, already answered
+        ws, member_id = target
+        added = self.server.authz.add_member(ws, member_id)
+        self._send(200, json.dumps({"workspace_id": ws, "github_id": member_id,
                                     "added": added}).encode("utf-8"))
+
+    def _remove_member(self, ident: dict):
+        """Owner withdraws read access. `can_read` is evaluated per request, so the
+        removed member's very next /pull or /mcp is 403 — no session flush needed."""
+        try:
+            target = self._member_target(ident)
+        except AuthError as exc:
+            return self._send(400, json.dumps({"error": str(exc)}).encode("utf-8"))
+        except Exception as exc:  # noqa: BLE001 — malformed member request -> 400
+            return self._send(400, json.dumps({"error": f"invalid member request: {exc}"}).encode("utf-8"))
+        if target is None:
+            return  # forbidden, already answered
+        ws, member_id = target
+        removed = self.server.authz.remove_member(ws, member_id)
+        self._send(200, json.dumps({"workspace_id": ws, "github_id": member_id,
+                                    "removed": removed}).encode("utf-8"))
+
+    def _list_members(self, ident: dict):
+        """Owner-only: who currently has read access, plus the owner themselves."""
+        ws = self._workspace()
+        if not self._owns(ident, ws):
+            return self._send(403, b'{"error": "forbidden"}')
+        self._send(200, json.dumps({
+            "workspace_id": ws,
+            "owner": self.server.authz.owner_of(ws),
+            "members": self.server.authz.list_members(ws),
+        }).encode("utf-8"))
 
     def do_POST(self):
         if int(self.headers.get("Content-Length", 0)) > MAX_BODY:
@@ -258,12 +295,39 @@ class _Handler(BaseHTTPRequestHandler):
             return self._send(500, b'{"error": "internal server error"}')
         self._send(404, b'{"error": "not found"}')
 
+    def do_DELETE(self):
+        if int(self.headers.get("Content-Length", 0)) > MAX_BODY:
+            return self._send(413, b'{"error": "payload too large"}')
+        self._read_body()  # drain even on error paths (keep-alive safety)
+        if not self._rate_ok():
+            return self._send(429, b'{"error": "rate limited"}')
+        # Membership only exists in session mode; shared-token mode has no identities.
+        if urlparse(self.path).path != "/workspace/members" or not self.server.session_secret:
+            return self._send(404, b'{"error": "not found"}')
+        try:
+            ident = self._identity()
+        except AuthError as exc:
+            return self._send(401, json.dumps({"error": str(exc)}).encode("utf-8"))
+        try:
+            return self._remove_member(ident)
+        except Exception:  # noqa: BLE001 — log full trace server-side, generic body to client
+            log.exception("unhandled error on %s %s", self.command, self.path)
+            return self._send(500, b'{"error": "internal server error"}')
+
     def do_GET(self):
         route = urlparse(self.path).path
         if route == "/health":  # unauthenticated liveness probe — exempt from rate limiting
             return self._send(200, b'{"status": "ok"}')
         if not self._rate_ok():
             return self._send(429, b'{"error": "rate limited"}')
+        if route == "/workspace/members":
+            if not self.server.session_secret:
+                return self._send(404, b'{"error": "not found"}')
+            try:
+                ident = self._identity()
+            except AuthError as exc:
+                return self._send(401, json.dumps({"error": str(exc)}).encode("utf-8"))
+            return self._list_members(ident)
         if route == "/mcp":
             # No server-initiated SSE stream offered — spec requires 405 here.
             return self._send(405, b'{"error": "method not allowed"}')
