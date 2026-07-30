@@ -53,7 +53,10 @@ _NAME_CHILD_TYPES = frozenset({
 class TreeSitterCompiler:
     compiler_name: str = "tree-sitter"
 
-    def __init__(self) -> None:
+    def __init__(self, package_map: Optional[Dict[str, str]] = None) -> None:
+        # S-G2: `{declared specifier: in-repo dir}` from the repo's own manifests,
+        # consulted before a bare import falls to `external`. None => S-G1 behaviour.
+        self._package_map = package_map
         # Probe which grammars are actually installed; claim only those.
         self._parsers: Dict[str, object] = {}
         for tag, grammar in _LANG_MAP.items():
@@ -74,6 +77,9 @@ class TreeSitterCompiler:
             return [], [], []
         ev_id = make_evidence_id(build_evidence(chunk))
         repo, path, cid = chunk.repository, chunk.path, chunk.id
+        # ADR-0001's permalink, same convention every other provider uses:
+        # the connector puts it in chunk.metadata["url"], never invented here.
+        url = (chunk.metadata or {}).get("url", "")
         entities: List[EntityContract] = []
         claims: List[ClaimContract] = []
 
@@ -105,7 +111,10 @@ class TreeSitterCompiler:
                         id=make_claim_id(path, "contains", name), subject=path,
                         predicate="contains", object=name,
                         confidence=STRATEGY_CONFIDENCE[strategy], evidence=ev_id,
-                        metadata={"resolution_strategy": strategy},
+                        metadata=(
+                            {"resolution_strategy": strategy, "evidence_url": url}
+                            if url else {"resolution_strategy": strategy}
+                        ),
                     ))
             elif node.type in _IMPORT_TYPES:
                 statement = node.text.decode("utf-8", "replace").strip()
@@ -125,10 +134,13 @@ class TreeSitterCompiler:
                             else None
                         )
                         obj = spec
-                        strategy, resolved, _ = resolve_import(spec, path, relative=relative)
+                        strategy, resolved, _ = resolve_import(
+                            spec, path, relative=relative, package_map=self._package_map)
                     meta = {"resolution_strategy": strategy}
                     if resolved:
                         meta["resolved_path"] = resolved
+                    if url:
+                        meta["evidence_url"] = url
                     claims.append(ClaimContract(
                         id=make_claim_id(path, "imports", obj), subject=path,
                         predicate="imports", object=obj,

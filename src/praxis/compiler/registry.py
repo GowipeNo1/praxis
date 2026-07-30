@@ -44,12 +44,16 @@ class ChunkCompilerRegistry:
         return self._default
 
 
-def build_default_registry() -> ChunkCompilerRegistry:
+def build_default_registry(repo_root=None) -> ChunkCompilerRegistry:
     """Return a registry loaded with all standard compiler providers.
 
     Python always compiles via SourceCompiler (stdlib `ast`). If the optional
     TreeSitterCompiler is available (`praxis[code]`), it takes the non-Python
-    languages it has grammars for; otherwise SourceCompiler keeps them (regex)."""
+    languages it has grammars for; otherwise SourceCompiler keeps them (regex).
+
+    `repo_root` (S-G2) is the local checkout being compiled: its manifests are
+    scanned once so bare imports declared in-repo resolve internally instead of
+    falling to `external`. Omit it and resolution is exactly S-G1's."""
     from praxis.compiler.providers.text import TextCompiler
     from praxis.compiler.providers.markdown import MarkdownCompiler
     from praxis.compiler.providers.source import SourceCompiler, _DEFAULT_LANGS
@@ -63,8 +67,10 @@ def build_default_registry() -> ChunkCompilerRegistry:
     registry.register(ConversationCompiler())
 
     try:
+        from praxis.compiler.extractors.package_map import build_package_map
         from praxis.compiler.providers.tree_sitter import TreeSitterCompiler
-        ts = TreeSitterCompiler()
+        ts = TreeSitterCompiler(
+            package_map=build_package_map(repo_root) if repo_root else None)
     except ImportError:
         ts = None
 

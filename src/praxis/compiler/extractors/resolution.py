@@ -15,14 +15,15 @@ from __future__ import annotations
 
 import posixpath
 import re
-from typing import Optional, Tuple
+from typing import Dict, Optional, Tuple
 
 # strategy → confidence band. Import strategies first, then the two ways a
 # definition's name is recovered from the parse tree.
 STRATEGY_CONFIDENCE = {
     "relative-path": 0.95,   # normalizes to an in-repo path
+    "package-manifest": 0.90,  # bare, but an in-repo manifest declares it (S-G2)
     "ambiguous": 0.60,       # relative, but escapes the repo root
-    "external": 0.50,        # bare specifier, unresolvable without a manifest (S-G2)
+    "external": 0.50,        # bare, and no manifest in this repo declares it
     "raw-text": 0.40,        # no specifier recoverable — whole statement kept
     "field-name": 0.95,      # grammar gave us a `name` field
     "child-scan": 0.80,      # name guessed from the first identifier child
@@ -46,16 +47,35 @@ def import_specifier(statement: str) -> Optional[str]:
     return None
 
 
+def _from_package_map(
+    specifier: str, package_map: Dict[str, str],
+) -> Optional[str]:
+    """Longest declared prefix wins, so `@myorg/ui` cannot swallow `@myorg/ui-icons`."""
+    for name in sorted(package_map, key=len, reverse=True):
+        for sep in ("/", "::"):
+            if specifier == name or specifier.startswith(name + sep):
+                rest = specifier[len(name):].lstrip("/:").replace("::", "/")
+                return posixpath.join(package_map[name], rest) if rest else package_map[name]
+    return None
+
+
 def resolve_import(
     specifier: str, importing_path: str, *, relative: Optional[bool] = None,
+    package_map: Optional[Dict[str, str]] = None,
 ) -> Tuple[str, Optional[str], float]:
     """Return `(strategy, resolved_path_or_None, confidence)` for one specifier.
 
     `relative` overrides the leading-dot heuristic — a quoted C include is
     relative to the including file even though it has no `./` prefix.
+    `package_map` (S-G2, `package_map.build_package_map`) is consulted for bare
+    specifiers before they fall to `external`; without one the behaviour is
+    exactly S-G1's.
     """
     is_relative = specifier.startswith(".") if relative is None else relative
     if not is_relative:
+        resolved = _from_package_map(specifier, package_map) if package_map else None
+        if resolved is not None:
+            return "package-manifest", resolved, STRATEGY_CONFIDENCE["package-manifest"]
         return "external", None, STRATEGY_CONFIDENCE["external"]
 
     resolved = posixpath.normpath(
