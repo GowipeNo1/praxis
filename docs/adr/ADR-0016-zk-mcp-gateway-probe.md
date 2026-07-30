@@ -100,10 +100,21 @@ left the machine**, so invariant 6 holds even though the corpus is private. Aggr
    carried only a symbol name (`private encryptionKey` in a `secret_manager.ts`); **7** were
    digit runs read as phone numbers (GitHub comment ids, a Cloud Run project number); **4**
    were documentation *prose mentioning* a path such as `tests/.env*`; **3** were
-   `.env.example` templates, which exist to be public; **1** was a public OSS commit
-   author's email — the only defensible block in the set. **Precision on real traffic ≈ 0.04,
-   with zero true leaks caught.** The credential and private-key rules — the filter's whole
-   reason to exist — fired **not once** in 190,505 payloads.
+   `.env.example` templates, which exist to be public; **1** was an email address.
+
+   Two of those labels were re-checked and are worth stating precisely rather than
+   rounding. The email is a commit author's, read from a **public** OSS clone vendored in
+   the donor tree (`core/benchmarks/.../supabase-js`) — a false positive under this ADR's
+   *leak* criterion, a true positive only under a separate PII-compliance criterion. And
+   two of the seven digit-run blocks carried a live gateway URL plus its GCP project
+   number from private notes: **arguably** sensitive as infrastructure, but blocked because
+   twelve consecutive digits match a phone pattern, so the same URL punctuated differently
+   would sail through. **Precision on real traffic is therefore 1/25 ≈ 0.04 strictly, and
+   at most 3/25 ≈ 0.12 on the most generous reading** — with **zero credential or
+   private-content leaks caught**, and the one arguably-sensitive block caught by accident.
+   All 17 "sensitive file" blocks fired on the *filename* alone: the pattern matcher found
+   nothing in any of their payloads. The credential and private-key rules — the filter's
+   whole reason to exist — fired **not once** in 190,505 payloads.
 2. **All of the filter's real-world behaviour is scope enforcement, which is a configuration
    statement, not a sensitivity judgment.** Under a realistic skill policy, 86.6% of served
    claims are blocked solely because their path is outside the allowlist. That number is a
