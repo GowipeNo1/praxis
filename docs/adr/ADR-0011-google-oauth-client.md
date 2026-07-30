@@ -177,3 +177,36 @@ Findings addressed in the same sprint, each with a regression test:
 - **LOW — state compared with `!=`.** Now `hmac.compare_digest`.
 - **LOW — `logout()` reported `local_token_removed: True` with no file to
   remove.** Now reports what actually happened (honesty gate).
+
+### CLI surface, as shipped in S-K3 (closes §6's deferral)
+
+`praxis auth login|whoami|logout --provider <name>` — `src/praxis/commands/auth.py`,
+covered by `tests/test_auth_commands.py`. Three points worth recording:
+
+1. **One command group parameterized by provider, not `praxis <provider> login`.**
+   §6 and the Generalization above wrote the surface as `praxis google login` /
+   `praxis atlassian login`. What shipped is `praxis auth login --provider
+   atlassian`. The reason is this ADR's own design: providers are already pure
+   data in `oauth_core`, so a command module per provider would reintroduce the
+   copy-per-provider duplication S-K2 exists to prevent — the CLI would have
+   grown the shape the core deliberately does not have. A registry test
+   (`test_every_oauth_provider_is_reachable_from_the_auth_cli`, in
+   `tests/test_connector_surface.py`) fails if `oauth_core` ships a `Provider`
+   the CLI cannot reach, which is what the per-provider-command form was
+   protecting.
+2. **The raw token dict is never printed** (§security). `login` echoes the token
+   *path* only; `whoami` reports scope, expiry, and whether a refresh token
+   exists — facts about the grant, never the credential. Two tests assert the
+   stored secret values appear nowhere in command output.
+3. **`logout` says when a provider cannot be revoked.** For Atlassian
+   (`revoke_url=None`, Generalization §4) it prints that the local credential is
+   gone *and* that any refresh token issued remains valid at the provider,
+   rather than letting a local delete read as a revocation.
+
+**Still open, carried from S-K2 and unchanged by S-K3:** no live consent screen
+has ever been run. `ATLASSIAN.client_id` ships empty, so `praxis auth login
+--provider atlassian` currently exits with "no client_id registered" by design.
+Registering a public Atlassian OAuth (3LO) app and completing one real consent
+flow is a founder action; until it happens, no material may say Confluence ingest
+is *exercised* — only that the client and connector are implemented and tested
+against local fakes speaking the documented payload shapes.

@@ -13,3 +13,13 @@ def get_brain_dir() -> Path:
     if local.exists():
         return local
     return Path.home() / ".praxis" / "brain"
+
+
+def get_config_dir() -> Path:
+    """Where per-provider connector credentials live (ADR-0011 §4).
+
+    User-level only, never repo-local: a token that landed inside a project dir
+    would be one `git add` from a leak.
+    """
+    env = os.environ.get("PRAXIS_CONFIG_DIR")
+    return Path(env) if env else Path.home() / ".praxis"

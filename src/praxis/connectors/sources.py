@@ -64,11 +64,18 @@ def _slack_files(path: Path) -> List[Path]:
     return [path]  # the export ZIP itself is the whole input
 
 
+def _confluence_files(path: Path) -> List[Path]:
+    from praxis.connectors.confluence import _iter_cache_files
+
+    return list(_iter_cache_files(path))
+
+
 _FILES = {
     "cache": _cache_files,
     "docs": _doc_files,
     "slack": _slack_files,
     "code": _code_files,
+    "confluence": _confluence_files,
 }
 
 SOURCES: Dict[str, Source] = {
@@ -82,5 +89,9 @@ SOURCES: Dict[str, Source] = {
         Source("slack", "slack_export", "A Slack workspace export ZIP (redacted at ingest).",
                takes_repo=False),
         Source("code", "code_archaeology", "A repo's own source comments (Python, offline)."),
+        # Permalinks come from the cache's own recorded site url (written by
+        # `praxis confluence fetch`), so no flag can point them at a wrong site.
+        Source("confluence", "confluence",
+               "A fetched Confluence space cache (`praxis confluence fetch`)."),
     )
 }

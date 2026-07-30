@@ -144,12 +144,10 @@ def resolve_source(*, cache: Path, repo: str, **paths: Optional[Path]):
     return SOURCES[name], Path(path), label
 
 
-def select_source(*, docs, slack, code, cache, repo):
+def select_source(*, cache, repo, **paths):
     """resolve_source for a CLI command — exits with a usable message instead of raising."""
     try:
-        source, path, label = resolve_source(
-            cache=cache, repo=repo, docs=docs, slack=slack, code=code
-        )
+        source, path, label = resolve_source(cache=cache, repo=repo, **paths)
     except ValueError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1)
@@ -167,6 +165,7 @@ def draft(
     docs: Path = typer.Option(None, "--docs", help=SOURCES["docs"].help),
     slack: Path = typer.Option(None, "--slack", help=SOURCES["slack"].help),
     code: Path = typer.Option(None, "--code", help=SOURCES["code"].help),
+    confluence: Path = typer.Option(None, "--confluence", help=SOURCES["confluence"].help),
     cache: Path = typer.Option(DEFAULT_CACHE, "--cache", help=SOURCES["cache"].help),
     repo: str = typer.Option(DEFAULT_REPO, "--repo", help="Repo slug for the cached threads (or source label)."),
     team_domain: str = typer.Option(None, "--team-domain", help="Slack team domain for --slack archive links."),
@@ -174,8 +173,10 @@ def draft(
     """Cluster surviving claims and draft one SKILL.md per topic into drafts/.
 
     Default: the cached spike threads. Every registered ingest connector is
-    selectable instead — `--docs` / `--slack` / `--code` — mirroring `praxis build`."""
-    source, path, label = select_source(docs=docs, slack=slack, code=code, cache=cache, repo=repo)
+    selectable instead — `--docs` / `--slack` / `--code` / `--confluence` —
+    mirroring `praxis build`."""
+    source, path, label = select_source(
+        cache=cache, repo=repo, docs=docs, slack=slack, code=code, confluence=confluence)
     _, claims = compile_source(source, path, label, link=team_domain)
     drafts = distill(claims)
     store = skills_store()

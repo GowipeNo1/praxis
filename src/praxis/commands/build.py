@@ -56,6 +56,7 @@ def build(
     docs: Path = typer.Option(None, "--docs", help=SOURCES["docs"].help),
     slack: Path = typer.Option(None, "--slack", help=SOURCES["slack"].help),
     code: Path = typer.Option(None, "--code", help=SOURCES["code"].help),
+    confluence: Path = typer.Option(None, "--confluence", help=SOURCES["confluence"].help),
     cache: Path = typer.Option(DEFAULT_CACHE, "--cache", help=SOURCES["cache"].help),
     repo: str = typer.Option(DEFAULT_REPO, "--repo", help="Repo slug (or source label)."),
     team_domain: str = typer.Option(None, "--team-domain", help="Slack team domain for --slack archive links."),
@@ -64,14 +65,16 @@ def build(
 
     Default: the cached spike threads. Every registered ingest connector is
     selectable instead — `--docs` (a repo's markdown), `--slack` (an export ZIP),
-    `--code` (the repo's own source comments) — each deterministic and
-    third-party-LLM-free (ADR-0005). Compile -> fold -> seal is identical."""
+    `--code` (the repo's own source comments), `--confluence` (a fetched wiki
+    space) — each deterministic and third-party-LLM-free (ADR-0005). Compile ->
+    fold -> seal is identical."""
     if ctx.invoked_subcommand is not None:
         return
 
     # Monotonic TTFCS clock across compile -> fold certified skills -> seal.
     start = time.perf_counter()
-    src, source, repo = select_source(docs=docs, slack=slack, code=code, cache=cache, repo=repo)
+    src, source, repo = select_source(
+        cache=cache, repo=repo, docs=docs, slack=slack, code=code, confluence=confluence)
     entities, claims = compile_source(src, source, repo, link=team_domain)
     kind = src.name
     skills = collect_certified(skills_store())

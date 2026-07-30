@@ -13,7 +13,9 @@ Two defects this pins shut, both live before S-P2:
      the flags any module writes into an MCP args list and checks them against
      the CLI's real option set.
 
-Extended in S-K3 to `oauth_core`'s providers, once the auth command exists.
+  3. S-K3 extension, as the S-P2 gate named it: every provider `oauth_core`
+     ships is reachable from `praxis auth`. A provider constant nobody can log
+     in to is the same unreachable capability as a connector with no flag.
 """
 from __future__ import annotations
 
@@ -94,6 +96,22 @@ def test_every_registered_source_is_an_option_on_build_and_draft():
     for source in SOURCES.values():
         assert f"--{source.name}" in build_opts, f"praxis build cannot reach --{source.name}"
         assert f"--{source.name}" in draft_opts, f"praxis skills draft cannot reach --{source.name}"
+
+
+def test_every_oauth_provider_is_reachable_from_the_auth_cli():
+    """S-K3's extension of this gate — see the module docstring."""
+    from praxis.commands.auth import PROVIDERS
+    from praxis.connectors import oauth_core
+
+    shipped = {
+        value.name
+        for value in vars(oauth_core).values()
+        if isinstance(value, oauth_core.Provider)
+    }
+    unreachable = shipped - set(PROVIDERS)
+    assert not unreachable, (
+        f"oauth provider(s) with no `praxis auth --provider` entry: {sorted(unreachable)}"
+    )
 
 
 def _slack_export(tmp_path: Path) -> Path:
