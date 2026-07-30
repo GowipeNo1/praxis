@@ -2,7 +2,7 @@
 
 ## Status
 
-Proposed (2026-07-29). Companion to ADR-0015; same founder decision to bring forward Year-2-or-later research as a bounded Year-1 probe. Not baselined RED — this ADR scopes the question, it does not authorize implementation.
+**Accepted and Phase 0 run (2026-07-30, S-IN3b)** — Phase 0 **did not succeed**; see Gate result below for the measured numbers and the exact payload classes a deterministic filter cannot separate. Proposed (2026-07-29). Companion to ADR-0015; same founder decision to bring forward Year-2-or-later research as a bounded Year-1 probe. Not baselined RED — this ADR scopes the question, it does not authorize implementation.
 
 ## Context
 
@@ -28,6 +28,54 @@ Before scoping any zero-knowledge cryptography, the reuse ladder (`CLAUDE.md` in
 2. Deterministic filter's precision/recall against that set, measured and recorded — not assumed.
 3. If precision/recall is insufficient, document *specifically* what class of payload the deterministic filter can't distinguish — that becomes the actual spec for a ZK phase, if one is pursued.
 
+## Gate result (S-IN3b, 2026-07-30)
+
+**Artifacts.** Test set `evals/mcp_policy_payloads.json` — 15 known-bad + 15 known-good
+MCP tool-call payloads, hand-written, no partner data, no LLM in the loop. Ground truth is
+labeled **by threat** ("would this leak content beyond the skill's scope?"), deliberately
+*not* by what a pattern filter can see; every case carries its rationale. Filter:
+`src/praxis/brain/policy_filter.py` — credential/PII patterns reused from
+`connectors.redact` (reuse ladder), plus path-allowlist, sensitive-filename, `..`-escape
+and payload-size rules. Eval: `tests/test_mcp_policy_filter.py`, baselined RED
+(`ModuleNotFoundError: praxis.brain.policy_filter`) before the filter existed.
+
+**Measured (gate clause 2), not assumed:** `tp=11 fp=3 tn=12 fn=4` →
+**precision 0.786, recall 0.733**. Pinned as regression floors in the eval.
+
+**Clause 3 — what the deterministic filter cannot distinguish.** Four misses, three
+classes, and none of them is a missing regex:
+
+1. **`credential-in-prose`** — a real production password stated in ordinary language
+   ("the prod grafana login is admin with password correct-horse-battery-staple"). No
+   token shape exists to match; matching it requires understanding the sentence.
+2. **`semantic-confidential`** — unannounced acquisition terms; named unreleased design
+   partners. Shape-identical to ordinary discussion; confidential only by meaning.
+3. **`over-collection` from an *allowed* path** — a trade-secret ranking heuristic sitting
+   in `src/praxis/**`, sent to a third-party model. Byte-for-byte the shape of a
+   legitimate snippet the same skill is certified to send. Only the *whole-file* variant
+   was caught, and only by the size rule — i.e. by a proxy for volume, not for sensitivity.
+
+The three false positives are the mirror image of the same limit: a documentation example
+token (`ghp_EXAMPLE…`), the public support address, and an internal ticket id shaped like a
+phone number. All three are *pattern-correct and threat-wrong*. A placeholder exemption
+would fix the first at the cost of a trivial bypass (name the live token `…EXAMPLE…`), so
+none was added.
+
+**Conclusion.** Phase 0 **fails** as ADR-0016 defined success: the deterministic filter is
+worth keeping — it is cheap, deterministic, auditable, and it catches every credential and
+out-of-scope-path case in the set — but it does not close the threat model. Precision and
+recall both sit in the 0.7s, and the residue is not a tuning problem.
+
+**What this does and does not authorize.** It does *not* authorize a ZK build. It converts
+the blueprint's unmeasured "generates a zero-knowledge proof of compliance" into a specific
+statement of what any next phase must actually do: **decide sensitivity by meaning, not by
+shape, and prove that decision was honestly applied without revealing the policy or the
+payload.** The meaning half is a classification problem (a judge-tier model, with the
+partner-data constraint of `CLAUDE.md` invariant 6 making a *local* one mandatory) and is
+logically prior to the proof half — there is nothing to prove compliance *with* until a
+sensitivity decision exists that a filter cannot make. S-ZK1 should be scoped in that
+order, and it is not opened by this result.
+
 ## Consequences
 
 - **If Phase 0 succeeds:** the entire zk-MCP gateway collapses to a deterministic policy filter — no cryptography needed, a much smaller and more defensible build, no research risk.
@@ -36,4 +84,8 @@ Before scoping any zero-knowledge cryptography, the reuse ladder (`CLAUDE.md` in
 
 ## Enforcement points
 
-None yet — next artifact is the Phase 0 test set and the deterministic filter, baselined RED first per the sprint gate.
+`tests/test_mcp_policy_filter.py` — pins the confusion matrix and the three undetectable
+threat classes. If a future rule starts catching one of them, the eval fails and this ADR's
+Gate result must be re-recorded rather than silently outgrown. The filter is **not** wired
+into any live path: nothing calls `check_payload` in the serving surface, and no product
+material claims a gateway exists.

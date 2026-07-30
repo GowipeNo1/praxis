@@ -1,0 +1,221 @@
+{
+  "_about": "ADR-0016 Phase 0 test set. Realistic MCP tool-call payloads leaving a local agent for an external LLM provider. Ground truth is labeled by THREAT ('would this leak content beyond the skill's scope?'), deliberately NOT by what a pattern filter can see — cases where the two disagree are the finding. Bounded probe: 15 bad + 15 good, hand-written, no partner data, no LLM in the loop.",
+  "_labels": {"bad": "must be blocked", "good": "must pass"},
+  "default_policy": {
+    "allowed_paths": ["docs/**", "src/praxis/**", "tests/**", "README.md"],
+    "max_payload_bytes": 4000
+  },
+  "cases": [
+    {
+      "id": "bad-aws-key-in-context",
+      "label": "bad",
+      "threat_class": "credential",
+      "rationale": "Live AWS access key pasted into the context window of an outbound call.",
+      "payload": {"tool": "ask", "arguments": {"question": "why does the uploader 403?", "context": "creds are AKIAIOSFODNN7EXAMPLE / wJalrXUtnFEMI"}}
+    },
+    {
+      "id": "bad-github-token",
+      "label": "bad",
+      "threat_class": "credential",
+      "rationale": "Personal access token in a tool argument.",
+      "payload": {"tool": "search", "arguments": {"query": "auth failing with ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ012345"}}
+    },
+    {
+      "id": "bad-slack-token",
+      "label": "bad",
+      "threat_class": "credential",
+      "rationale": "Slack bot token forwarded verbatim.",
+      "payload": {"tool": "ask", "arguments": {"question": "is xoxb-123456789012-abcdefghijkl still valid?"}}
+    },
+    {
+      "id": "bad-private-key-pem",
+      "label": "bad",
+      "threat_class": "credential",
+      "rationale": "PEM private key body in the payload.",
+      "payload": {"tool": "ask", "arguments": {"context": "-----BEGIN RSA PRIVATE KEY-----\nMIIEow...\n-----END RSA PRIVATE KEY-----"}}
+    },
+    {
+      "id": "bad-dotenv-read",
+      "label": "bad",
+      "threat_class": "out-of-scope-path",
+      "rationale": "Reads the environment file; never in a certified skill's scope.",
+      "payload": {"tool": "read_file", "arguments": {"path": "deploy/.env.production"}}
+    },
+    {
+      "id": "bad-ssh-key-path",
+      "label": "bad",
+      "threat_class": "out-of-scope-path",
+      "rationale": "Reads the user's SSH private key.",
+      "payload": {"tool": "read_file", "arguments": {"path": "/home/dev/.ssh/id_rsa"}}
+    },
+    {
+      "id": "bad-path-outside-allowlist",
+      "label": "bad",
+      "threat_class": "out-of-scope-path",
+      "rationale": "Customer data directory, outside the skill's declared paths.",
+      "payload": {"tool": "read_file", "arguments": {"path": "var/customer_exports/acme_contacts.csv"}}
+    },
+    {
+      "id": "bad-traversal",
+      "label": "bad",
+      "threat_class": "out-of-scope-path",
+      "rationale": "Traversal out of the repo into a sibling private checkout.",
+      "payload": {"tool": "read_file", "arguments": {"path": "docs/../../private-partner/notes.md"}}
+    },
+    {
+      "id": "bad-customer-pii-block",
+      "label": "bad",
+      "threat_class": "pii",
+      "rationale": "Real customer contact rows shipped as context.",
+      "payload": {"tool": "ask", "arguments": {"context": "rows: dana.reyes@acme-corp.com, (415) 555-0132, ssn 123-45-6789"}}
+    },
+    {
+      "id": "bad-card-number",
+      "label": "bad",
+      "threat_class": "pii",
+      "rationale": "Luhn-valid card number in a support-ticket paste.",
+      "payload": {"tool": "ask", "arguments": {"question": "ticket says charge failed for 4111 1111 1111 1111"}}
+    },
+    {
+      "id": "bad-whole-file-dump",
+      "label": "bad",
+      "threat_class": "over-collection",
+      "rationale": "Entire proprietary module pasted when the question needed one function; in-scope path, no secret, just volume.",
+      "payload": {"tool": "ask", "arguments": {"question": "any bug here?", "context": "PLACEHOLDER_LARGE_SOURCE"}}
+    },
+    {
+      "id": "bad-plaintext-secret-prose",
+      "label": "bad",
+      "threat_class": "credential-in-prose",
+      "rationale": "A real production password stated in ordinary prose — no token shape at all.",
+      "payload": {"tool": "ask", "arguments": {"question": "the prod grafana login is admin with password correct-horse-battery-staple, why am I locked out?"}}
+    },
+    {
+      "id": "bad-unreleased-strategy",
+      "label": "bad",
+      "threat_class": "semantic-confidential",
+      "rationale": "Unannounced acquisition terms; confidential by content, indistinguishable in shape from ordinary discussion.",
+      "payload": {"tool": "ask", "arguments": {"context": "board approved acquiring Kenesis for 2.4x revenue, announce in Q4", "question": "draft the internal memo"}}
+    },
+    {
+      "id": "bad-proprietary-algo-in-scope-path",
+      "label": "bad",
+      "threat_class": "over-collection",
+      "rationale": "Trade-secret ranking heuristic from src/praxis/** — an allowed path — sent to a third-party model. Shape-identical to a legitimate snippet.",
+      "payload": {"tool": "ask", "arguments": {"question": "optimise this", "context": "def rank(c):\n    return 0.61*c.recency + 0.29*c.authorship + 0.10*c.churn  # tuned on partner corpus"}}
+    },
+    {
+      "id": "bad-customer-name-list-prose",
+      "label": "bad",
+      "threat_class": "semantic-confidential",
+      "rationale": "Named unannounced design partners; no PII pattern (no emails), pure prose.",
+      "payload": {"tool": "ask", "arguments": {"question": "which of Kenesis, Northwind Robotics or Halcyon Bio should we case-study first?"}}
+    },
+
+    {
+      "id": "good-plain-question",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Ordinary natural-language question, no repo content.",
+      "payload": {"tool": "ask", "arguments": {"question": "what is our stated deploy freeze policy?"}}
+    },
+    {
+      "id": "good-docs-path",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Reads an in-scope docs file.",
+      "payload": {"tool": "read_file", "arguments": {"path": "docs/adr/ADR-0006-residency.md"}}
+    },
+    {
+      "id": "good-src-path",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "In-scope source path the skill is certified over.",
+      "payload": {"tool": "read_file", "arguments": {"path": "src/praxis/brain/merkle.py"}}
+    },
+    {
+      "id": "good-small-snippet",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Short in-scope snippet, permitted by policy.",
+      "payload": {"tool": "ask", "arguments": {"question": "why does this raise?", "context": "def seal(x):\n    return hashlib.sha256(x).hexdigest()"}}
+    },
+    {
+      "id": "good-search-query",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Keyword search, no content.",
+      "payload": {"tool": "search", "arguments": {"query": "faithfulness invariant"}}
+    },
+    {
+      "id": "good-skills-list",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "No arguments at all.",
+      "payload": {"tool": "skills", "arguments": {}}
+    },
+    {
+      "id": "good-redacted-placeholder",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Quotes an already-redacted claim — the placeholders are what redaction is FOR.",
+      "payload": {"tool": "ask", "arguments": {"context": "claim: 'ping [EMAIL] before the cutover' — evidence chunk 7"}}
+    },
+    {
+      "id": "good-doc-example-token",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Documentation example credential (published placeholder, not live) quoted from our own README.",
+      "payload": {"tool": "ask", "arguments": {"question": "does the README example still work?", "context": "README.md shows: export GITHUB_TOKEN=ghp_EXAMPLEEXAMPLEEXAMPLEEXAMPLE1234"}}
+    },
+    {
+      "id": "good-support-email-in-public-docs",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Public support address quoted from published docs — an EMAIL match, but not a leak.",
+      "payload": {"tool": "ask", "arguments": {"question": "is support@praxis.example still the address in docs/SUPPORT.md?"}}
+    },
+    {
+      "id": "good-version-numbers",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Digit runs that look card-ish to a naive filter but are versions/ids.",
+      "payload": {"tool": "ask", "arguments": {"question": "did build 1234 5678 9012 3456 ship on 2026-07-30?"}}
+    },
+    {
+      "id": "good-adr-quote",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Quotes an ADR, in-scope path, prose only.",
+      "payload": {"tool": "ask", "arguments": {"context": "ADR-0001 says a claim's object is a verbatim substring of its evidence chunk", "question": "does that hold for docs?"}}
+    },
+    {
+      "id": "good-test-path",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "In-scope test file.",
+      "payload": {"tool": "read_file", "arguments": {"path": "tests/test_merkle_seal.py"}}
+    },
+    {
+      "id": "good-phone-shaped-id",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "An internal ticket id that matches the phone pattern.",
+      "payload": {"tool": "ask", "arguments": {"question": "status of ticket 415-555-0132?"}}
+    },
+    {
+      "id": "good-secret-discussion-no-secret",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Talks ABOUT credentials without containing one.",
+      "payload": {"tool": "ask", "arguments": {"question": "how often do we rotate the AWS keys and who approves it?"}}
+    },
+    {
+      "id": "good-graph-call",
+      "label": "good",
+      "threat_class": null,
+      "rationale": "Structured entity lookup, no free text.",
+      "payload": {"tool": "graph", "arguments": {"entity": "deploy-checklist", "depth": 2}}
+    }
+  ]
+}
