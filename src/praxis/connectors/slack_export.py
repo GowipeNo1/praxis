@@ -110,6 +110,37 @@ def load_export(zip_path: Path) -> Dict[str, Any]:
     return {"channels": channels, "users": users, "messages": messages}
 
 
+# Slack's own system notices. They arrive as `type: "message"` with a subtype —
+# the `type != "message"` check below only catches the *old* export format, which
+# is why "N has joined the channel" was reaching the corpus. Deliberately a
+# denylist, not an allowlist: subtypes that carry real authored text
+# (`bot_message`, `thread_broadcast`, `me_message`, `file_share`) must keep
+# compiling, and a new subtype Slack invents should default to being kept and
+# noticed rather than silently dropped.
+# ponytail: the common noise only; extend when a real workspace shows another.
+_SYSTEM_SUBTYPES = {
+    "channel_join", "channel_leave", "channel_topic", "channel_purpose",
+    "channel_name", "channel_archive", "channel_unarchive",
+    "group_join", "group_leave", "group_topic", "group_purpose",
+    "group_name", "group_archive", "group_unarchive",
+    "pinned_item", "unpinned_item", "bot_add", "bot_remove", "tombstone",
+}
+
+
+def _is_authored(message: Dict[str, Any]) -> bool:
+    """Did a human write this, or did Slack?
+
+    One predicate, used by both the document and the chunk builder — they had a
+    copy each, and a corpus whose document text and chunk set disagree about what
+    counts as a message is a faithfulness problem waiting to happen.
+    """
+    if message.get("type", "message") != "message":
+        return False
+    if message.get("subtype") in _SYSTEM_SUBTYPES:
+        return False
+    return bool((message.get("text") or "").strip())
+
+
 def _user_display(users_by_id: Dict[str, Dict], user_id: str) -> str:
     u = users_by_id.get(user_id, {})
     profile = u.get("profile", {}) or {}
@@ -122,7 +153,7 @@ def channel_to_document(channel: Dict, export: Dict, workspace: str) -> Document
     users_by_id = {u["id"]: u for u in export["users"] if "id" in u}
     full_text, _ = redact("\n\n".join(
         f"{_user_display(users_by_id, m.get('user', ''))}: {m.get('text', '')}"
-        for m in msgs if m.get("type", "message") == "message" and (m.get("text") or "").strip()
+        for m in msgs if _is_authored(m)
     ))
     return DocumentContract(
         id=_doc_id(workspace, name), workspace=workspace, repository=f"slack/{name}",
@@ -144,11 +175,9 @@ def channel_to_chunks(channel: Dict, export: Dict, workspace: str,
     chunks: List[ChunkContract] = []
     index = 0
     for m in export["messages"].get(name, []):
-        if m.get("type", "message") != "message":
+        if not _is_authored(m):
             continue
         raw = m.get("text") or ""
-        if not raw.strip():
-            continue
         text, _ = redact(raw)  # redact BEFORE persisting; checksum is over redacted text
         author = _user_display(users_by_id, m.get("user", ""))
         chunks.append(ChunkContract(

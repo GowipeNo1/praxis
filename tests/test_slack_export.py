@@ -80,6 +80,41 @@ def test_pii_redacted_before_persist(tmp_path):
     assert "[EMAIL]" in blob and "[SLACK_TOKEN]" in blob
 
 
+def test_slack_system_notices_never_become_chunks(tmp_path):
+    """Found on the first live workspace (2026-07-30): every message it held was
+    a join notice, and they all became chunks. Modern Slack sends joins as
+    `type: "message"` with `subtype: "channel_join"`, so the old `type` check —
+    written for the legacy export format — never saw them. On a real partner
+    workspace that is hundreds of junk chunks diluting the corpus."""
+    channels = [{"id": "C01", "name": "engineering"}]
+    users = [{"id": "U1", "name": "alice", "profile": {"display_name": "Alice"}}]
+    day = [
+        {"type": "message", "subtype": "channel_join", "user": "U1",
+         "ts": "1700000001.000100", "text": "<@U1> has joined the channel"},
+        {"type": "message", "subtype": "channel_purpose", "user": "U1",
+         "ts": "1700000002.000200", "text": "set the channel purpose: chat"},
+        {"type": "message", "user": "U1", "ts": "1700000003.000300",
+         "text": "We always squash-merge PRs before landing on main."},
+        # Carries real authored text — a denylist keeps it, an allowlist would not.
+        {"type": "message", "subtype": "thread_broadcast", "user": "U1",
+         "ts": "1700000004.000400", "text": "Reviewers must approve before merge."},
+    ]
+    out = tmp_path / "export.zip"
+    with zipfile.ZipFile(out, "w") as zf:
+        zf.writestr("channels.json", json.dumps(channels))
+        zf.writestr("users.json", json.dumps(users))
+        zf.writestr("engineering/2023-11-14.json", json.dumps(day))
+
+    docs, chunks = ingest(out, "ws")
+    assert [c.text for c in chunks] == [
+        "We always squash-merge PRs before landing on main.",
+        "Reviewers must approve before merge.",
+    ]
+    # The document text is built by a second predicate; they must not disagree.
+    assert "has joined the channel" not in docs[0].text
+    assert "squash-merge" in docs[0].text and "Reviewers must approve" in docs[0].text
+
+
 def test_export_to_claims_is_faithful(tmp_path):
     """Every claim's object is a verbatim substring of its (redacted) source chunk —
     ADR-0001 faithfulness, held on Slack input exactly as on GitHub."""

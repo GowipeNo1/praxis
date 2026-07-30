@@ -6,6 +6,16 @@
 > product (the compiler and CLI ship as `praxis` today; the name may change).
 > `eldrion-os` is Eldrion's first system — internal, no outside users — cited as
 > evidence of execution, never as traction.
+>
+> **[2026-07-30, ADR-0019] Two parallel tracks, two audiences — do not blend them.**
+> This document is the YC track: developer productivity, multiplayer governance, a US
+> investor audience. As of ADR-0019 the founder is running an India incorporation +
+> DPIIT deep-tech application + provisional patent track in parallel and now primary
+> ("YC is going to take a month, India filings start now"). That track has its own
+> voice (Section 3(k) technical-effect framing, DPIIT criteria) and its own honesty
+> gate (no deep-tech *status* claimed until DPIIT grants it). Keep the two pitches
+> separate documents — a YC partner and a DPIIT examiner are reading for different
+> things, and mixing the framing weakens both.
 
 ## One line
 
@@ -101,11 +111,23 @@ Three things fall out of being multiplayer that single-player memory can never g
 3. **Onboarding inverts.** A new hire's agent starts on day one already governed by
    the team's certified rules, citing the threads that produced them. The most
    expensive week in engineering — figuring out how *this* team does things — gets
-   handed to the agent, with sources.
+   handed to the agent, with sources. This isn't aspirational: `get_context(task)` /
+   `praxis onboard <area>` ranks every compiled claim against the task and hands back
+   the top slice — rules, decisions, citations, available skills — not the whole
+   brain and not a cold repo scan. Same mechanism, incidentally, is why an agent
+   built on this uses fewer tokens per session than one re-reading the repo each time.
 
 Git made *code* multiplayer: shared state, attributed changes, a history you can
 audit. Nothing has done that for the rules the code is written under — and now
 agents, not just people, need to follow them.
+
+**A different axis from live co-presence.** "Multiplayer" also describes agents
+you watch and steer together in real time, in one running session. That's not
+this — our sessions today are per-user conversation logs, not shared live state.
+Ours is *governed* multiplayer: async, write-once by an approver, read by every
+teammate's agent from then on — closer to git than to a shared cursor. The two
+aren't competing claims; a certified-skill session is a natural place to add
+watch/redirect later, but that's future work, not what's built.
 
 ## The moat
 
@@ -255,9 +277,14 @@ That bounds the damage to something a reviewer can catch by clicking one link.
 
 **Wrong rules get caught mechanically, not by vigilance.** Drift detection marks a
 certified skill stale when a later claim contradicts it — polarity flip ("must" →
-"must not") or value swap (line-length 88 → 100). Revocation is a rebuild: because
-served ⇔ certified ⇔ hashed, dropping a skill and rebuilding stops it being served
-everywhere at once.
+"must not") or value swap (line-length 88 → 100). That's v0: it catches the sign
+flipping on a rule the brain already knows about, not "the code moved on and no
+one re-certified" — the broader code-AST drift check is scoped for Sprint 55+.
+Revocation is a rebuild: because served ⇔ certified ⇔ hashed, dropping a skill and
+rebuilding stops it being served everywhere at once. A second, earlier net catches
+the other failure mode: any claim under a 0.6 confidence threshold queues for human
+review before it's ever eligible for certification — shaky extraction gets flagged
+going in, not discovered after it's shipped as a rule.
 
 **And leaving is the case this is built for.** The approver's name persisting in
 the artifact after they leave isn't a bug in the model — it's the entire point. The

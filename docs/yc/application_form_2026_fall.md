@@ -113,6 +113,15 @@ in (agents + write access), then the mechanism. Every fact identical.*
 >   faithfulness suite 38/38 with the real-data invariant running, not skipped.
 > - **10 architecture decision records** govern the frozen invariants; a commit hook
 >   blocks any commit while the faithfulness gate is red.
+> - **Task-scoped context, not a repo dump:** `get_context(task)` / `praxis onboard
+>   <area>` ranks every compiled claim against a task and returns the top slice —
+>   rules, decisions, citations, available skills — so an agent gets exactly what's
+>   relevant instead of the whole brain or a cold repo scan. It's the same mechanism
+>   behind "a new hire's agent is governed on day one," not a claim without a tool
+>   behind it.
+> - **A second, independent safety net:** any claim under a 0.6 confidence
+>   threshold queues for human review before it's ever eligible for certification —
+>   catching shaky extraction going in, not after it's shipped as a rule.
 > - **Adversarial self-audit, fully closed:** a 69-agent audit of the demo path
 >   produced 46 independently reproduced findings — all 46 now closed, each
 >   re-verified against live source. I ran the audit against myself and kept the
@@ -394,10 +403,21 @@ happens when that person leaves?"**
 > over what the source says; the worst case is promoting a genuine quote that's
 > wrong for us, which a reviewer catches by clicking one link. **Wrong rules get
 > caught mechanically** — drift detection flags a certified skill when a later
-> claim contradicts it, and revocation is a rebuild, because served ⇔ certified ⇔
-> hashed. As for leaving: the name persisting after they go is the point. The rule
+> claim contradicts it (polarity flip, value swap). That's v0 — code-AST drift
+> against the actual repo, not just against other claims, is scoped for
+> Sprint 55+ — and revocation is a rebuild, because served ⇔ certified ⇔ hashed.
+> As for leaving: the name persisting after they go is the point. The rule
 > outlives the person and you still know who stood behind it — today both walk out
 > together.
+
+**"Is this the same 'multiplayer' as the current YC RFS language?"** No, and
+worth being precise if asked. That framing means live co-presence — multiple
+people watching and steering one running agent session. Ours is asynchronous:
+one person certifies a rule, every teammate's agent inherits it from then on,
+closer to git than to a shared cursor. Both are real; we built the governance
+one because it's the one that makes an agent trustworthy on someone else's
+code, not the one that makes pairing easier. Live co-presence is a plausible
+later layer on the same session primitive, not something we're claiming today.
 
 Full version: `positioning.md`, prepared answers.
 

@@ -20,3 +20,5 @@ pip/
 brag-output-*/
 # demo recordings — kept on disk, never pushed (past the demo phase)
 *.mp4
+# third-party clone kept for architecture reference only, never committed
+codebase-memory-mcp/
