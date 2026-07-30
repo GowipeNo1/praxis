@@ -22,6 +22,7 @@ from praxis.brain.attestation import (
     digest_texts,
 )
 from praxis.commands.skills import (
+    certified_log,
     collect_certified,
     compile_source,
     skills_store,
@@ -101,6 +102,9 @@ def verify(
         claims=claims,
         relationships=[],
         skills=skills,
+        # The sealed log is part of what was hashed (ADR-0023), so recomputing
+        # without it would report a mismatch that is ours, not the corpus's.
+        transparency=certified_log(),
     )
     failures, notes = compare_attestation(
         attestation, inputs=inputs, brain_hash=recompiled.brain_hash

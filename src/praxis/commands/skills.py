@@ -19,6 +19,7 @@ from typing import Dict, List, Optional
 
 import typer
 
+from praxis.brain.transparency import append_event, log_path, sealed_bytes
 from praxis.connectors.sources import SOURCES, Source
 from praxis.distiller.skill_distiller import (
     SkillDraft,
@@ -76,9 +77,23 @@ def collect_certified(store: Path) -> Dict[str, str]:
     return {f.name: f.read_text(encoding="utf-8") for f in sorted(cert.glob("*.md"))}
 
 
-def approve_skill(name: str, store: Path) -> Path:
+def certified_log() -> Optional[bytes]:
+    """The transparency log to seal into the artifact, or exit with a usable
+    message if the chain is broken — a traceback in the agent's server log is not
+    an audit finding (S-R10 precedent)."""
+    try:
+        return sealed_bytes(skills_store())
+    except ValueError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1)
+
+
+def approve_skill(name: str, store: Path, certifier: Optional[str] = None) -> Path:
     """Promote <store>/drafts/<name> to <store>/certified/<name>. Refuses any draft
-    with an [uncited] step (ADR-0002). Raises ValueError on missing/uncited."""
+    with an [uncited] step (ADR-0002). Raises ValueError on missing/uncited.
+
+    The approval is recorded in the transparency log (ADR-0023) — certification is
+    a governance act, and an act nobody recorded is an act nobody can audit."""
     if not name.endswith(".md"):
         name = f"{name}.md"
     src = _drafts_dir(store) / name
@@ -95,7 +110,29 @@ def approve_skill(name: str, store: Path) -> Path:
     target = dst / name
     target.write_text(md, encoding="utf-8")
     src.unlink()
+    # Hash the bytes as they landed on disk, not the string we wrote: on Windows
+    # `write_text` translates newlines, so hashing `md` would make the certify and
+    # revoke events disagree about the same unchanged file.
+    append_event(store, event="certify", skill=name,
+                 content=target.read_bytes(), certifier=certifier)
     return target
+
+
+def revoke_skill(name: str, store: Path, certifier: Optional[str] = None) -> str:
+    """Withdraw <store>/certified/<name>: the file goes, the act is logged.
+
+    The next `praxis build` then serves a brain without it AND carrying the
+    revocation — an absence nobody recorded is indistinguishable from a skill
+    that never existed (ADR-0023)."""
+    if not name.endswith(".md"):
+        name = f"{name}.md"
+    target = _certified_dir(store) / name
+    if target.parent != _certified_dir(store) or not target.exists():
+        raise ValueError(f"no such certified skill: {name}")
+    content = target.read_bytes()
+    target.unlink()
+    append_event(store, event="revoke", skill=name, content=content, certifier=certifier)
+    return name
 
 
 # ── claim sourcing (every registered ingest connector) ──────────────────────────
@@ -249,3 +286,15 @@ def approve(name: str = typer.Argument(..., help="Draft filename to certify.")) 
         typer.echo(str(exc), err=True)
         raise typer.Exit(1)
     typer.echo(f"certified -> {target}")
+
+
+@app.command()
+def revoke(name: str = typer.Argument(..., help="Certified filename to withdraw.")) -> None:
+    """Withdraw a certified skill, recording the revocation (ADR-0023)."""
+    store = skills_store()
+    try:
+        revoked = revoke_skill(name, store)
+    except ValueError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1)
+    typer.echo(f"revoked {revoked} — logged in {log_path(store)}; run `praxis build` to reseal.")

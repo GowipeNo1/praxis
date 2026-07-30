@@ -32,6 +32,7 @@ CLAIMS_FILE = "claims/claims.jsonl"
 ENRICHED_CLAIMS_FILE = "claims/enriched.jsonl"
 NODES_FILE = "graph/nodes.jsonl"
 EDGES_FILE = "graph/edges.jsonl"
+TRANSPARENCY_FILE = "governance/transparency.log"
 # Virtual leaf namespace for per-claim proofs (S-X2). Singular, so it can never
 # collide with the real `claims/` directory.
 CLAIM_LEAF_PREFIX = "claim/"
@@ -155,6 +156,7 @@ def write_artifact(
     decisions: Optional[Dict[str, str]] = None,
     enriched_claims: Optional[List[ClaimContract]] = None,
     attestation: Optional[Dict] = None,
+    transparency: Optional[bytes] = None,
 ) -> BrainManifestContract:
     """Write a deterministic brain artifact to `brain_dir`. Returns the manifest.
 
@@ -184,6 +186,13 @@ def write_artifact(
         files[f"skills/{name}"] = content.encode("utf-8")
     for name, content in (decisions or {}).items():
         files[f"decisions/{name}"] = content.encode("utf-8")
+
+    # The certification history travels inside the seal (ADR-0023), so a served
+    # brain carries the record of who certified — and what was revoked — rather
+    # than only the current file set. A revocation is then a recorded act, not an
+    # absence.
+    if transparency:
+        files[TRANSPARENCY_FILE] = transparency
 
     # Clear stale files from a previous build (e.g. a skill that no longer
     # applies) before writing the new set — keeps the artifact exactly
@@ -233,6 +242,7 @@ def package_artifact_in_memory(
     skills: Optional[Dict[str, str]] = None,
     decisions: Optional[Dict[str, str]] = None,
     enriched_claims: Optional[List[ClaimContract]] = None,
+    transparency: Optional[bytes] = None,
 ) -> tuple[BrainManifestContract, bytes]:
     """Deterministically package the brain artifact in memory.
     Returns the Manifest contract and the zipped .tar.gz byte payload.
@@ -262,6 +272,13 @@ def package_artifact_in_memory(
         files[f"skills/{name}"] = content.encode("utf-8")
     for name, content in (decisions or {}).items():
         files[f"decisions/{name}"] = content.encode("utf-8")
+
+    # The certification history travels inside the seal (ADR-0023), so a served
+    # brain carries the record of who certified — and what was revoked — rather
+    # than only the current file set. A revocation is then a recorded act, not an
+    # absence.
+    if transparency:
+        files[TRANSPARENCY_FILE] = transparency
 
     brain_hash = _compute_hash(files)
 

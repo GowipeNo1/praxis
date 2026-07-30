@@ -28,6 +28,7 @@ from praxis.brain.attestation import (
 from praxis.commands.skills import (
     DEFAULT_CACHE,
     DEFAULT_REPO,
+    certified_log,
     collect_certified,
     compile_source,
     select_source,
@@ -82,6 +83,7 @@ def build(
     # Certified skills are folded into the artifact, so they are compilation
     # inputs exactly like the source corpus is (ADR-0020).
     inputs = {**digest_inputs(kind, source), **digest_texts(skills, prefix="skills/")}
+    transparency = certified_log()
     manifest = write_artifact(
         brain_dir,
         workspace_id="spike",
@@ -91,6 +93,7 @@ def build(
         claims=claims,
         relationships=[],
         skills=skills,
+        transparency=transparency,
         attestation=build_attestation(
             kind=kind, source=source, repo=repo, inputs=inputs,
             link=team_domain if not src.takes_repo else None,
