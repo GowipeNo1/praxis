@@ -32,6 +32,9 @@ CLAIMS_FILE = "claims/claims.jsonl"
 ENRICHED_CLAIMS_FILE = "claims/enriched.jsonl"
 NODES_FILE = "graph/nodes.jsonl"
 EDGES_FILE = "graph/edges.jsonl"
+# Virtual leaf namespace for per-claim proofs (S-X2). Singular, so it can never
+# collide with the real `claims/` directory.
+CLAIM_LEAF_PREFIX = "claim/"
 
 
 def _jsonl(records: List[Dict]) -> bytes:
@@ -73,7 +76,7 @@ class LoadedBrain:
                 f"It may be corrupted or tampered — re-run `praxis pull`."
             )
         if self.manifest.merkle_root:
-            actual_root = merkle_root(files)
+            actual_root = sealed_root(files)
             if actual_root != self.manifest.merkle_root:
                 raise BrainError(
                     f"Brain artifact at {self.brain_dir} failed its Merkle seal "
@@ -95,17 +98,47 @@ def _collect_hashable_files(brain_dir: Path) -> Dict[str, bytes]:
     return files
 
 
+def sealed_units(files: Dict[str, bytes]) -> Dict[str, bytes]:
+    """The leaves the Merkle root is taken over: every artifact file, **plus one
+    leaf per claim** (S-X2).
+
+    A file-level tree can only prove `claims/claims.jsonl` as a whole, so proving
+    one claim would mean shipping every claim with every answer. Each claim's
+    sealed line is therefore its own leaf under `claim/<id>` — derived from the
+    file, never stored twice — so a served claim carries a log-size proof.
+
+    The line as written by `_jsonl` (sorted keys, compact separators) *is* the
+    canonical form; no re-serialization, so no chance of the leaf disagreeing
+    with the file it came from.
+    """
+    units = dict(files)
+    for line in files.get(CLAIMS_FILE, b"").splitlines():
+        if not line.strip():
+            continue
+        try:
+            claim_id = json.loads(line)["id"]
+        except (json.JSONDecodeError, KeyError, TypeError):
+            continue  # a row load_artifact will reject anyway — never a silent seal
+        units[f"{CLAIM_LEAF_PREFIX}{claim_id}"] = line
+    return units
+
+
+def sealed_root(files: Dict[str, bytes]) -> str:
+    return merkle_root(sealed_units(files))
+
+
 def inclusion_proof_for(brain_dir: Path, rel_path: str) -> Dict:
-    """Everything a fileless consumer needs to verify one artifact file:
-    its path, its bytes, and the sibling hashes up to the sealed root (S-X1)."""
-    files = _collect_hashable_files(brain_dir)
-    if rel_path not in files:
+    """Everything a fileless consumer needs to verify one sealed unit — an
+    artifact file or a `claim/<id>` leaf: its path, its bytes, and the sibling
+    hashes up to the sealed root (S-X1, extended to claims by S-X2)."""
+    units = sealed_units(_collect_hashable_files(brain_dir))
+    if rel_path not in units:
         raise BrainError(f"{rel_path} is not in the brain artifact at {brain_dir}")
     return {
         "path": rel_path,
-        "content": files[rel_path].decode("utf-8"),
-        "proof": inclusion_proof(files, rel_path),
-        "root": merkle_root(files),
+        "content": units[rel_path].decode("utf-8"),
+        "proof": inclusion_proof(units, rel_path),
+        "root": merkle_root(units),
     }
 
 
@@ -174,7 +207,7 @@ def write_artifact(
         workspace_name=workspace_name,
         repositories=repositories,
         brain_hash=brain_hash,
-        merkle_root=merkle_root(files),
+        merkle_root=sealed_root(files),
         enriched_hash=enriched_hash,
         knowledge_nodes=len(entities_sorted),
         claims=len(claims_sorted),
@@ -240,7 +273,7 @@ def package_artifact_in_memory(
         workspace_name=workspace_name,
         repositories=repositories,
         brain_hash=brain_hash,
-        merkle_root=merkle_root(files),
+        merkle_root=sealed_root(files),
         enriched_hash=enriched_hash,
         knowledge_nodes=len(entities_sorted),
         claims=len(claims_sorted),

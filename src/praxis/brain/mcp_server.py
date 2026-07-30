@@ -197,6 +197,7 @@ class BrainMCPServer:
         # single lock is sound. Per-thread conns only if FTS reads ever contend.
         self._fts_lock = threading.Lock()
         self._fts_conn = self._build_fts_index()
+        self._sealed_cache: Optional[Dict[str, bytes]] = None
 
     def _build_fts_index(self) -> Optional[sqlite3.Connection]:
         """Build an in-memory SQLite FTS5 index over claims (stemmed, bm25-ranked
@@ -288,8 +289,11 @@ class BrainMCPServer:
             return self._skills(arguments.get("name"))
         if name == "get_context":
             from praxis.brain.onboarding import get_context
-            return get_context(self._brain, arguments.get("task", ""),
-                               int(arguments.get("limit", 10)))
+            ctx = get_context(self._brain, arguments.get("task", ""),
+                              int(arguments.get("limit", 10)))
+            for item in ctx["claims"]:  # S-X2: context claims prove themselves too
+                item.update(self.claim_proof(item["id"]))
+            return ctx
 
         # Governance tools
         if name == "governance.status":
@@ -388,7 +392,7 @@ class BrainMCPServer:
                 raise FileNotFoundError(f"No such skill file: {name}")
             content = target.read_text(encoding="utf-8")
             self._record_skill_read(name)  # executions/week meter (G6a)
-            return {"name": name, "content": content}
+            return {"name": name, "content": content, **self.proof_block(f"skills/{name}")}
         return {"files": sorted(p.name for p in skills_dir.glob("*.md"))}
 
     def _record_skill_read(self, name: str) -> None:
@@ -406,9 +410,50 @@ class BrainMCPServer:
         except Exception:
             pass
 
-    @staticmethod
-    def _claim_view(c) -> Dict:
+    # ── Verifiable answers (S-X2) ────────────────────────────────────────────
+
+    def _units(self) -> Dict[str, bytes]:
+        """The sealed leaves, read once — the artifact is immutable while served.
+
+        ponytail: whole artifact in memory on the first proof request. It is
+        already fully loaded by `load_artifact`; stream only if artifacts
+        outgrow that.
+        """
+        if self._sealed_cache is None:
+            from praxis.brain.artifact import _collect_hashable_files, sealed_units
+            self._sealed_cache = sealed_units(_collect_hashable_files(self._brain.brain_dir))
+        return self._sealed_cache
+
+    def proof_block(self, path: str) -> Dict:
+        """`{merkle_path, root, certifier}` for one sealed unit (S-X2).
+
+        `root: None` when the unit is not sealed (pre-S-X1 artifact, or a path
+        outside the tree) — an unprovable answer says so rather than shipping a
+        proof shape that would verify against nothing.
+        """
+        root = self._brain.manifest.merkle_root
+        units = self._units()
+        certifier = (self._brain.manifest.attestation or {}).get("compiledBy")
+        if not root or path not in units:
+            return {"merkle_path": [], "root": None, "certifier": certifier}
+        from praxis.brain.merkle import inclusion_proof
+        return {"merkle_path": inclusion_proof(units, path), "root": root,
+                "certifier": certifier}
+
+    def claim_proof(self, claim_id: str) -> Dict:
+        """`{sealed, merkle_path, root, certifier}` for one claim — everything a
+        consumer needs to check a served claim against a pinned root."""
+        from praxis.brain.artifact import CLAIM_LEAF_PREFIX
+        leaf_path = f"{CLAIM_LEAF_PREFIX}{claim_id}"
+        # The exact bytes the proof is over. The consumer re-derives the leaf
+        # from these and cross-checks the displayed fields against them, so a
+        # gateway cannot alter what it shows while proving what it sealed.
+        return {"sealed": self._units().get(leaf_path, b"").decode("utf-8"),
+                **self.proof_block(leaf_path)}
+
+    def _claim_view(self, c) -> Dict:
         return {
+            "id": c.id,
             "subject": c.subject,
             "predicate": c.predicate,
             "object": c.object,
@@ -418,6 +463,7 @@ class BrainMCPServer:
             # A claim served without its permalink is an uncited citation — the
             # agent over MCP gets the same evidence link the CLI prints (ADR-0010 §6).
             "evidence_url": c.metadata.get("evidence_url", ""),
+            **self.claim_proof(c.id),
         }
 
     # ── JSON-RPC 2.0 framing ─────────────────────────────────────────────────

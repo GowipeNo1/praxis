@@ -207,8 +207,11 @@ class TestFailClosedOnEitherSeal:
         skill.write_text("# owned\n", encoding="utf-8")
         with pytest.raises(BrainError):
             load_artifact(brain_dir, verify=True)
-        from praxis.brain.artifact import _collect_hashable_files
-        assert merkle_root(_collect_hashable_files(brain_dir)) != manifest.merkle_root
+        # S-X2 widened the tree to per-claim leaves, so compare against the same
+        # unit set the seal is taken over — a files-only root would differ here
+        # for the wrong reason and make this assertion vacuous.
+        from praxis.brain.artifact import _collect_hashable_files, sealed_root
+        assert sealed_root(_collect_hashable_files(brain_dir)) != manifest.merkle_root
 
     def test_artifact_without_a_root_still_loads(self, tmp_path):
         """Backward compatible: a pre-S-X1 artifact has no merkleRoot and is

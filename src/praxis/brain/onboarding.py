@@ -50,7 +50,9 @@ def project_area(brain: LoadedBrain, area: str, limit: int = 50) -> Dict:
     for c in top:
         m = c.metadata
         item = {
+            "id": c.id,  # names the sealed leaf, so the caller can attach its proof (S-X2)
             "statement": m.get("human_readable", c.object),
+            "object": c.object,
             "predicate": c.predicate,
             "confidence": c.confidence,
             "citation": _citation(m.get("evidence_url", "")),
