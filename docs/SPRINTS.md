@@ -4,9 +4,9 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2.
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable).
 
-**All pushed as of 2026-07-30** (`origin/main` = `53dd717`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
+**All pushed as of 2026-07-30** (`origin/main` = `49436dc`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
 **Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
 
@@ -25,8 +25,8 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 6. ~~**S-G1**~~ — DONE 2026-07-30 (`9a08b74`); gate MET on all four clauses — resolved-bucket precision 1.000 (111/111) on a 150-row hand-audited holdout, flat `confidence=0.9` replaced by six strategy bands, ADR-0001 unchanged. **S-G2 is now unblocked** (its strategy chain and its `external` bucket both exist)
 7. ~~**S-X1 → S-X2**~~ — DONE 2026-07-30 (`0f89938`, ADR-0021; `79e5192`, ADR-0022); Merkle-sealed brain → every served claim carries its inclusion proof, verifiable by a stdlib-only script that never imports praxis. **Limit that survives both:** the root is a commitment, not an authenticity claim — a consumer taking the root from the same gateway has gained nothing, so no material may call hosted serving "trustless". Out-of-band root distribution is S-X3
 8. ~~**S-G2**~~ — DONE 2026-07-30 (`cf4062b`); gate MET. Manifest scan resolves a declared bare specifier internally at 0.90, and tree-sitter claims gained the `evidence_url` they never had. **The stated motive did not hold on our corpus:** eldrion-os declares no npm/cargo/uv/go workspace, so S-G1's 34/150 `external` bucket shrinks by **zero rows** there — no material may claim a measured reduction on the donor tree. **S-G3 is now the only open S-G sprint**
-9. **S-IN3b** — zk-MCP Phase 0 (ADR-0016)
-10. **S-G3** — git-diff-scoped incremental compilation — **NEXT in the S-G track**
+9. ~~**S-IN3b**~~ — DONE 2026-07-30 (`49436dc`); gate MET (all three clauses: labeled test set checked in, precision/recall measured, undetectable classes documented) — **and Phase 0 itself FAILED, which is the result.** A deterministic filter scores precision 0.786 / recall 0.733 on a 30-payload set and structurally cannot see credential-in-prose, semantic-confidential, or over-collection-from-an-allowed-path. The filter ships unwired; no gateway exists and no material may say one does. **S-ZK1 stays closed** — the next phase must decide sensitivity *by meaning*, which is a classification problem prior to any proof
+10. **S-G3** — git-diff-scoped incremental compilation — **NEXT** (and next in the S-G track)
 11. **S-K4** — live Slack app (replaces export-ZIP-only)
 12. **S-X3 ∥ S-X5** — certification transparency log, quorum certification
 13. **S-K5** — Jira/Linear connector
@@ -520,6 +520,32 @@ claimed as fact until the relevant authority (IMB, patent office) actually grant
   per S-R11's precedent) — do not quietly drop a failed probe from the record.
 - **Gate:** each probe's own eval gate, as written in ADR-0015/0016/0017/0018 — no gate
   is loosened because the result is now wanted for a filing.
+
+#### S-IN3b — ADR-0016 Phase 0 — COMPLETE (2026-07-30), Gate MET, **Phase 0 failed**
+
+Shipped in `49436dc`: `evals/mcp_policy_payloads.json` (15 known-bad + 15 known-good MCP
+tool-call payloads, ground truth labeled by threat rather than by detectability, each with
+its rationale), `src/praxis/brain/policy_filter.py` (credential/PII patterns reused from
+`connectors.redact` per the reuse ladder, plus path-allowlist, sensitive-filename,
+`..`-escape and payload-size rules), and `tests/test_mcp_policy_filter.py` — baselined RED
+on `ModuleNotFoundError` before the filter existed.
+
+**Measured:** `tp=11 fp=3 tn=12 fn=4` → **precision 0.786, recall 0.733**, pinned as
+regression floors. All three ADR-0016 gate clauses met.
+
+**The honest result: Phase 0 does not succeed.** The filter catches every credential and
+every out-of-scope-path case, and it is cheap, deterministic and auditable — but the four
+misses are three classes no regex reaches: a password stated in prose, confidential-by-
+meaning content (unannounced deal terms, unreleased partner names), and over-collection of
+a trade-secret snippet from an *allowed* path, which is byte-shaped exactly like legitimate
+traffic. The three false positives are the same limit mirrored (a docs example token, the
+public support address, a phone-shaped ticket id) — pattern-correct and threat-wrong.
+
+**Consequences carried:** the filter is **not wired into any live path** and no material may
+claim a gateway exists. **S-ZK1 is not opened by this** — ADR-0016's Gate result respecifies
+the next phase as *decide sensitivity by meaning, then prove that decision was honestly
+applied*, and the meaning half is a local-model classification problem (partner data, so
+`CLAUDE.md` invariant 6 applies) that is logically prior to any proof.
 
 ### S-IN4 — Tamil Nadu / Chennai ecosystem integration (funding + incubation targets)
 
