@@ -19,6 +19,7 @@ from typing import Dict, List, Optional
 
 import typer
 
+from praxis.brain import quorum
 from praxis.brain.transparency import append_event, log_path, sealed_bytes
 from praxis.connectors.sources import SOURCES, Source
 from praxis.distiller.skill_distiller import (
@@ -88,15 +89,53 @@ def certified_log() -> Optional[bytes]:
         raise typer.Exit(1)
 
 
-def approve_skill(name: str, store: Path, certifier: Optional[str] = None) -> Path:
+def _record_approval(
+    name: str, src: Path, md: str, store: Path, certifier: Optional[str]
+) -> List[Dict]:
+    """Log one m-of-n approval and return every approval standing for these bytes.
+
+    Refuses before logging, never after: an anonymous approver cannot be counted
+    as one distinct person, and an approver outside the declared set was never
+    part of the n. Both would otherwise land a permanent entry in an append-only
+    log to record something that must not count (ADR-0024)."""
+    who = certifier or os.environ.get("PRAXIS_IDENTITY")
+    if not who:
+        raise ValueError(
+            f"{name} requires {quorum.required(md)} approvals — set PRAXIS_IDENTITY: "
+            f"quorum counts distinct identities, so an anonymous approval cannot count."
+        )
+    named = quorum.named_certifiers(md)
+    if named is not None and who not in named:
+        raise ValueError(
+            f"{who} is not a named certifier for {name} (declared: {', '.join(named)})."
+        )
+    digest = quorum.content_hash(src.read_bytes())
+    if any(a.get("certifier") == who for a in quorum.standing_approvals(store, name, digest)):
+        raise ValueError(f"{name} is already approved by {who} — quorum needs distinct approvers.")
+    append_event(store, event="approve", skill=name, content=src.read_bytes(), certifier=who)
+    return quorum.standing_approvals(store, name, digest)
+
+
+def draft_path(name: str, store: Path) -> Path:
+    """<store>/drafts/<name>.md — the one place a draft filename is resolved."""
+    if not name.endswith(".md"):
+        name = f"{name}.md"
+    return _drafts_dir(store) / name
+
+
+def approve_skill(name: str, store: Path, certifier: Optional[str] = None) -> Optional[Path]:
     """Promote <store>/drafts/<name> to <store>/certified/<name>. Refuses any draft
     with an [uncited] step (ADR-0002). Raises ValueError on missing/uncited.
 
     The approval is recorded in the transparency log (ADR-0023) — certification is
-    a governance act, and an act nobody recorded is an act nobody can audit."""
-    if not name.endswith(".md"):
-        name = f"{name}.md"
-    src = _drafts_dir(store) / name
+    a governance act, and an act nobody recorded is an act nobody can audit.
+
+    Under an ADR-0024 `quorum:` frontmatter the draft needs m distinct named
+    approvers: each call records one `approve` event, and only the m-th promotes
+    the file. Returns None while the quorum is still short — pending is a success,
+    not an error. A draft without `quorum:` is the unchanged ADR-0009 path."""
+    src = draft_path(name, store)
+    name = src.name
     if src.parent != _drafts_dir(store) or not src.exists():
         raise ValueError(f"no such draft: {name}")
     md = src.read_text(encoding="utf-8")
@@ -105,6 +144,12 @@ def approve_skill(name: str, store: Path, certifier: Optional[str] = None) -> Pa
             f"{name} has an [uncited] step — fix its source evidence before approving; "
             f"certification refuses unsourced steps (ADR-0002)."
         )
+    approvals: List[Dict] = []
+    if quorum.required(md) > 1:
+        approvals = _record_approval(name, src, md, store, certifier)
+        if len(approvals) < quorum.required(md):
+            return None
+        md = quorum.stamp_approvals(md, approvals)
     dst = _certified_dir(store)
     dst.mkdir(parents=True, exist_ok=True)
     target = dst / name
@@ -279,12 +324,21 @@ def list_cmd() -> None:
 
 @app.command()
 def approve(name: str = typer.Argument(..., help="Draft filename to certify.")) -> None:
-    """Promote a draft to certified. Refuses any [uncited] step."""
+    """Promote a draft to certified. Refuses any [uncited] step.
+
+    A draft declaring `quorum: m` needs m distinct named approvers (ADR-0024);
+    this records one of them and reports how many are still outstanding."""
+    store = skills_store()
     try:
-        target = approve_skill(name, skills_store())
+        target = approve_skill(name, store)
     except ValueError as exc:
         typer.echo(str(exc), err=True)
         raise typer.Exit(1)
+    if target is None:
+        have, need, who = quorum.status(name, store)
+        approvers = ", ".join(str(a.get("certifier")) for a in who)
+        typer.echo(f"approval recorded ({have} of {need}: {approvers}) — not yet certified.")
+        return
     typer.echo(f"certified -> {target}")
 
 

@@ -10,6 +10,10 @@ hash of the one before it (certificate-transparency shape, applied to governance
 events). Deleting, reordering, or editing any historical entry breaks every hash
 from that point forward.
 
+Three event types: `certify`, `revoke`, and — under ADR-0024 quorum — `approve`,
+one entry per approver of a not-yet-sealed draft. The counting rules over those
+`approve` entries live in `brain/quorum.py`; this module stays a dumb chain.
+
 Honest scope: the chain proves *self-consistency*, not authorship. Whoever can
 write the file can rewrite it from entry 0 and the result verifies — what this
 defeats is a selective history edit, not a wholesale forge. Signing the head with
@@ -29,7 +33,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 LOG_FILE = "transparency.log"
-EVENTS = ("certify", "revoke")
+EVENTS = ("certify", "revoke", "approve")
 
 # Everything an entry commits to. `hash` is excluded — it is the commitment.
 _SIGNED_FIELDS = ("seq", "event", "skill", "contentHash", "certifier", "at", "prev")

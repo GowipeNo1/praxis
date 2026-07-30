@@ -4,7 +4,7 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below).
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below).
 
 **All pushed as of 2026-07-30** (`origin/main` = `c02c8f3`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
@@ -29,8 +29,8 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 10. ~~**S-G3**~~ — DONE 2026-07-30 (`2671274`); gate MET on both clauses. A no-op recompile does zero extraction work; a single-file diff re-extracts only that file's chunks, identical to a full rebuild row-for-row and in order. **Two honest limits travel with it:** the saving is 78% on a clean fully-tracked checkout but only ~10% on the live praxis worktree (110 of 170 doc paths are untracked, and untracked paths are never reusable), and **the default `praxis build` corpus `data/cache/ruff` is gitignored, so diff-scoping does not apply to the default path at all** — only to `--docs`/`--code`. Ingest is still full; only extraction is scoped. **The S-G track is now closed** (the deferred YAGNI items below stay deferred)
 11. ~~**S-K4**~~ — DONE 2026-07-30 (`c0bb30a`); live Slack fetch writes the documented export layout so the S7 ingest is the only ingest path — parity is structural. Gate MET on all three clauses, **NARROWED on "live workspace"**: no real workspace has been fetched (local fake serving documented Web API shapes), so no material may say live Slack ingest is *exercised*. **Public channels only, and threaded replies are not fetched** — on a threaded channel the live ZIP is a subset of a manual export
 12. ~~**S-X3**~~ — DONE 2026-07-30 (`c02c8f3`, ADR-0023); certify/revoke are now hash-chained and sealed into the brain, so a revocation is a recorded act, not an absence. **Limit that travels with it:** the chain proves *self-consistency, not authorship* — whoever can write the file can rewrite it from entry 0 and it still verifies (selective edits are caught, a wholesale forge is not), and a truncated tail is invisible without a pinned head. No material may call it non-repudiable until ADR-0018 key-signing binds it
-13. **S-X5** — quorum certification (m-of-n approval) — **NEXT**
-14. **S-K5** — Jira/Linear connector
+13. ~~**S-X5**~~ — DONE 2026-07-30 (`e10789a`, ADR-0024); a draft may declare `quorum: 2` / `certifiers: …` and does not seal until m distinct named approvers have signed; every approval is its own hash-chained log entry and all of them are stamped into the sealed frontmatter. **Limit that travels with it:** identity is still `PRAXIS_IDENTITY`/local profile, so **one operator holding the store can approve as each name in turn and it verifies** — this defeats unilateral certification by a distinct person, not impersonation of the set. Not multi-party non-repudiable until ADR-0018 key-signing binds each approval. **The S-X track now has only S-X6 open** (waiting on S-IN3c)
+14. **S-K5** — Jira/Linear connector — **NEXT**
 15. **S-IN3c** — AST rule class (ADR-0017) → **S-X6** staleness binding (depends on S-IN3c's result)
 16. **S-M1** — audit trail's missing half: who executed (the M track's "runs after S-P2" precondition is satisfied as of `6a0e728`; it stays here on cost, not on dependency)
 17. **S-IN3d** — zkVM probe (ADR-0015), scoped by S-X4's boundary
@@ -711,13 +711,35 @@ filing until the gate passes.
   witness, no external log server: cross-party detection, the property real CT gets
   from auditors, is not claimed.
 
-### S-X5 — Quorum certification: m-of-n approval for high-blast-radius skills
+### S-X5 — Quorum certification: m-of-n approval for high-blast-radius skills (COMPLETE 2026-07-30, `e10789a`; ADR-0024)
 
 - **Goal:** extend ADR-0009 so a skill may require multiple named certifiers before it
   seals — threshold governance for rules whose failure is expensive. Frontmatter carries
   all signatures; the seal binds all of them.
 - **Gate:** a 2-of-3 skill refuses to seal with one approval, seals with two, and each
   approval is independently attributable; single-certifier path unchanged. RED first.
+- **Result: MET, all four clauses.** `tests/test_quorum_certification.py` baselined RED
+  at collection → 15/15; suite 510 pass / 5 skip; faithcheck 38/38 with the real-ruff
+  invariant RUN. A draft declares its own policy in frontmatter (`quorum: 2` /
+  `certifiers: alice, bob, carol`); `brain/quorum.py` (stdlib only) counts approvals as
+  a projection over the ADR-0023 log — a new `approve` event, **no new state file**. On
+  the m-th distinct approval the file is promoted and an `approvals:` block naming every
+  approver and timestamp is stamped into the frontmatter, so `brain_hash` and the
+  ADR-0021 Merkle root both commit to it (a test swaps one approver in a sealed brain and
+  `load_artifact(verify=True)` fails closed). Each `approve` entry carries the draft's
+  `contentHash`, so **editing a draft between approvals resets the count** rather than
+  letting the second approver ratify text the first never saw. Refused *before* anything
+  is logged: an approver outside the named set, a repeat approval by the same certifier,
+  and an anonymous approval under quorum. Verified by hand on the real CLI
+  (alice → mallory refused → alice-again refused → bob seals).
+  **Limit that travels with it, inherited whole from ADR-0009/ADR-0023:** quorum raises
+  the number of *identities* required, not the strength of any one — identity is still
+  `PRAXIS_IDENTITY`/local profile, so **one operator with access to the store can approve
+  as alice and then as bob and the result verifies.** It defeats unilateral certification
+  by a distinct person, not an operator impersonating the set. No material may call this
+  multi-party non-repudiable until ADR-0018 key-signing binds each approval to a distinct
+  registered key. Pending-quorum state is visible only via `skills approve`'s own output;
+  `skills list` does not yet show it.
 
 ### S-X6 — Staleness binding: certified rules pinned to the code they govern
 
@@ -729,7 +751,7 @@ filing until the gate passes.
 - **Gate:** a rule citing a function survives a comment edit but goes stale on a
   signature change; false-stale rate measured on a real repo's history. RED first.
 
-**S-X order:** X4 → X1 → X2 → (X3 ∥ X5) → X6. X3 landed 2026-07-30; **X5 is the open half of that pair**. X4 first because it is nearly free and
+**S-X order:** X4 → X1 → X2 → (X3 ∥ X5) → X6. X3 and X5 both landed 2026-07-30; **only X6 is open**. X4 first because it is nearly free and
 scopes ADR-0015; X1/X2 are the product-visible pair; X6 waits on the AST probe.
 
 ---
