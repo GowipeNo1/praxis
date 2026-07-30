@@ -2,6 +2,42 @@
 
 One sprint per session. Every sprint: restate the Gate first, eval-first, /faithcheck green + commit at the gate. Frozen invariants + gate rules: `CLAUDE.md`. Session bridge: `SHARED_TASK_NOTES.md`.
 
+## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-28)
+
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-P1 (gate met — two clauses founder-blocked, see below).
+
+**Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
+
+**Not started, in the order they should run:** *(merged 2026-07-30, ADR-0019 — the product
+chain and the S-IN/S-X deep-tech chain are independent dependency graphs; one sprint per
+session, `CLAUDE.md` rule 4, means they interleave rather than one fully blocking the
+other. Neither chain is forced behind the other — this order picks whichever chain has a
+real dependency ready to unblock next, cheaper first on ties. A founder call can reorder
+freely; nothing below is a hard dependency across chains, only within each.)*
+
+1. **S-IN1** — provisional patent disclosure (no code dependency; starts the priority-date clock, do first)
+2. **S-P2** — shipped means reachable (unblocks S-K3 and everything downstream in the product chain)
+3. **S-X4** — reproducible-compilation attestation (cheap; scopes the zkVM probe; no dependency on S-P2)
+4. **S-K3** — Confluence/Notion connector (needs S-P2; S-P track states P1 → P2 → K3)
+5. **S-IN3a** — hardware-key certification signing (ADR-0018)
+6. **S-G1** — graded-confidence resolution (kernel-only, no dependency on the tracks above)
+7. **S-X1 → S-X2** — Merkle-sealed brain → verifiable answers
+8. **S-G2** — package-manifest resolution (depends on S-G1's resolution strategy)
+9. **S-IN3b** — zk-MCP Phase 0 (ADR-0016)
+10. **S-G3** — git-diff-scoped incremental compilation
+11. **S-K4** — live Slack app (replaces export-ZIP-only)
+12. **S-X3 ∥ S-X5** — certification transparency log, quorum certification
+13. **S-K5** — Jira/Linear connector
+14. **S-IN3c** — AST rule class (ADR-0017) → **S-X6** staleness binding (depends on S-IN3c's result)
+15. **S-M1** — audit trail's missing half: who executed (M track runs after S-P2 per its own note)
+16. **S-IN3d** — zkVM probe (ADR-0015), scoped by S-X4's boundary
+17. **S-M2** — membership you can see and revoke
+18. **S-ZK1 / S-NS1 / S-DORA1** — gated builds, each opening only when its probe (10, 14, or DORA's own Phase 0) resolves
+19. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
+20. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
+
+**Founder-gated — only open if a partner actually asks (scope-honesty gate already recorded in each sprint):** S-K6 (Drive/Gmail), S-M3 (live co-presence).
+
 ---
 
 ## YC push (7-day) — ACTIVE track: S-A…S-E (ship to the first design partner)
@@ -374,6 +410,229 @@ An audit of the whole track at S-R8 close found items that **no sprint owned**. 
 
 - **Scope honesty gate, same shape as S-R11's and S-K6's:** probe the design partner before opening — do two people ever need to steer one agent run? The RFS asked for this; no user has. If none has asked, close it honestly the way S-R11 was closed and leave the positioning answer as written.
 - **If it opens,** the delta is small because S-P1 built the primitive: identity-partitioned, atomically-appended sessions. The remaining work is a second member attaching to a session they did not create, tailing it, and appending an attributed redirect.
+
+---
+
+## S-G track — compiler resolution hardening, borrowed from codebase-memory-mcp (opened 2026-07-28)
+
+**Why now.** S10 shipped the ported ast `SourceCompiler` with an honestly-recorded ceiling: "calls edges are name-based (0.9 confidence, no scope resolution)." The kernel's own [tree_sitter.py](../src/praxis/compiler/providers/tree_sitter.py) has the same gap — every `contains`/`imports` claim carries a flat `confidence=0.9`, whether the import is a resolved in-repo path or an unresolvable external package. A local clone of `codebase-memory-mcp` (MIT; architecture cataloged in `docs/reference/codebase-memory-mcp-borrowable-patterns.md`) showed three concrete, zero-new-dependency fixes for exactly this — plus the one idea in that doc that isn't about extraction precision at all: git-diff-scoped incremental compilation, which is a direct answer to gate rule 3 (probe before scale) and ADR-0006 (compilation is local/deterministic). Scope: kernel only (`src/praxis/compiler/`), reuse ladder throughout — nothing here adds a dependency.
+
+### S-G1 — Graded-confidence resolution + resolved-vs-external imports
+
+- **Goal:** replace `tree_sitter.py`'s flat `confidence=0.9` and its raw-text `imports` claim with a graded resolution strategy that distinguishes an in-repo resolved import from an unresolvable external one.
+- **Work:** a small resolution step modeled on `cbm_registry_resolve`'s strategy chain (import-map exact match → same-module → fuzzy short-name), tagging each claim with `metadata["resolution_strategy"]` and a confidence banded by strategy instead of a constant. Split relative-vs-bare specifiers the way `cbm_pipeline_resolve_relative_import` does: `./`, `../`, single-dot-prefixed imports normalize to an in-repo path claim; bare specifiers (`lodash`, `django`, `github.com/foo/bar`) stay external/unresolved, tagged as such rather than carrying the same confidence as a resolved claim.
+- **Reuse:** `tree_sitter.py`'s existing node walk (no new dependency); `evidence.py`'s ID scheme unchanged.
+- **Eval-first gate:** a labeled holdout of real imports/calls across already-cached repos (resolved-internal / external / ambiguous), baselined RED before the strategy chain lands.
+- **Gate:** holdout precision on the "resolved" bucket matches a hand audit; every claim carries a real (non-constant) confidence tied to its strategy; faithfulness unchanged (object still verbatim substring of evidence); suite green. Commit.
+
+### S-G2 — Package-manifest resolution for bare imports
+
+- **Goal:** a bare import like `@myorg/pkg` or an unqualified internal package resolves to an in-repo module when a manifest says so, instead of defaulting into S-G1's external bucket.
+- **Why second:** directly shrinks S-G1's "external" bucket — in a monorepo most bare specifiers ARE internal, just not relatively-pathed.
+- **Work:** a manifest scan (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml` — whichever the target repo actually uses) building a specifier → resolved-module map, consulted before a bare import falls to "external." Modeled on `pass_pkgmap.c`'s approach; stdlib `json`/`tomllib` only.
+- **Gate:** on a repo with an internal package split across manifest-declared modules, a previously-external claim resolves internally with a working evidence permalink; `/faithcheck` green. Commit.
+
+### S-G3 — Git-diff-scoped incremental compilation
+
+- **Goal:** `praxis build` recompiles only the chunks a git diff actually touched, instead of reprocessing every chunk on every run.
+- **Why highest leverage:** the one idea in the borrowable-patterns doc that isn't extraction-precision — a real cost/perf fix that's exactly what gate rule 3 and ADR-0006 already ask for. Their `pass_gitdiff.c` does this with zero new dependency: pure parsing of `git diff --name-status` / `--unified=0` output, no libgit2/GitPython.
+- **Work:** a diff-parsing helper (`subprocess` + regex, stdlib-only — reuse-ladder rung 5) mapping changed files + line ranges to affected chunks; `compiler.py` skips recompiling chunks outside that set when a prior compilation exists for the same commit range.
+- **Probe before scale:** prove it on one real repo cache first — log exactly which chunks were skipped vs. recompiled, no silent caps.
+- **Gate:** a no-op recompile (no git changes) does zero extraction work; a single-file diff recompiles only that file's chunks and produces byte-identical claims to a full rebuild; `/faithcheck` green. Commit.
+
+**Deferred, not sprint-worthy yet (YAGNI).** Structured skip/error reporting (skipped vs. partially-parsed vs. failed), per-file memoization during resolution, and a pipeline index lock are all real ideas in the borrowable-patterns doc, but none earn a sprint until the compiler is slow enough or concurrent enough to need them — revisit if S-G3's diff-scoping still isn't fast enough, or if a background watcher gets built alongside on-demand `build`.
+
+---
+
+## S-IN track — India deep-tech track: incorporation, provisional patent, DPIIT (opened 2026-07-30, ADR-0019)
+
+Founder-directed reversal of the original Year-2 sequencing: this track runs now, in
+parallel with and currently senior to the YC push. Document/legal-prep sprints — each
+ends where founder or attorney action begins, not agent-executable past that point.
+Honesty gate throughout: no deep-tech status, patent grant, or DPIIT recognition is
+claimed as fact until the relevant authority (IMB, patent office) actually grants it
+(`CLAUDE.md` invariant 3, ADR-0019).
+
+### S-IN1 — Provisional patent technical disclosure (draft only) — COMPLETE (2026-07-30)
+
+- **Goal:** a patent-attorney-ready technical disclosure describing the mechanism
+  already shipped and tested — verbatim-bound claim extraction (ADR-0001), cryptographic
+  artifact sealing (ADR-0003), named-human certification (ADR-0009) — framed around
+  concrete technical effects (Section 3(k)/CRI Guidelines 2025: reduced verification
+  overhead, tamper-evident hash sealing, deterministic fail-closed behavior), not
+  algorithms or business methods in isolation.
+- **Work:** draft the disclosure from the real, measured numbers already in this repo
+  (extraction precision/recall, faithfulness suite results, hash-verification behavior)
+  — no invented benchmarks, no citing another paper's numbers as this system's own.
+  Explicitly exclude the unbuilt zk-MCP/DORA/SS-ZKR/neuro-symbolic pieces; they have no
+  shipped mechanism to disclose yet.
+- **Gate:** disclosure draft complete, every technical claim traceable to a file/test in
+  this repo. **Ends here** — filing (Form 1/Form 2/Form 18A) is a founder+attorney action
+  outside agent scope.
+
+### S-IN2 — DPIIT Recognised Startup + deep-tech application prep
+
+- **Goal:** application materials for ordinary DPIIT recognition (low bar, met today)
+  and, separately, the deep-tech sub-category application (needs IMB-legible evidence
+  of R&D intensity, novel IP, and technical uncertainty).
+- **Work:** compile the evidence the deep-tech application needs from what's real: the
+  ADR-0015–0018 probe results (once run), the faithfulness invariant, the cross-repo
+  precision ceiling finding (S-R11 — a genuine negative research result, which is exactly
+  the "unresolved technical uncertainty" signal DPIIT looks for). Draft, do not submit.
+- **Gate:** application draft complete with every claim sourced to this repo or a probe
+  result. **Ends here** — submission is a founder action; incorporation (S-IN's
+  prerequisite for any application) is a founder/legal action outside agent scope.
+
+### S-IN3 — Accelerate ADR-0015–0018 probes (now evidence, not just research)
+
+- **Goal:** run the four bounded probes already scoped in ADR-0015/0016/0017/0018 — their
+  results are now load-bearing for S-IN1/S-IN2, not optional. Scope is **unchanged** from
+  those ADRs: Phase 0 threat-model questions, one structural rule class, one zkVM
+  function, FIDO2 signing — no bundle, no cryptography commitment beyond what each ADR
+  already authorizes.
+- **Work:** run each probe's eval-first gate as already written in its ADR. A probe that
+  fails is still a usable result (a documented negative finding is real DPIIT evidence,
+  per S-R11's precedent) — do not quietly drop a failed probe from the record.
+- **Gate:** each probe's own eval gate, as written in ADR-0015/0016/0017/0018 — no gate
+  is loosened because the result is now wanted for a filing.
+
+### S-IN4 — Tamil Nadu / Chennai ecosystem integration (funding + incubation targets)
+
+- **Goal:** a tracked list of India non-dilutive-capital and incubation targets to apply
+  to once S-IN1/S-IN2 produce real filed artifacts (patent disclosure, DPIIT application)
+  — applications reference those artifacts, not aspirational claims.
+- **Targets (apply once prerequisites exist, not before):** iTNT Hub Foundation Fund
+  (up to ₹40L, needs iTNT registration/incubation first) and R2S Grant (up to ₹25L, needs
+  a research/spin-out angle — check fit before assuming it applies); StartupTN TANSEED
+  (₹10–15L early-stage); EDII Innovation Voucher Programme (up to ₹5L, R&D/prototyping/
+  patent-filing cost support — this one may fund S-IN1's attorney review directly); IIT
+  Madras Incubation Cell (IITMIC) application, including its TECHPIONEER grant, gated on
+  DPIIT recognition existing first.
+- **Work:** for each target, confirm actual eligibility criteria against Eldrion's real
+  status (not the report's assumed status) before drafting an application — e.g. iTNT's
+  deep-tech-specific funding likely requires DPIIT deep-tech recognition (S-IN2) as a
+  prerequisite, not a parallel track.
+- **Gate:** a verified eligibility checklist per target, sourced from each program's own
+  current published criteria (not this session's report, which may be stale or
+  imprecise) — draft applications only once S-IN1/S-IN2 exist to cite.
+
+---
+
+## S-X track — patentable-innovation sprints (opened 2026-07-30, ADR-0019; detail + ranking: `docs/itnt/DEEPTECH_EXECUTION_PLAN.md` Part 3)
+
+Original inventions extending the shipped architecture — not the report's borrowed ideas.
+Each is a real engineering sprint with an eval-first gate; each lands inside the
+provisional's 12-month window so the complete specification can claim it as built and
+measured. House rules unchanged: baselined RED first, faithcheck green, no claim in any
+filing until the gate passes.
+
+### S-X4 — Reproducible-compilation attestation (FIRST — cheapest rung under the zkVM)
+
+- **Goal:** a signed **compilation manifest** — hash of every input chunk + compiler
+  version + config → resulting `brain_hash` — emitted by `praxis build`, so any party
+  *with source access* re-runs the deterministic compiler and byte-compares. This is
+  the reuse-ladder rung below ADR-0015: it delivers third-party verifiability today and
+  defines precisely what the zkVM must add (verification *without* source access) —
+  scoping the probe instead of guessing at it.
+- **Work:** extend `write_artifact` to emit `manifest.attestation` (input digests,
+  toolchain fingerprint, output hash, ADR-0009 identity); `praxis verify --recompute`
+  re-runs and compares. Compilation is already deterministic by invariant — this records
+  that fact in a checkable artifact.
+- **Reuse:** `_collect_hashable_files`, ADR-0003 sealing, ADR-0009 identity stamping.
+- **Gate:** two independent machines compile the same pinned inputs → identical
+  `brain_hash`; a one-byte input change → mismatch caught by `verify --recompute`;
+  attestation schema documented for the patent disclosure. Eval-first: the
+  cross-machine-determinism test baselined RED before the manifest exists.
+
+### S-X1 — Merkle-sealed brain: partial verification without the whole artifact
+
+- **Goal:** augment the ADR-0003 single-hash seal with a **Merkle root over
+  per-claim/per-skill leaves**, so a consumer verifies ONE served skill with a
+  log-size inclusion proof — no full-artifact download. Directly serves the S-F
+  fileless `connect --remote` consumer, which today must trust the gateway.
+- **Work:** leaf = canonical serialization of a claim/skill; root sealed alongside (not
+  replacing) the existing hash — backward compatible, fail-closed on either. Stdlib
+  `hashlib` only.
+- **Gate:** inclusion proof for a served skill verifies against the root on a machine
+  holding nothing but root + proof; tampered leaf or forged proof rejected; existing
+  seal tests untouched-green. RED first.
+
+### S-X2 — Verifiable answers: every served claim carries its inclusion proof (needs S-X1)
+
+- **Goal:** `ask`/`skills`/`get_context` responses carry `{claim, evidence_url,
+  merkle_path, root, certifier}` — the *answer* becomes verifiable, not just the
+  artifact. Moves trust from our gateway to the proof: the strongest possible reply to
+  "what stops your hosted server lying?", and the mechanism that makes hosted serving
+  auditable without self-hosting.
+- **Gate:** an independent verifier script (no praxis import) validates a live MCP
+  response end-to-end; a gateway modified to alter one word of a served claim is
+  caught. RED first.
+
+### S-X3 — Certification transparency log
+
+- **Goal:** append-only, hash-chained log of certify/revoke events (certificate-
+  transparency shape, applied to governance rules) — retroactive history rewriting
+  becomes detectable, auditors get a non-repudiable timeline. Pairs with ADR-0018
+  hardware keys when S-IN3a lands.
+- **Gate:** log verifies as a chain; removing or reordering any historical entry breaks
+  verification; revocation of a certified skill appears in the log and in the next
+  rebuild. RED first.
+
+### S-X5 — Quorum certification: m-of-n approval for high-blast-radius skills
+
+- **Goal:** extend ADR-0009 so a skill may require multiple named certifiers before it
+  seals — threshold governance for rules whose failure is expensive. Frontmatter carries
+  all signatures; the seal binds all of them.
+- **Gate:** a 2-of-3 skill refuses to seal with one approval, seals with two, and each
+  approval is independently attributable; single-certifier path unchanged. RED first.
+
+### S-X6 — Staleness binding: certified rules pinned to the code they govern
+
+- **Goal:** bind each certified rule to an AST-fingerprint of the code regions it cites;
+  when the fingerprint drifts past threshold, the rule is mechanically marked
+  stale-pending-recertification. The upgrade path drift-v0 already names (S5's
+  polarity-flip catches contradicting *claims*; this catches the *code* moving on).
+  Depends on S-IN3c's AST probe result for the fingerprinting approach.
+- **Gate:** a rule citing a function survives a comment edit but goes stale on a
+  signature change; false-stale rate measured on a real repo's history. RED first.
+
+**S-X order:** X4 → X1 → X2 → (X3 ∥ X5) → X6. X4 first because it is nearly free and
+scopes ADR-0015; X1/X2 are the product-visible pair; X6 waits on the AST probe.
+
+---
+
+## Gated builds from ADR-0019 (open each only when its probe resolves)
+
+### S-ZK1 — zk-MCP Security Gateway (opens when S-IN3b / ADR-0016 Phase 0 resolves)
+
+- **Shape decided by the probe:** if the deterministic filter clears Phase 0's
+  precision/recall bar, S-ZK1 ships the filter as the gateway (smaller, defensible, no
+  research risk); if it fails, S-ZK1 is the ZK design scoped to exactly the payload
+  class the filter couldn't distinguish — the probe's documented failure IS the spec.
+- **Gate:** the Phase 0 test set (known-bad blocked, known-good passed) green against
+  the shipped gateway over a real local HTTP seam, per the `test_gateway_seam.py`
+  precedent; no claim of "zero-knowledge" anywhere unless the ZK path is what shipped.
+
+### S-NS1 — Neuro-symbolic AST engine, rule classes 2–3 (opens when S-IN3c / ADR-0017 passes)
+
+- **Work:** two more structural rule classes, each individually evaluated in-sample +
+  held-out to ADR-0017's bar; integrate passing checkers into the certified-skill
+  pipeline so a structural rule ships with the same citation + certification chain as a
+  textual one (the S-X6 dependency flows from here).
+- **Gate:** per-class precision/recall on a held-out repo comparable to the judge tier
+  (1.000/0.778 precedent); a certified structural rule served over MCP with provenance.
+
+### S-DORA1 — DORA clauses as certified skills (opens after its own Phase 0, ADR-0019 §6)
+
+- **Phase 0 first:** one narrow DORA requirement, a labeled compliant/non-compliant set,
+  and the question "does the existing pipeline already express this as a certified
+  skill?" If yes — S-DORA1 is a **content pack** (legal-text connector + curated skills),
+  not a new system, and is scoped as such honestly.
+- **Gate:** an agent action violating the encoded clause is blocked/flagged by the
+  existing enforcement path, with citation to the regulation text; the extraction tier's
+  precision on legal vocabulary measured, not assumed (the known SWE-vocabulary
+  overfit — S-C's Sata-Solver finding — predicts this needs the widening work, so
+  baseline it).
 
 ---
 

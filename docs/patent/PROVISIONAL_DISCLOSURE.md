@@ -1,0 +1,324 @@
+# Provisional patent technical disclosure — fail-closed verbatim-provenance knowledge compilation
+
+**Status:** Draft for patent-attorney review. **Not filed. Nothing here is granted.**
+**Date:** 2026-07-30 · **Sprint:** S-IN1 (`docs/SPRINTS.md`) · **Basis:** ADR-0019, and
+the Tier-1 analysis in `docs/itnt/DEEPTECH_EXECUTION_PLAN.md`.
+**Repository state described:** `GowipeNo1/praxis` at commit `a1523f2`, plus the client
+repo `praxis-cli` at `0a74072` where explicitly labelled.
+
+## 0. Honesty notice (binding on this document)
+
+Every technical effect and every number below is traceable to a file or a test in this
+repository, or is explicitly marked as a cross-repo citation to `praxis-cli`. No
+third-party benchmark, no projected figure, and no unbuilt mechanism is described as
+implemented. Numbers are labelled either **asserted** (a threshold the test suite fails
+on if breached) or **observed** (a measurement recorded in the repository, not gated).
+`tests/test_disclosure_traceability.py` mechanically enforces the citation half of this
+notice: every file path cited here must exist, every named test must be collectable by
+pytest, and unbuilt mechanisms may not appear before §9.
+
+## 1. Field
+
+Machine-assisted compilation of an organisation's dispersed written knowledge (source
+code, review threads, design documents) into a sealed, integrity-verifiable artifact
+from which machine agents are served governance rules, where each served rule carries a
+verifiable chain back to the original evidence and to the named human who approved it.
+
+## 2. Technical problem
+
+A language model asked to summarise an organisation's conventions produces fluent text
+whose relationship to the source is unverifiable: a reader cannot mechanically determine
+whether a stated rule appears in the source at all. Downstream, an agent that acts on
+such text acts on unattributable content, and an auditor who wants to check it must
+re-run the whole extraction over the whole corpus. Three concrete deficiencies follow:
+
+1. **No mechanical faithfulness test.** Generated prose has no substring relation to its
+   evidence, so "is this rule actually in the source?" is a human judgement, not a check.
+2. **Verification cost scales with corpus size.** Re-deriving trust in a knowledge base
+   means re-running compilation; there is no cheap integrity operation.
+3. **No accountability binding, and no invalidation.** Nothing ties a served rule to an
+   identified approver, and nothing detects when later evidence contradicts a rule that
+   was approved earlier.
+
+## 3. The system as a whole (the intended independent claim)
+
+The inventive step is not any single stage — substring matching, hashing, and clustering
+are each old. It is a **chain in which each stage is mechanically constrained so that the
+final artifact's integrity is decidable by a single hash comparison**:
+
+```
+ evidence  ──(A)──▶  claims          ──(B)──▶  draft skill  ──(C)──▶  certified skill
+  chunk           object is a            steps are lifted        refused unless every
+ (+ permalink)    verbatim substring     claims + permalinks     step carries a permalink
+                  of the chunk           (never authored)        + named approver stamped
+                                                                          │
+                                                                         (D)
+                                                                          ▼
+                                       sha256 over every artifact file except the manifest
+                                       ⇒ served ⇔ certified ⇔ hashed; any mismatch raises
+```
+
+The composite technical effect: **a tamper-evident knowledge artifact whose integrity is
+established at load time by one hash comparison instead of by re-running compilation, and
+whose every served statement is mechanically traceable to a source span and an approver.**
+The seal is verified on the consumer side, so it holds across an untrusted network
+(§5, and `tests/test_cloud_gateway.py`).
+
+### 3.1 Element A — extraction constrained to select, never author
+
+Candidate spans are produced only by splitting the evidence chunk's own text, so a claim's
+`object` is a substring of that chunk by construction, not by later checking
+(`src/praxis/compiler/providers/conversation.py`, `_extract_spans` / claim assembly). The
+source permalink is carried in `metadata["evidence_url"]` alongside it.
+
+Where a language model participates, it is confined to *selecting* among spans, and its
+output is re-filtered against the chunk text before use — an unfaithful selection is
+dropped rather than repaired (`src/praxis/compiler/providers/llm_extract.py`, three
+independent fail-closed re-checks; the same filter is applied to the backup tier in
+`conversation.py`). This is what makes the property model-independent: no prompt, model
+version, or temperature can introduce a span that is not present in the source.
+
+The invariant is enforced as a test over real corpora, not only over fixtures:
+`test_invariant_holds_on_real_ruff_data` asserts it across 992 real messy discussion
+turns from an unrelated open-source project's threads, and
+`test_invariant_holds_on_second_repo` re-asserts it on a second project with zero
+project-specific tuning (`tests/test_conversation_faithfulness.py`). The same assertion
+covers the document path (`tests/test_local_docs_faithfulness.py`). A repository hook
+blocks any commit while this suite is red (`.claude/commands/faithcheck.md` describes the
+gate; `docs/adr/ADR-0001-faithfulness-select-not-generate.md` is the decision record).
+
+### 3.2 Element B — distillation that composes and cites, never generates
+
+Claims are clustered deterministically and rendered into a candidate skill in which each
+step **is** a claim's verbatim object plus that claim's permalink; the renderer has no
+path by which to author normative text (`src/praxis/distiller/skill_distiller.py`, the
+`SkillStep` type and `draft_skill`/`render`). A step whose permalink is empty renders as
+an explicit `[uncited]` marker rather than as ordinary prose — the absence of evidence is
+made structurally visible instead of being silently indistinguishable from evidence.
+
+### 3.3 Element C — certification that refuses uncited steps and binds a named human
+
+Promotion from draft to certified fails, loudly and non-zero, if any step is uncited
+(`src/praxis/commands/skills.py`, `approve_skill`, gated on `is_certifiable`;
+`docs/adr/ADR-0002-distiller-verbatim-cited-skills.md`). So an artifact that certifies at
+all is one in which every normative step has a source permalink — this is a property of
+the pipeline, not of reviewer diligence. Tests:
+`test_uncited_step_blocks_certification`, `test_approve_promotes_clean_and_refuses_uncited`
+(`tests/test_skill_distiller.py`), and `test_docs_distill_to_a_certifiable_skill`
+(`tests/test_local_docs_faithfulness.py`).
+
+The approver identity — approver name/email, approval timestamp, and a device identifier —
+is injected into the certified artifact's frontmatter by the client half of the system
+(**cross-repo:** `praxis-cli` at `0a74072`, `surfaces/cli/commands/skills.py:103-107`;
+decision record `docs/adr/ADR-0009-certified-skills-record-approver.md`). Because the
+stamp is inside the artifact, element D's seal covers the accountability record
+automatically: the approval trail cannot be edited without changing the hash. ADR-0009
+states the honest ceiling in its own text — this is *attributable local identity*, not
+cryptographic non-repudiation. **The stamping code is in the client repository, not in
+this one**; this document does not attribute it to any file here.
+
+### 3.4 Element D — the seal: served ⇔ certified ⇔ hashed, fail-closed
+
+`src/praxis/brain/artifact.py` computes a sha256 over sorted `(relative path, bytes)`
+pairs across every file in the artifact directory except the manifest itself (which embeds
+the hash) and version-control internals. The covered set includes the claims, the
+knowledge graph, and **every certified skill and decision record**, so a skill that is
+served is provably the one a human certified — nothing can be added to a sealed artifact
+after the fact (`src/praxis/commands/build.py` folds the certified skills in before
+sealing).
+
+Verification is a single re-hash-and-compare and it fails closed: a mismatch raises
+`BrainError` naming both hashes, and the loader verifies by default rather than on request
+(`load_artifact(brain_dir, *, verify: bool = True)`). Tests:
+`test_tampered_claims_file_fails_verification` (a single mutated field inside otherwise
+valid JSON is caught), `test_hash_independent_of_input_order`,
+`test_stale_files_removed_on_rebuild` (`tests/test_brain_artifact.py`).
+
+Two properties are load-bearing for the claim and separately tested:
+
+- **Determinism.** Records are serialised with sorted keys and fixed separators and sorted
+  by identifier, and wall-clock timing is deliberately excluded from the hashed set — so
+  two compilations of the same input yield a byte-identical artifact and the same hash
+  (`tests/test_brain_artifact.py`, and `tests/test_build_timing.py` asserts specifically
+  that timing has not leaked into the hash).
+- **The seal survives transport.** A round trip through the network layer reproduces a
+  byte-identical artifact, and content tampering anywhere in transit or storage fails the
+  consumer-side load: `test_round_trip_hash_verify_and_tamper_fails_closed`,
+  `test_verified_round_trip_reproduces_byte_identical_artifact`
+  (`tests/test_cloud_gateway.py`).
+
+## 4. Second aspect — anti-retention artifact lifecycle
+
+A second, separately claimable configuration of the same system
+(`docs/adr/ADR-0006-cloud-serving-local-compile.md`): compilation runs on the machine that
+holds the source; only the sealed artifact is transmitted; the local copy is then removed;
+consumers are served statelessly and never materialise the artifact on their own machines.
+
+Mechanisms, all implemented:
+
+- **Content-addressed storage keyed on the artifact hash**, with a mutable per-workspace
+  reference pointing at the current hash — deduplication and rollback fall out of the
+  addressing scheme (`src/praxis/cloud/store.py`).
+- **Deletion only after confirmed persistence.** The local artifact is removed only after
+  the returned hash is checked to be the one built *and* the artifact is read back from the
+  server and re-passes the seal. A response body is not treated as confirmation, because
+  the local copy is the only other copy (`src/praxis/cloud/client.py`). Tests:
+  `test_push_deletes_local_brain_dir`, and the two negative cases
+  `test_push_keeps_local_brain_when_returned_hash_is_not_ours` and
+  `test_push_keeps_local_brain_when_readback_fails` (`tests/test_cloud_gateway.py`).
+- **A bounded transmission payload.** The transmitted archive contains only artifact files
+  under known prefixes, with relative POSIX member names — asserted, not assumed, by
+  `test_push_payload_contains_only_artifact_files`, which rejects absolute paths, parent
+  traversal, and version-control internals.
+- **Fileless consumption.** `test_remote_serve_is_fileless` returns a certified skill from
+  the server while asserting the consumer's artifact directory does not exist.
+- **Fail-closed unpacking on both sides.** Archive extraction uses the restricted
+  extraction filter, and refuses to run at all on an interpreter that lacks it rather than
+  silently dropping the guard; the server additionally enforces member-count and
+  decompressed-size caps mid-stream (`src/praxis/cloud/client.py`,
+  `src/praxis/cloud/store.py`). The serving layer refuses to boot with no authentication
+  configured, and rejects unauthorised access with a constant-time token comparison
+  (`src/praxis/cloud/gateway.py`; `tests/test_gateway_auth.py`).
+
+**Technical effect:** data-residency and retention limits enforced by construction rather
+than by policy — raw source never crosses the network boundary; only selected spans inside
+a sealed artifact do; and integrity is re-established by the consumer, so no trust is
+placed in the transport or the storage host.
+
+**Honest ceiling, recorded in ADR-0006 and repeated here:** this is anti-retention (the
+consumer does not come to own the asset), *not* unbreakable rights management. Served
+content necessarily reaches the consuming agent in order to be useful, so a determined
+user of a live session can capture what they are shown. This is a chosen trade-off.
+
+## 5. Third aspect — mechanical invalidation of a certified rule by contradicting evidence
+
+A dependent aspect: a certified rule is mechanically marked stale when a later claim
+contradicts it, so the accountability artifact does not silently outlive its evidence
+(`src/praxis/distiller/skill_distiller.py`, `detect_drift` / `parse_skill_steps`; served
+to agents through `src/praxis/brain/governance.py` and advertised as a tool in
+`src/praxis/brain/mcp_server.py`).
+
+Two contradiction shapes are detected deterministically, with no model in the loop:
+
+1. **Polarity flip** — the same rule core with opposite negation.
+2. **Value swap** — the same rule core with a mutually exclusive value, restricted to
+   *functional* attributes (attributes taking exactly one value, such as indent style or a
+   numeric line-length limit). The restriction is the false-positive guard: two
+   simultaneously-true values of a non-functional attribute must not be reported as a
+   contradiction.
+
+Tests: `test_polarity_flip_flags_skill_stale`, `test_value_swap_numeric_flags_stale`,
+`test_non_functional_multivalue_does_not_flag`, `test_served_governance_skill_drift_flags_stale`
+(`tests/test_skill_drift.py`). The ceiling is stated in the code and asserted as a test
+rather than hidden: open-paraphrase antonyms outside the closed vocabularies are not
+detected (`test_open_paraphrase_value_swap_is_the_ceiling`).
+
+## 6. Measured technical effects
+
+Labelled **asserted** (the suite fails if breached) or **observed** (recorded measurement).
+Sources are files in this repository.
+
+| Effect | Figure | Kind | Where |
+|---|---|---|---|
+| Faithfulness invariant on real third-party discussion corpora | holds on 992 real turns; re-holds on a second project untuned | asserted | `tests/test_conversation_faithfulness.py` |
+| Integrity verification cost | one sha256 re-hash + compare vs. re-running compilation | asserted (behaviour) | `src/praxis/brain/artifact.py`, `tests/test_brain_artifact.py` |
+| Tamper detection | single mutated field inside valid JSON raises `BrainError` | asserted | `test_tampered_claims_file_fails_verification` |
+| Seal across an untrusted network | round trip byte-identical; tampered blob fails consumer-side load | asserted | `tests/test_cloud_gateway.py` |
+| Deterministic compilation | same input ⇒ byte-identical artifact and identical hash; timing excluded from the hash | asserted | `tests/test_brain_artifact.py`, `tests/test_build_timing.py` |
+| Extraction precision, tuned corpus | floor 0.70 asserted; 0.750 achieved (4 kept of 24 candidates, 3 real) | asserted + observed | `tests/test_conversation_precision.py` |
+| Extraction recall, tuned corpus | 1.0 — the deterministic filter must drop no true positive | asserted | `test_model_free_precision_and_recall_gate` |
+| Candidate base rate before filtering | 0.125 (3 real in an unbiased 24-span sample of 342 candidates), pinned as a regression guard | asserted | `tests/test_conversation_precision.py` |
+| Cross-project precision ceiling | 0.058 on one untuned project, 0.0 on another (recall 0.2) — pinned so it cannot be quietly claimed away | asserted | `tests/test_conversation_precision.py` |
+| Labelled holdout corpus | 109 rows across three projects; fixed 20% holdout split | asserted | `evals/`, `tests/test_conversation_precision.py` |
+| Test suite | 363 collected, 358 passing, 5 skipped (each skip a stated platform or credential ceiling) | observed 2026-07-30 | `tests/` |
+| Implementation size | ~8,880 lines under `src/praxis`, ~5,330 lines of tests | observed 2026-07-30 | repository |
+
+**Deliberately absent, and why.** No time-to-first-certified-skill figure and no token
+reduction figure are claimed. The build path measures and prints a wall-clock delta but
+asserts no number (`tests/test_build_timing.py`), and the context-size harness is labelled
+in its own source as a bytes-served proxy and never asserts that the compiled path is
+smaller (`src/praxis/eval/token_delta.py`, `tests/test_token_delta.py`). A single observed
+0.4s compile-step measurement exists in `docs/yc/metrics.md` under an explicit caveat that
+it is the compile step only; it is not offered here as a system-level figure.
+
+## 7. Known limitations (stated for the attorney, not hidden)
+
+1. **Extraction precision does not transfer across corpus genres.** On casually-worded
+   discussion corpora the deterministic filter's precision collapses (0.058 and 0.0 above).
+   A correlation-aware weak-supervision estimator was built and evaluated and is
+   *confidently wrong* at those base rates (`src/praxis/eval/label_model.py`,
+   `tests/test_label_model_repos.py`). This is a documented negative research result, and
+   the faithfulness invariant is unaffected by it — a low-precision claim is still verbatim
+   and still cited; it is merely less likely to be a real convention.
+2. **Approver binding is attributable local identity**, not cryptographic
+   non-repudiation (ADR-0009's own wording), and its implementation is in the client
+   repository, not this one.
+3. **Anti-retention is not rights management** (§4).
+4. **Drift detection covers two closed contradiction shapes**, not open paraphrase (§5).
+5. **Platform ceilings** are recorded as skipped tests with stated reasons rather than
+   silently passing (POSIX permission bits and symlink creation on Windows, per
+   `docs/adr/ADR-0011-google-oauth-client.md`).
+
+## 8. Prior-art posture (for the attorney's search, not a legal conclusion)
+
+Each primitive is old: substring containment, sha256, content-addressed storage,
+deterministic serialisation, clustering, antonym/numeric-mismatch contradiction heuristics.
+The disclosure's position is that the **combination** is what produces the technical
+effect: constraining every generative stage to selection-and-citation is precisely what
+makes a single hash comparison sufficient to establish that what is served equals what a
+named human certified equals what the evidence says. Searches worth running: retrieval-
+augmented generation with span attribution; provenance-preserving summarisation;
+content-addressed artifact signing and software supply-chain attestation (the seal is
+structurally adjacent to build attestation, applied to knowledge rather than binaries);
+policy-as-code certification workflows.
+
+## 9. Work not disclosed here
+
+The following are **research probes with no implementation in either repository** as of
+2026-07-30, and are therefore *not* described above and must not enter a provisional
+specification as this system's mechanism. They are recorded here only so the attorney
+knows what may be folded into a complete specification inside the 12-month window if a
+probe produces a real, measured result:
+
+- Hardware-attested certification signing (FIDO2/WebAuthn over the certification event) —
+  `docs/adr/ADR-0018-hardware-key-signing-probe.md`.
+- Verifiable-compilation receipts via a zkVM (zero-knowledge proof that the faithfulness
+  invariant ran, without source access) — `docs/adr/ADR-0015-zkvm-compilation-probe.md`.
+- A pre-transmission policy gate on outbound agent payloads —
+  `docs/adr/ADR-0016-zk-mcp-gateway-probe.md`.
+- Structural (AST-level) convention verification bound to cited evidence —
+  `docs/adr/ADR-0017-neuro-symbolic-ast-probe.md`.
+- Regulatory-compliance orchestration (DORA and similar) and the SS-ZKR mesh are
+  deliberately excluded from the claim set entirely, per the analysis in
+  `docs/itnt/DEEPTECH_EXECUTION_PLAN.md`: the former reads as a business method, the latter
+  has no implementation and rests on prior art.
+
+## 10. Citation index
+
+Implementation: `src/praxis/compiler/providers/conversation.py`,
+`src/praxis/compiler/providers/llm_extract.py`, `src/praxis/distiller/skill_distiller.py`,
+`src/praxis/commands/skills.py`, `src/praxis/commands/build.py`,
+`src/praxis/brain/artifact.py`, `src/praxis/brain/governance.py`,
+`src/praxis/brain/mcp_server.py`, `src/praxis/cloud/client.py`,
+`src/praxis/cloud/store.py`, `src/praxis/cloud/gateway.py`,
+`src/praxis/eval/label_model.py`, `src/praxis/eval/token_delta.py`.
+
+Evidence: `tests/test_conversation_faithfulness.py`, `tests/test_local_docs_faithfulness.py`,
+`tests/test_conversation_precision.py`, `tests/test_brain_artifact.py`,
+`tests/test_build_timing.py`, `tests/test_skill_distiller.py`, `tests/test_skill_drift.py`,
+`tests/test_cloud_gateway.py`, `tests/test_gateway_auth.py`,
+`tests/test_label_model_repos.py`, `tests/test_token_delta.py`,
+`tests/test_disclosure_traceability.py`.
+
+Decisions: `docs/adr/ADR-0001-faithfulness-select-not-generate.md`,
+`docs/adr/ADR-0002-distiller-verbatim-cited-skills.md`,
+`docs/adr/ADR-0003-served-skills-sealed-in-brain-hash.md`,
+`docs/adr/ADR-0006-cloud-serving-local-compile.md`,
+`docs/adr/ADR-0009-certified-skills-record-approver.md`,
+`docs/adr/ADR-0019-india-deep-tech-first-pivot.md`.
+
+---
+
+**Next step, outside agent scope:** patent-attorney review, then Form 1 + Form 2 filing by
+the founder after incorporation. Section 3(k) drafting is exactly where the attorney's
+judgement is required; nothing in this document should be filed unchanged.
