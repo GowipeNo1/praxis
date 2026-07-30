@@ -18,7 +18,7 @@ content it describes — asserted by
 ```json
 {
   "attestationVersion": "1",
-  "source":   { "kind": "docs", "path": "F:/repo", "repo": "local/repo" },
+  "source":   { "kind": "docs", "path": "F:/repo", "repo": "local/repo", "link": null },
   "toolchain": { "compilerVersion": "2.0.0-alpha", "schemaVersion": "1",
                  "python": "3.14", "platform": "win32" },
   "config":   { "llmJudge": false, "llmBackup": false, "deterministic": true },
@@ -31,7 +31,7 @@ content it describes — asserted by
 | Field | Meaning | Compared by `--recompute` |
 |---|---|---|
 | `attestationVersion` | Schema version of this block. | no |
-| `source` | Where the corpus came from: `kind` (`docs` \| `cache`), the compiling machine's `path`, and the `repo` label used for claim provenance. | `kind` selects the connector; `path` is machine-local and overridable with `--source` — never compared |
+| `source` | Where the corpus came from: `kind` (one per registered ingest connector — `docs` \| `cache` \| `slack` \| `code`), the compiling machine's `path`, the `repo` label used for claim provenance, and `link` — the permalink domain a link-bearing connector (`slack`) was built with, `null` for connectors that carry their own URLs. | `kind` selects the connector and `link` is replayed into it, so a link-bearing build reproduces; `path` is machine-local and overridable with `--source` — never compared |
 | `toolchain` | `compilerVersion`, `schemaVersion`, interpreter `python` (major.minor), `platform`. | reported as a **note**, not a failure — a verifier legitimately differs here, and a real divergence surfaces as an `outputHash` mismatch instead |
 | `config` | The env switches that decide reproducibility: `llmJudge`, `llmBackup`, and derived `deterministic`. | **yes** — and an attested build with `deterministic: false` fails outright: an LLM tier in the loop makes the output model-dependent, so there is no reproducibility claim to check |
 | `inputDigests` | `{relpath: sha256}` over every file the compiler read. Source files use the connector's own enumeration (`local_docs._iter_doc_files`) so the digest set cannot drift from what was compiled; certified skills folded into the artifact appear under `skills/`. | **yes** — added / missing / changed inputs are each named |

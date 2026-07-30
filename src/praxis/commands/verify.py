@@ -17,18 +17,16 @@ import typer
 
 from praxis.brain.artifact import load_artifact, package_artifact_in_memory
 from praxis.brain.attestation import (
-    KIND_CACHE,
-    KIND_DOCS,
     compare_attestation,
     digest_inputs,
     digest_texts,
 )
 from praxis.commands.skills import (
     collect_certified,
-    compile_cached_threads,
-    compile_repo_docs,
+    compile_source,
     skills_store,
 )
+from praxis.connectors.sources import SOURCES
 from praxis.errors import BrainError
 from praxis.paths import get_brain_dir
 
@@ -81,13 +79,15 @@ def verify(
         raise typer.Exit(1)
 
     repo = recorded_source.get("repo", manifest.workspace_name)
-    if kind == KIND_DOCS:
-        entities, claims = compile_repo_docs(path, repo)
-    elif kind == KIND_CACHE:
-        entities, claims = compile_cached_threads(path, repo)
-    else:
+    if kind not in SOURCES:
         typer.echo(f"Unknown attested source kind: {kind!r}", err=True)
         raise typer.Exit(1)
+    # `link` is the permalink domain a link-bearing connector was built with. It
+    # enters the compiled chunks, so recompiling without it would not reproduce;
+    # `build` records it for exactly this comparison.
+    entities, claims = compile_source(
+        SOURCES[kind], path, repo, link=recorded_source.get("link")
+    )
 
     skills = collect_certified(skills_store())
     inputs = {**digest_inputs(kind, path), **digest_texts(skills, prefix="skills/")}

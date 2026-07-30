@@ -15,10 +15,11 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import typer
 
+from praxis.connectors.sources import SOURCES, Source
 from praxis.distiller.skill_distiller import (
     SkillDraft,
     distill,
@@ -97,15 +98,17 @@ def approve_skill(name: str, store: Path) -> Path:
     return target
 
 
-# ── claim sourcing (spike: cached ruff threads) ─────────────────────────────────
+# ── claim sourcing (every registered ingest connector) ──────────────────────────
 
-def compile_cached_threads(cache: Path, repo: str):
-    """Compile cached threads -> (entities, claims). Entities deduped by id (one
-    Process entity per thread). Shared by `draft` (claims only) and `build`."""
+def compile_source(source: Source, path: Path, label: str, link: Optional[str] = None):
+    """Compile one source -> (entities, claims). Entities deduped by id.
+
+    Every connector feeds the identical ConversationCompiler, so faithfulness and
+    permalinks (ADR-0001) hold the same way whichever source the user picked, and
+    the partner path stays third-party-LLM-free (ADR-0005)."""
     from praxis.compiler.providers.conversation import ConversationCompiler
-    from praxis.connectors.dispatch import ingest
 
-    _, chunks = ingest(cache, "ws", repo)
+    _, chunks = source.ingest(path, "ws", label if source.takes_repo else link)
     comp = ConversationCompiler()
     entities, claims = {}, []
     for ch in chunks:
@@ -114,54 +117,66 @@ def compile_cached_threads(cache: Path, repo: str):
             entities[e.id] = e
         claims.extend(cl)
     return list(entities.values()), claims
+
+
+def compile_cached_threads(cache: Path, repo: str):
+    """Compile cached forge threads -> (entities, claims)."""
+    return compile_source(SOURCES["cache"], cache, repo)
 
 
 def compile_repo_docs(repo_path, repo: str):
-    """Compile a repo's own markdown docs -> (entities, claims), fully offline.
+    """Compile a repo's own markdown docs -> (entities, claims), fully offline."""
+    return compile_source(SOURCES["docs"], repo_path, repo)
 
-    The partner path (ADR-0005): a team's conventions come from its OWN docs with
-    NO third-party LLM. Same shape as compile_cached_threads — local_docs.ingest
-    feeds the identical ConversationCompiler, so faithfulness + permalinks hold."""
-    from praxis.compiler.providers.conversation import ConversationCompiler
-    from praxis.connectors.local_docs import ingest as ingest_docs
 
-    _, chunks = ingest_docs(repo_path, "ws", repo)
-    comp = ConversationCompiler()
-    entities, claims = {}, []
-    for ch in chunks:
-        ents, cl, _ = comp.compile_chunk(ch, "ws")
-        for e in ents:
-            entities[e.id] = e
-        claims.extend(cl)
-    return list(entities.values()), claims
+def resolve_source(*, cache: Path, repo: str, **paths: Optional[Path]):
+    """(source, path, label) for the CLI's mutually-exclusive source options.
+
+    More than one source is an error rather than a precedence rule — silently
+    letting one flag win would compile a corpus the user did not ask for."""
+    chosen = [(name, path) for name, path in paths.items() if path is not None]
+    if len(chosen) > 1:
+        raise ValueError("pick one source: " + ", ".join(f"--{n}" for n, _ in sorted(chosen)))
+    if not chosen:
+        return SOURCES["cache"], Path(cache), repo
+    name, path = chosen[0]
+    label = repo if repo != DEFAULT_REPO else f"local/{Path(path).resolve().name}"
+    return SOURCES[name], Path(path), label
+
+
+def select_source(*, docs, slack, code, cache, repo):
+    """resolve_source for a CLI command — exits with a usable message instead of raising."""
+    try:
+        source, path, label = resolve_source(
+            cache=cache, repo=repo, docs=docs, slack=slack, code=code
+        )
+    except ValueError as exc:
+        typer.echo(str(exc), err=True)
+        raise typer.Exit(1)
+    if not path.exists():
+        hint = " — run `praxis fetch <repo>` first." if source.name == "cache" else ""
+        typer.echo(f"No {source.name} source at {path}{hint}", err=True)
+        raise typer.Exit(1)
+    return source, path, label
 
 
 # ── CLI commands (thin wrappers over the pure core) ─────────────────────────────
 
 @app.command()
 def draft(
-    docs: Path = typer.Option(
-        None, help="Draft from a repo's own markdown docs (offline, no LLM) instead of cached threads."
-    ),
-    cache: Path = typer.Option(DEFAULT_CACHE, help="Cached threads dir to source claims from."),
-    repo: str = typer.Option(DEFAULT_REPO, help="Repo slug for the cached threads (or docs source label)."),
+    docs: Path = typer.Option(None, "--docs", help=SOURCES["docs"].help),
+    slack: Path = typer.Option(None, "--slack", help=SOURCES["slack"].help),
+    code: Path = typer.Option(None, "--code", help=SOURCES["code"].help),
+    cache: Path = typer.Option(DEFAULT_CACHE, "--cache", help=SOURCES["cache"].help),
+    repo: str = typer.Option(DEFAULT_REPO, "--repo", help="Repo slug for the cached threads (or source label)."),
+    team_domain: str = typer.Option(None, "--team-domain", help="Slack team domain for --slack archive links."),
 ) -> None:
     """Cluster surviving claims and draft one SKILL.md per topic into drafts/.
 
-    Default: the cached spike threads. `--docs <repo>`: the repo's own markdown
-    (CONTRIBUTING/ADRs/README) via local_docs — the deterministic, third-party-LLM-free
-    partner path (ADR-0005), mirroring `build --docs`."""
-    if docs is not None:
-        if not docs.exists():
-            typer.echo(f"No repo at {docs}", err=True)
-            raise typer.Exit(1)
-        source_repo = repo if repo != DEFAULT_REPO else f"local/{docs.resolve().name}"
-        _, claims = compile_repo_docs(docs, source_repo)
-    else:
-        if not cache.exists():
-            typer.echo(f"No cache at {cache} — run the connector fetch first.", err=True)
-            raise typer.Exit(1)
-        _, claims = compile_cached_threads(cache, repo)
+    Default: the cached spike threads. Every registered ingest connector is
+    selectable instead — `--docs` / `--slack` / `--code` — mirroring `praxis build`."""
+    source, path, label = select_source(docs=docs, slack=slack, code=code, cache=cache, repo=repo)
+    _, claims = compile_source(source, path, label, link=team_domain)
     drafts = distill(claims)
     store = skills_store()
     names = write_drafts(drafts, store)

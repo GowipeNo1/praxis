@@ -29,10 +29,13 @@ from praxis.contracts.brain_manifest_contract import (
 
 ATTESTATION_VERSION = "1"
 
-# The two source kinds `praxis build` accepts. Which files the compiler reads
-# differs per kind, so digesting has to follow the connector, not guess.
+# The source kinds `praxis build` accepts — one per registered ingest connector
+# (S-P2). Which files the compiler reads differs per kind, so digesting follows
+# the connector's own enumeration rather than guessing.
 KIND_DOCS = "docs"
 KIND_CACHE = "cache"
+KIND_SLACK = "slack"
+KIND_CODE = "code"
 
 
 def _sha256(data: bytes) -> str:
@@ -42,20 +45,20 @@ def _sha256(data: bytes) -> str:
 def digest_inputs(kind: str, source: Path) -> Dict[str, str]:
     """`{relpath: sha256}` for every file the compiler reads from `source`.
 
-    `docs` reuses `local_docs._iter_doc_files` — the same enumeration the
-    connector itself uses, so the digest set cannot drift from what was actually
-    compiled. `cache` digests the whole cached-threads dir (praxis-owned JSON).
+    Each kind reuses its connector's own enumeration (`Source.files`), so the
+    digest set cannot drift from what was actually compiled. A file-shaped source
+    (a Slack export ZIP) is keyed by its name, a dir-shaped one by relative path.
     """
-    source = Path(source)
-    if kind == KIND_DOCS:
-        from praxis.connectors.local_docs import _iter_doc_files
+    from praxis.connectors.sources import SOURCES
 
-        files = list(_iter_doc_files(source))
-    elif kind == KIND_CACHE:
-        files = sorted(p for p in source.rglob("*") if p.is_file())
-    else:
+    source = Path(source)
+    if kind not in SOURCES:
         raise ValueError(f"unknown source kind: {kind!r}")
-    return {p.relative_to(source).as_posix(): _sha256(p.read_bytes()) for p in files}
+    root = source if source.is_dir() else source.parent
+    return {
+        p.relative_to(root).as_posix(): _sha256(p.read_bytes())
+        for p in SOURCES[kind].files(source)
+    }
 
 
 def digest_texts(texts: Dict[str, str], prefix: str = "") -> Dict[str, str]:
@@ -93,6 +96,7 @@ def build_attestation(
     inputs: Dict[str, str],
     brain_hash: str = "",
     config: Optional[Dict[str, object]] = None,
+    link: Optional[str] = None,
 ) -> Dict[str, object]:
     """The attestation block, ready to embed in the manifest.
 
@@ -101,7 +105,10 @@ def build_attestation(
     """
     return {
         "attestationVersion": ATTESTATION_VERSION,
-        "source": {"kind": kind, "path": str(source), "repo": repo},
+        # `link`: the permalink domain a link-bearing connector (slack_export)
+        # was built with. It enters the compiled chunks, so `verify --recompute`
+        # needs it to reproduce; None for connectors that carry their own URLs.
+        "source": {"kind": kind, "path": str(source), "repo": repo, "link": link},
         "toolchain": current_toolchain(),
         "config": config if config is not None else current_config(),
         "inputDigests": inputs,

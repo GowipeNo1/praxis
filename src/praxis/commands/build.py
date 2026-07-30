@@ -21,8 +21,6 @@ import typer
 
 from praxis.brain.artifact import write_artifact
 from praxis.brain.attestation import (
-    KIND_CACHE,
-    KIND_DOCS,
     build_attestation,
     digest_inputs,
     digest_texts,
@@ -31,10 +29,11 @@ from praxis.commands.skills import (
     DEFAULT_CACHE,
     DEFAULT_REPO,
     collect_certified,
-    compile_cached_threads,
-    compile_repo_docs,
+    compile_source,
+    select_source,
     skills_store,
 )
+from praxis.connectors.sources import SOURCES
 from praxis.paths import get_brain_dir
 
 app = typer.Typer(help="Compile a corpus into a served brain artifact.")
@@ -54,36 +53,27 @@ def _format_ttfcs(elapsed_seconds: float) -> str:
 @app.callback(invoke_without_command=True)
 def build(
     ctx: typer.Context,
-    docs: Path = typer.Option(
-        None, help="Build from a repo's own markdown docs (offline, no LLM) instead of cached threads."
-    ),
-    cache: Path = typer.Option(DEFAULT_CACHE, help="Cached threads dir to compile."),
-    repo: str = typer.Option(DEFAULT_REPO, help="Repo slug (or docs source label)."),
+    docs: Path = typer.Option(None, "--docs", help=SOURCES["docs"].help),
+    slack: Path = typer.Option(None, "--slack", help=SOURCES["slack"].help),
+    code: Path = typer.Option(None, "--code", help=SOURCES["code"].help),
+    cache: Path = typer.Option(DEFAULT_CACHE, "--cache", help=SOURCES["cache"].help),
+    repo: str = typer.Option(DEFAULT_REPO, "--repo", help="Repo slug (or source label)."),
+    team_domain: str = typer.Option(None, "--team-domain", help="Slack team domain for --slack archive links."),
 ) -> None:
     """Compile a corpus + certified skills into the served brain.
 
-    Default: the cached spike threads. `--docs <repo>`: the repo's own markdown
-    (CONTRIBUTING/ADRs/README) via local_docs — the deterministic, third-party-LLM-free
-    partner path (ADR-0005). Compile -> fold certified skills -> seal is identical."""
+    Default: the cached spike threads. Every registered ingest connector is
+    selectable instead — `--docs` (a repo's markdown), `--slack` (an export ZIP),
+    `--code` (the repo's own source comments) — each deterministic and
+    third-party-LLM-free (ADR-0005). Compile -> fold -> seal is identical."""
     if ctx.invoked_subcommand is not None:
         return
 
     # Monotonic TTFCS clock across compile -> fold certified skills -> seal.
     start = time.perf_counter()
-    if docs is not None:
-        if not docs.exists():
-            typer.echo(f"No repo at {docs}", err=True)
-            raise typer.Exit(1)
-        source_repo = repo if repo != DEFAULT_REPO else f"local/{docs.resolve().name}"
-        entities, claims = compile_repo_docs(docs, source_repo)
-        repo = source_repo
-        kind, source = KIND_DOCS, docs
-    else:
-        if not cache.exists():
-            typer.echo(f"No cache at {cache} — run the connector fetch first.", err=True)
-            raise typer.Exit(1)
-        entities, claims = compile_cached_threads(cache, repo)
-        kind, source = KIND_CACHE, cache
+    src, source, repo = select_source(docs=docs, slack=slack, code=code, cache=cache, repo=repo)
+    entities, claims = compile_source(src, source, repo, link=team_domain)
+    kind = src.name
     skills = collect_certified(skills_store())
     brain_dir = get_brain_dir()
     # Certified skills are folded into the artifact, so they are compilation
@@ -98,7 +88,10 @@ def build(
         claims=claims,
         relationships=[],
         skills=skills,
-        attestation=build_attestation(kind=kind, source=source, repo=repo, inputs=inputs),
+        attestation=build_attestation(
+            kind=kind, source=source, repo=repo, inputs=inputs,
+            link=team_domain if not src.takes_repo else None,
+        ),
     )
     elapsed = time.perf_counter() - start
     typer.echo(
