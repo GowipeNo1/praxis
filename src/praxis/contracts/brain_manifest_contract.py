@@ -42,6 +42,10 @@ class BrainManifestContract:
     # config + output hash, so a party with source access can re-run and compare.
     # Lives here because manifest.json is outside `brainHash` by construction.
     attestation: Optional[Dict[str, Any]] = None
+    # Merkle root over the same file set `brainHash` covers (S-X1) — sealed
+    # alongside it, not replacing it, so one served skill can be verified from
+    # a log-size proof without the artifact. None on pre-S-X1 artifacts.
+    merkle_root: Optional[str] = None
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -54,6 +58,7 @@ class BrainManifestContract:
                 "repositories": [r.to_dict() for r in self.repositories],
             },
             "brainHash": self.brain_hash,
+            "merkleRoot": self.merkle_root,
             "enrichedHash": self.enriched_hash,
             "knowledgeNodes": self.knowledge_nodes,
             "claims": self.claims,
@@ -72,6 +77,7 @@ class BrainManifestContract:
             workspace_name=ws.get("name", ""),
             repositories=[RepositorySource.from_dict(r) for r in ws.get("repositories", [])],
             brain_hash=data.get("brainHash", ""),
+            merkle_root=data.get("merkleRoot"),
             enriched_hash=data.get("enrichedHash"),
             knowledge_nodes=data.get("knowledgeNodes", 0),
             claims=data.get("claims", 0),

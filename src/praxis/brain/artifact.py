@@ -15,6 +15,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
 
+from praxis.brain.merkle import inclusion_proof, merkle_root
 from praxis.errors import BrainError
 from praxis.contracts.brain_manifest_contract import (
     BRAIN_FORMAT_VERSION,
@@ -58,7 +59,11 @@ class LoadedBrain:
     brain_dir: Path
 
     def verify(self) -> None:
-        """Re-hash the artifact and compare against the manifest. Raises on mismatch."""
+        """Re-hash the artifact and compare against the manifest. Raises on mismatch.
+
+        Both seals are checked and either one failing is fatal (S-X1). A
+        pre-S-X1 artifact carries no root and is governed by `brainHash` alone.
+        """
         files = _collect_hashable_files(self.brain_dir)
         actual = _compute_hash(files)
         if actual != self.manifest.brain_hash:
@@ -67,6 +72,14 @@ class LoadedBrain:
                 f"(expected {self.manifest.brain_hash[:12]}..., got {actual[:12]}...). "
                 f"It may be corrupted or tampered — re-run `praxis pull`."
             )
+        if self.manifest.merkle_root:
+            actual_root = merkle_root(files)
+            if actual_root != self.manifest.merkle_root:
+                raise BrainError(
+                    f"Brain artifact at {self.brain_dir} failed its Merkle seal "
+                    f"(expected {self.manifest.merkle_root[:12]}..., got {actual_root[:12]}...). "
+                    f"It may be corrupted or tampered — re-run `praxis pull`."
+                )
 
 
 def _collect_hashable_files(brain_dir: Path) -> Dict[str, bytes]:
@@ -80,6 +93,20 @@ def _collect_hashable_files(brain_dir: Path) -> Dict[str, bytes]:
             continue
         files[rel] = p.read_bytes()
     return files
+
+
+def inclusion_proof_for(brain_dir: Path, rel_path: str) -> Dict:
+    """Everything a fileless consumer needs to verify one artifact file:
+    its path, its bytes, and the sibling hashes up to the sealed root (S-X1)."""
+    files = _collect_hashable_files(brain_dir)
+    if rel_path not in files:
+        raise BrainError(f"{rel_path} is not in the brain artifact at {brain_dir}")
+    return {
+        "path": rel_path,
+        "content": files[rel_path].decode("utf-8"),
+        "proof": inclusion_proof(files, rel_path),
+        "root": merkle_root(files),
+    }
 
 
 def write_artifact(
@@ -147,6 +174,7 @@ def write_artifact(
         workspace_name=workspace_name,
         repositories=repositories,
         brain_hash=brain_hash,
+        merkle_root=merkle_root(files),
         enriched_hash=enriched_hash,
         knowledge_nodes=len(entities_sorted),
         claims=len(claims_sorted),
@@ -212,6 +240,7 @@ def package_artifact_in_memory(
         workspace_name=workspace_name,
         repositories=repositories,
         brain_hash=brain_hash,
+        merkle_root=merkle_root(files),
         enriched_hash=enriched_hash,
         knowledge_nodes=len(entities_sorted),
         claims=len(claims_sorted),
