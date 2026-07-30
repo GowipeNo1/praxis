@@ -541,6 +541,8 @@ a trade-secret snippet from an *allowed* path, which is byte-shaped exactly like
 traffic. The three false positives are the same limit mirrored (a docs example token, the
 public support address, a phone-shaped ticket id) — pattern-correct and threat-wrong.
 
+**Base-rate addendum (`6b719a4`, founder authorised using the real local brain).** Deterministic, offline, no LLM — 190,505 real served claims. Content rules blocked **25** payloads; all 25 audited, **24 false positives** (filename contains "secret", digit runs read as phone numbers, prose mentions of a path, `.env.example` templates), one defensible, **zero true leaks**, and the credential/private-key rules fired **never**. Under a realistic skill policy **86.6%** of claims are blocked purely on path — so the filter's entire real-world behaviour is scope enforcement, a configuration statement rather than a sensitivity judgment. Aggregates committed (`evals/mcp_policy_base_rate.json`); raw claims are not committed and must not be. Audit labels are agent-assigned and reproducible from `tools/adr0016_base_rate.py`.
+
 **Consequences carried:** the filter is **not wired into any live path** and no material may
 claim a gateway exists. **S-ZK1 is not opened by this** — ADR-0016's Gate result respecifies
 the next phase as *decide sensitivity by meaning, then prove that decision was honestly
