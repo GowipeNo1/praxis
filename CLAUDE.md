@@ -17,7 +17,8 @@ Company-brain compiler: fragmented team knowledge (code + threads + docs) → ev
 |---|---|
 | Conversation extraction | `src/praxis/compiler/providers/conversation.py` (+ `llm_extract.py` LLM tier) |
 | Claims → skills distilling | `src/praxis/distiller/` (stub until S2) |
-| Brain artifact + MCP serving | `src/praxis/brain/` (`artifact.py`, `mcp_server.py`, `governance.py`) |
+| Brain artifact + MCP serving | `src/praxis/brain/` (`artifact.py`, `merkle.py`, `attestation.py`, `mcp_server.py`, `governance.py`) |
+| Consumer-side verification | `tools/verify_answer.py` (stdlib only, never imports praxis) · schemas: `docs/verifiable-answer-schema.md`, `docs/attestation-schema.md` |
 | CLI | `src/praxis/commands/*.py` — auto-mounted by `src/praxis/app.py` |
 | Connectors | `src/praxis/connectors/` (`github_threads.py` is the template) |
 | Client surface (praxis-cli) | `F:\Desktop\praxis-cli` — separate repo harvested from eldrion-cli; its own suite + honesty grep must be green before its commits |
