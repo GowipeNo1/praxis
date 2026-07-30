@@ -2,7 +2,15 @@
 
 ## Status
 
-Proposed (2026-07-29). Companion to ADR-0015/0016; same founder decision. Not baselined RED — scoping only.
+Probe RUN and CONCLUDED (2026-07-31, S-IN3c). Proposed 2026-07-29; companion to ADR-0015/0016, same founder decision.
+
+**Result: the eval gate's clause 3 was NOT cleared — the approach does not generalize at the judge-tier bar, and this stays a probe result, not a shipped feature.** Rule class chosen: *a function added to library code carries type annotations on every parameter (excluding a leading `self`/`cls`) and on its return* — a property of code shape with no verbatim string an ADR-0001 claim could cite. Checker: `src/praxis/compiler/ast_rule.py` (stdlib `ast`; wired into no pipeline, no CLI, no skill). Labeled sample: `evals/ast_typehint_convention.json`, 100 defs newly added in real commits — 50 from praxis (in-sample) and 50 from `pallets/flask` (held-out, never tuned against), baselined RED before the checker existed.
+
+Measured: **in-sample precision 1.000 / recall 1.000** (tp=12 fp=0 tn=38 fn=0); **held-out precision 0.700 / recall 0.875** (tp=7 fp=3 tn=39 fn=1). Recall clears the 0.778 comparison; precision does not clear 1.000.
+
+The failure is specific, not incidental. The checker infers *whether the convention exists here at all* from the file's own adherence, so nothing about "library code" is hardcoded. That single free parameter cannot be set to satisfy both repos: at 0.25–0.30 in-sample is 1.000/1.000 while held-out precision is 0.700; at 0.40 held-out reaches 1.000/0.875 but in-sample recall falls to 0.750. praxis holds a *low*-adherence file (`cloud/gateway.py`, dense with stdlib `BaseHTTPRequestHandler` overrides) to the convention; flask does *not* hold a similarly low-adherence file (`cli.py`, mid type-hint migration) to it. Adherence is therefore not a sufficient signal for "is this convention in force", and a checker that cannot answer that question flags correct code. Pinned as `test_no_threshold_satisfies_both_repos_at_the_judge_tier_bar`.
+
+**Consequence: S-NS1 (rule classes 2–3) does not open** — its precondition was this probe passing. Anything built on this needs a better in-force signal (owner intent, per-directory policy, or the reviewer's own history), not a second rule class on the same foundation.
 
 ## Context
 

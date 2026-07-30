@@ -4,7 +4,7 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below).
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below).
 
 **All pushed as of 2026-07-30** (`origin/main` = `c02c8f3`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
@@ -31,8 +31,8 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 12. ~~**S-X3**~~ — DONE 2026-07-30 (`c02c8f3`, ADR-0023); certify/revoke are now hash-chained and sealed into the brain, so a revocation is a recorded act, not an absence. **Limit that travels with it:** the chain proves *self-consistency, not authorship* — whoever can write the file can rewrite it from entry 0 and it still verifies (selective edits are caught, a wholesale forge is not), and a truncated tail is invisible without a pinned head. No material may call it non-repudiable until ADR-0018 key-signing binds it
 13. ~~**S-X5**~~ — DONE 2026-07-30 (`5358f7a`, ADR-0024); a draft may declare `quorum: 2` / `certifiers: …` and does not seal until m distinct named approvers have signed; every approval is its own hash-chained log entry and all of them are stamped into the sealed frontmatter. **Limit that travels with it:** identity is still `PRAXIS_IDENTITY`/local profile, so **one operator holding the store can approve as each name in turn and it verifies** — this defeats unilateral certification by a distinct person, not impersonation of the set. Not multi-party non-repudiable until ADR-0018 key-signing binds each approval. **The S-X track now has only S-X6 open** (waiting on S-IN3c)
 14. ~~**S-K5**~~ — DONE 2026-07-31 (`862c8fe`); Jira project connector — tickets *and* comments, each comment its own cited chunk; one registry row, so `--jira` builds and `verify --recompute` reproduces it. Gate MET **against the S-K track's standing gate, because S-K5 shipped no Gate line of its own** (recorded, not invented). **Two limits travel with it:** **Linear is not implemented** (it needs a new OAuth provider profile and a GraphQL client; only Jira reuses `oauth_core.ATLASSIAN`), and **no real Jira site has been touched** — the fetch half runs against a local fake serving the documented v3 shapes, so Jira ingest is *implemented and tested against documented payload shapes*, never *exercised*
-15. **S-IN3c** — **NEXT** — AST rule class (ADR-0017) → **S-X6** staleness binding (depends on S-IN3c's result)
-16. **S-M1** — audit trail's missing half: who executed (the M track's "runs after S-P2" precondition is satisfied as of `6a0e728`; it stays here on cost, not on dependency)
+15. ~~**S-IN3c**~~ — DONE 2026-07-31 (`__SHA__`, ADR-0017); the sprint's Gate is MET (the probe ran to its own eval discipline) and **the probe itself FAILED clause 3** — that failure is the deliverable. One rule class ("a def added to library code is fully annotated"), checker inferring from each file's own adherence whether the convention is in force at all: **in-sample 1.000/1.000, held-out (flask, never tuned against) precision 0.700 / recall 0.875**. Precision does not clear the judge-tier 1.000. **Limit that travels with it:** file adherence is not a sufficient signal for *is this convention in force* — no threshold clears both splits (0.25–0.30 → in-sample 1.000/1.000, held-out precision 0.700; 0.40 → held-out 1.000/0.875, in-sample recall 0.750), because praxis holds a low-adherence file to the convention and flask does not. **The checker is wired into nothing**, and **S-NS1 does not open** (its precondition was this probe passing). **S-X6** must now choose a fingerprinting approach that does not rest on this result
+16. **S-M1** — **NEXT** — audit trail's missing half: who executed (the M track's "runs after S-P2" precondition is satisfied as of `6a0e728`; it stays here on cost, not on dependency)
 17. **S-IN3d** — zkVM probe (ADR-0015), scoped by S-X4's boundary
 18. **S-M2** — membership you can see and revoke
 19. **S-ZK1 / S-NS1 / S-DORA1** — gated builds, each opening only when its probe (10, 14, or DORA's own Phase 0) resolves
@@ -592,6 +592,52 @@ the next phase as *decide sensitivity by meaning, then prove that decision was h
 applied*, and the meaning half is a local-model classification problem (partner data, so
 `CLAUDE.md` invariant 6 applies) that is logically prior to any proof.
 
+#### S-IN3c — ADR-0017 one AST rule class — COMPLETE (2026-07-31), Gate MET, **the probe itself failed clause 3**
+
+Shipped: `evals/ast_typehint_convention.json` (100 defs newly added in real commits —
+50 praxis / 50 `pallets/flask`, every label carrying its reason code),
+`src/praxis/compiler/ast_rule.py`, `tests/test_ast_rule.py` — baselined RED on
+`ModuleNotFoundError` before the checker existed, per ADR-0017's clause 1.
+
+**Rule class:** *a function added to library code carries type annotations on every
+parameter (excluding a leading `self`/`cls`) and on its return* — checkable only by
+parsing; there is no verbatim string for an ADR-0001 claim to cite, which is exactly the
+gap ADR-0017 was scoped to test. The checker has two halves: the symbolic annotation
+check, and an **inferred** part — whether the convention is in force in this file at all,
+read off that file's own adherence at that commit. Nothing hardcodes "library code": a
+test module, or flask before it adopted type hints, yields no finding.
+
+**Measured — in-sample (praxis) precision 1.000 / recall 1.000** (tp=12 fp=0 tn=38 fn=0);
+**held-out (flask, never tuned against) precision 0.700 / recall 0.875** (tp=7 fp=3 tn=39
+fn=1). Recall clears ADR-0017's 0.778 comparison; **precision does not clear 1.000, so
+clause 3 sends this back as a probe result, not a shipped feature.** The checker is wired
+into no pipeline, no CLI command and no skill, and **S-NS1 does not open** — its stated
+precondition was this probe passing.
+
+**Why it fails, precisely.** The one free parameter is the adherence at which a file is
+taken to have the convention, and no value clears both splits: 0.25–0.30 gives in-sample
+1.000/1.000 with held-out precision 0.700; 0.40 gives held-out 1.000/0.875 with in-sample
+recall 0.750. praxis holds a *low*-adherence file to the convention (`cloud/gateway.py`,
+dense with stdlib `BaseHTTPRequestHandler` overrides) while flask does *not* hold a
+similarly low-adherence file to it (`cli.py`, mid type-hint migration). All three held-out
+false positives are that one flask file; the single false negative is
+`src/flask/__init__.py`, where the file contains no other def, so there is no evidence
+either way and the checker deliberately declines to invent a convention. Pinned as
+`test_no_threshold_satisfies_both_repos_at_the_judge_tier_bar` — if a later change makes
+some threshold clear both, that test fails and the negative result gets revisited.
+
+**Limits that travel with it.** (1) The sample is **deliberately stratified to enrich
+candidate violations** (4 mechanical cells, quotas 18/12/10/10) so recall is not estimated
+off two positives — the measured rates are therefore **not population rates**; the
+population run over praxis at HEAD flags 32/560 defs in `src/praxis` and **17/645 in
+`tests/`, where no such convention is enforced**, which is the same precision failure at
+scale. (2) **Labels are agent-assigned** in one pass, from the signature plus the file's
+adherence at that commit, each with a reason code — the same standing as the ADR-0016
+base-rate audit labels, and re-checkable by a human from the eval file alone. (3) The
+base-class carve-out is a **name list** (`do_GET`, `log_message`, `handle_starttag`, …),
+because a diff snippet cannot see its own base class. (4) Sampling dropped defs whose
+source exceeds 4000 chars (praxis 0, flask 12); no other cap.
+
 ### S-IN4 — Tamil Nadu / Chennai ecosystem integration (funding + incubation targets)
 
 - **Goal:** a tracked list of India non-dilutive-capital and incubation targets to apply
@@ -755,7 +801,13 @@ filing until the gate passes.
   when the fingerprint drifts past threshold, the rule is mechanically marked
   stale-pending-recertification. The upgrade path drift-v0 already names (S5's
   polarity-flip catches contradicting *claims*; this catches the *code* moving on).
-  Depends on S-IN3c's AST probe result for the fingerprinting approach.
+  Depends on S-IN3c's AST probe result for the fingerprinting approach. **That result is
+  in (2026-07-31): the probe failed.** What it cost S-X6 is narrower than it looks —
+  S-IN3c failed at *inferring whether a convention is in force*, a judgment S-X6 does not
+  need, because a certified rule already names the code it governs. What S-X6 may reuse is
+  the mechanical half (`src/praxis/compiler/ast_rule.py` parses and compares shape
+  deterministically); what it must not assume is that adherence statistics carry any
+  authority.
 - **Gate:** a rule citing a function survives a comment edit but goes stale on a
   signature change; false-stale rate measured on a real repo's history. RED first.
 
@@ -776,7 +828,13 @@ scopes ADR-0015; X1/X2 are the product-visible pair; X6 waits on the AST probe.
   the shipped gateway over a real local HTTP seam, per the `test_gateway_seam.py`
   precedent; no claim of "zero-knowledge" anywhere unless the ZK path is what shipped.
 
-### S-NS1 — Neuro-symbolic AST engine, rule classes 2–3 (opens when S-IN3c / ADR-0017 passes)
+### S-NS1 — Neuro-symbolic AST engine, rule classes 2–3 — **DOES NOT OPEN** (S-IN3c ran 2026-07-31; ADR-0017's clause 3 was not cleared)
+
+Held closed on the probe's result, not on cost. A second and third rule class on the same
+foundation would inherit the failure S-IN3c measured: the checker cannot tell whether a
+convention is *in force*, and that question is prior to which rule class it checks. Reopen
+only behind a better in-force signal (owner intent, per-directory policy, or the
+reviewer's own history) — evaluated in its own right first.
 
 - **Work:** two more structural rule classes, each individually evaluated in-sample +
   held-out to ADR-0017's bar; integrate passing checkers into the certified-skill
