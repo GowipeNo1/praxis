@@ -575,7 +575,7 @@ filing until the gate passes.
   S-X2's gate). Forgery clause covers tampered content, forged sibling, truncated proof,
   swapped sibling order, and leaf replay under another path.
 
-### S-X2 — Verifiable answers: every served claim carries its inclusion proof (needs S-X1)
+### S-X2 — Verifiable answers: every served claim carries its inclusion proof (COMPLETE 2026-07-30, `79e5192`; ADR-0022)
 
 - **Goal:** `ask`/`skills`/`get_context` responses carry `{claim, evidence_url,
   merkle_path, root, certifier}` — the *answer* becomes verifiable, not just the
@@ -585,6 +585,19 @@ filing until the gate passes.
 - **Gate:** an independent verifier script (no praxis import) validates a live MCP
   response end-to-end; a gateway modified to alter one word of a served claim is
   caught. RED first.
+- **Result: MET, both clauses.** `tests/test_verifiable_answers.py` baselined RED
+  8/10 → 10/10; suite 427 pass / 5 skip. The verifier is `tools/verify_answer.py`
+  (stdlib only; a test greps it for any praxis reference and runs it in a
+  subprocess with `PATH`/`PYTHONPATH` cleared, cwd outside the repo). Clause 1
+  drives the **real HTTP gateway** (`gateway_server` + `client.push`, the
+  `test_gateway_seam.py` precedent), not an in-process call. Clause 2
+  monkeypatches `_claim_view` to swap one word before the gateway starts; also
+  covered: the thorough lie (sealed bytes rewritten too — only the pinned root
+  catches it) and replay under another claim id. Rejections assert exit code
+  **1**, not merely nonzero, so "nothing verifiable" cannot pass as a rejection.
+  **Cost recorded:** the sealed tree now includes per-claim leaves, so the root
+  value changed — an artifact sealed between S-X1 and S-X2 fails verify
+  fail-closed (pre-S-X1 artifacts, carrying no root, load unchanged).
 
 ### S-X3 — Certification transparency log
 
