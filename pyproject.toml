@@ -19,7 +19,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.0"]
+# fido2 (BSD-2-Clause, Yubico) + its cryptography dep do the COSE/ECDSA work for
+# ADR-0018 hardware-key signatures. In `dev` too, so the signing suite runs in CI
+# rather than silently skipping.
+hardware = ["fido2>=1.1"]
+dev = ["pytest>=7.0", "fido2>=1.1"]
 code = ["tree-sitter-language-pack>=1.13"]
 
 # No console script: praxis is the shared core library (ADR-0013). The `praxis`
