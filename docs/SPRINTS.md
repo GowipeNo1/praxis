@@ -4,7 +4,7 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-28)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-P1 (gate met — two clauses founder-blocked, see below).
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-P1 (gate met — two clauses founder-blocked, see below), S-IN1, S-X4.
 
 **Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
 
@@ -15,9 +15,9 @@ other. Neither chain is forced behind the other — this order picks whichever c
 real dependency ready to unblock next, cheaper first on ties. A founder call can reorder
 freely; nothing below is a hard dependency across chains, only within each.)*
 
-1. **S-IN1** — provisional patent disclosure (no code dependency; starts the priority-date clock, do first)
+1. ~~**S-IN1**~~ — DONE 2026-07-30 (`8f3612e`)
 2. **S-P2** — shipped means reachable (unblocks S-K3 and everything downstream in the product chain)
-3. **S-X4** — reproducible-compilation attestation (cheap; scopes the zkVM probe; no dependency on S-P2)
+3. ~~**S-X4**~~ — DONE 2026-07-30 (`f122c43`, ADR-0020); the zkVM probe's boundary is now measured, not guessed
 4. **S-K3** — Confluence/Notion connector (needs S-P2; S-P track states P1 → P2 → K3)
 5. **S-IN3a** — hardware-key certification signing (ADR-0018)
 6. **S-G1** — graded-confidence resolution (kernel-only, no dependency on the tracks above)
@@ -526,7 +526,7 @@ provisional's 12-month window so the complete specification can claim it as buil
 measured. House rules unchanged: baselined RED first, faithcheck green, no claim in any
 filing until the gate passes.
 
-### S-X4 — Reproducible-compilation attestation (FIRST — cheapest rung under the zkVM)
+### S-X4 — Reproducible-compilation attestation (COMPLETE 2026-07-30, `f122c43`; ADR-0020)
 
 - **Goal:** a signed **compilation manifest** — hash of every input chunk + compiler
   version + config → resulting `brain_hash` — emitted by `praxis build`, so any party
@@ -543,6 +543,13 @@ filing until the gate passes.
   `brain_hash`; a one-byte input change → mismatch caught by `verify --recompute`;
   attestation schema documented for the patent disclosure. Eval-first: the
   cross-machine-determinism test baselined RED before the manifest exists.
+- **Result: MET.** `tests/test_attestation.py` baselined RED 10/10 → green;
+  `docs/attestation-schema.md` + ADR-0020 document the schema. **Clause 1 narrowed
+  honestly:** two isolated subprocesses (varying cwd, HOME/TMP, both stores,
+  `PYTHONHASHSEED`, and the absolute source path) stand in for two machines — OS
+  and interpreter build are NOT varied, and that residual is stated, not implied.
+  Also verified by hand on a real 49-file corpus. `--cache` inputs are digested by
+  directory sweep (a superset of what is compiled — over-reports, never under-).
 
 ### S-X1 — Merkle-sealed brain: partial verification without the whole artifact
 
