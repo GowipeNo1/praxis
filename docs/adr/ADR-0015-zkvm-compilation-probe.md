@@ -2,7 +2,17 @@
 
 ## Status
 
-Proposed (2026-07-29). Founder decision to bring forward one Year-2 research item (see `docs/STRATEGY_5Y.md`, amended same date) as a timeboxed Year-1 probe. Not yet baselined RED per the sprint gate — this ADR authorizes scoping and eval design, not implementation.
+Probe RUN and CONCLUDED (2026-07-31, S-IN3d, `ece433b`). Proposed 2026-07-29; companion to ADR-0016/0017, same founder decision.
+
+**Result: all three eval-gate clauses were cleared on a real, non-dev-mode RISC Zero 3.0.6 receipt — and the measured cost fires this ADR's own kill criterion, so the probe stays a probe.** A verifier holding only `{receipt, public claim text, image id}` — no source access, no re-run — accepts a receipt covering 100 proved claims and rejects an altered claim, a corrupted receipt, and the *thorough lie* (journal and public claims rewritten together at equal length, catchable only by `receipt.verify`). The Rust reimplementation agrees with the Python kernel on 121/121 corpus cases. **Cost, 12 CPU cores, `RISC0_DEV_MODE=0`:** 100 claims over 265,057 source bytes → **565.95s proving, 3,178,496 cycles, 4 segments, 1,106,640-byte receipt** — ≈5.7s and ≈11KB **per claim**, i.e. order 12 CPU-days and 2TB for a ~190K-claim brain. That is impractical for a real repo's claim volume, so per the Consequences below the item drops back to Year 2+ and **nothing in the product, the pitch or any grant application may claim zkVM-verified compilation.**
+
+**Scope held.** One function (the ADR-0001 substring-check), one zkVM (RISC Zero, chosen over SP1 on toolchain fit: SP1 has no Windows path either and RISC Zero's `rzup` installed cleanly under WSL), and **no production integration** — `praxis build`, `brain/artifact.py`, `cloud/gateway.py` and the served artifact format are untouched; the probe is wired into nothing. **What the receipt does NOT prove:** the statement is *"I held a text whose SHA-256 is D and this claim occurs in it verbatim"* — D commits to evidence the verifier never sees, so a receipt proves the check ran, **not** that D is the real source chunk. Binding a digest to a real repo is ADR-0020's attestation; joining the two is unbuilt and would be a separate ADR.
+
+Artifacts: `evals/zkvm_substring_batch.json`, `evals/zkvm_probe_result.json`, `evals/zkvm_receipt/`, `tools/zkvm_batch.py`, `tools/zkvm_probe/`, `tests/test_zkvm_probe.py` (baselined RED, 9 failing, before implementation).
+
+---
+
+Originally proposed (2026-07-29). Founder decision to bring forward one Year-2 research item (see `docs/STRATEGY_5Y.md`, amended same date) as a timeboxed Year-1 probe. Not yet baselined RED per the sprint gate — this ADR authorizes scoping and eval design, not implementation.
 
 ## Context
 

@@ -4,7 +4,7 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below), S-M1 (gate met on all three clauses; the executor end of the audit chain now exists, but **attribution is only as strong as the identity behind it** — local execution is `PRAXIS_IDENTITY`/profile, so one operator can execute as any name; only the gateway's session `sub` is authenticated — see below).
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below), S-M1 (gate met on all three clauses; the executor end of the audit chain now exists, but **attribution is only as strong as the identity behind it** — local execution is `PRAXIS_IDENTITY`/profile, so one operator can execute as any name; only the gateway's session `sub` is authenticated — see below), S-IN3d (gate MET on all three clauses — a real non-dev-mode receipt verifies without source access; **and the measured cost fires ADR-0015's own kill criterion**: ≈5.7s proving and ≈11KB of receipt per claim, so the probe ships wired into nothing — see below).
 
 **All pushed as of 2026-07-30** (`origin/main` = `c02c8f3`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
@@ -33,8 +33,8 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 14. ~~**S-K5**~~ — DONE 2026-07-31 (`862c8fe`); Jira project connector — tickets *and* comments, each comment its own cited chunk; one registry row, so `--jira` builds and `verify --recompute` reproduces it. Gate MET **against the S-K track's standing gate, because S-K5 shipped no Gate line of its own** (recorded, not invented). **Two limits travel with it:** **Linear is not implemented** (it needs a new OAuth provider profile and a GraphQL client; only Jira reuses `oauth_core.ATLASSIAN`), and **no real Jira site has been touched** — the fetch half runs against a local fake serving the documented v3 shapes, so Jira ingest is *implemented and tested against documented payload shapes*, never *exercised*
 15. ~~**S-IN3c**~~ — DONE 2026-07-31 (`280a4fc`, ADR-0017); the sprint's Gate is MET (the probe ran to its own eval discipline) and **the probe itself FAILED clause 3** — that failure is the deliverable. One rule class ("a def added to library code is fully annotated"), checker inferring from each file's own adherence whether the convention is in force at all: **in-sample 1.000/1.000, held-out (flask, never tuned against) precision 0.700 / recall 0.875**. Precision does not clear the judge-tier 1.000. **Limit that travels with it:** file adherence is not a sufficient signal for *is this convention in force* — no threshold clears both splits (0.25–0.30 → in-sample 1.000/1.000, held-out precision 0.700; 0.40 → held-out 1.000/0.875, in-sample recall 0.750), because praxis holds a low-adherence file to the convention and flask does not. **The checker is wired into nothing**, and **S-NS1 does not open** (its precondition was this probe passing). **S-X6** must now choose a fingerprinting approach that does not rest on this result
 16. ~~**S-M1**~~ — DONE 2026-07-31 (`83f66d1` + praxis-cli `cc6779b`); gate MET on all three clauses — the execution log carries an actor, two gateway members are distinguishable in it, and `praxis skills chain` prints executed-by → skill → source line → approver from one command. **Limits that travel with it:** attribution is only as strong as the identity behind it — locally that is `PRAXIS_IDENTITY`/the local profile, so **one operator can execute as any name** (S-X5's limit, restated for the executor end); only the gateway's GitHub session `sub` is authenticated. Pre-S-M1 rows carry no actor and read as `unattributed` forever. The identity never enters the ADR-0008 telemetry counters, so no aggregate exists anywhere
-17. **S-IN3d** — **NEXT** — zkVM probe (ADR-0015), scoped by S-X4's boundary
-18. **S-M2** — membership you can see and revoke
+17. ~~**S-IN3d**~~ — DONE 2026-07-31 (`ece433b`, ADR-0015); the zkVM probe ran end to end and **all three ADR-0015 clauses are MET on a real, non-dev-mode RISC Zero 3.0.6 receipt** — a verifier holding only `{receipt, public claim text, image id}` accepts 100 proved claims and rejects an altered claim, a corrupted receipt, and the *thorough lie* (journal + public claims rewritten together, caught only by the proof). **The measured cost is the finding:** 100 claims / 265KB of source → **566s proving, 3.18M cycles, 4 segments, 1.11MB receipt** on 12 cores — **≈5.7s and ≈11KB of receipt per claim**, against a real brain of ~190K served claims (the ADR-0016 base-rate figure). That is ~12 CPU-days and ~2TB of receipts per full brain, so **ADR-0015's own kill criterion fires: this does not integrate at real claim volume**, and the probe ships wired into nothing (`praxis build`, the artifact format and the gateway untouched). **Second limit:** what is proved is *"I held a text whose SHA-256 is D and this claim occurs in it verbatim"* — the digest binds evidence the verifier never sees, so the receipt proves the substring-check ran, **not that D is the real source chunk**; that binding is S-X4's attestation, and joining the two is unbuilt. **Third:** RISC Zero does not build on Windows — the whole zkVM half runs in WSL and its evals skip (loudly) without it
+18. **S-M2** — **NEXT** — membership you can see and revoke
 19. **S-ZK1 / S-NS1 / S-DORA1** — gated builds, each opening only when its probe (10, 14, or DORA's own Phase 0) resolves
 20. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
 21. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
@@ -665,6 +665,62 @@ base-rate audit labels, and re-checkable by a human from the eval file alone. (3
 base-class carve-out is a **name list** (`do_GET`, `log_message`, `handle_starttag`, …),
 because a diff snippet cannot see its own base class. (4) Sampling dropped defs whose
 source exceeds 4000 chars (praxis 0, flask 12); no other cap.
+
+#### S-IN3d — ADR-0015 zkVM compilation probe — COMPLETE (2026-07-31), Gate MET, **and the cost kills integration**
+
+Shipped in `ece433b`: `evals/zkvm_substring_batch.json` (121 cases), `tools/zkvm_batch.py`
+(the bounded exporter), `tools/zkvm_probe/` (a dep-free Rust `core` with the check, a
+`faithcheck-cli` for the corpus comparison, and a `risc0/` workspace of guest + host +
+verifier), `evals/zkvm_receipt/` (the receipt a third party would be handed) and
+`evals/zkvm_probe_result.json`. `tests/test_zkvm_probe.py` was baselined RED — 9 failing,
+`FileNotFoundError` and missing-batch — before any of it existed.
+
+**Clause 3 (Rust ≡ Python).** The Python kernel's whole invariant is
+`claim.object in chunk.text`; the Rust reimplementation is `chunk.contains(claim)`.
+Agreement is **121/121** on the batch: 100 genuine claims sampled in corpus order from
+992 real ruff chunks (**228 claims were available, 128 dropped by the cap of 100** — no
+silent truncation) plus 21 adversarial mutations (one-char-altered, truncated chunk,
+foreign chunk, whitespace-collapsed, case-folded, unicode NFD, non-ASCII chunks). The
+labels are the Python side's own decisions, so this compares behaviour, not a hand key.
+
+**Clause 2 (cost, measured).** `RISC0_DEV_MODE=0`, RISC Zero 3.0.6, 12 WSL cores:
+**100 claims over 265,057 source bytes → 565.95s proving, 3,178,496 cycles (2,699,813
+user), 4 segments, receipt 1,106,640 bytes, journal 26,568 bytes.** A 5-claim warm-up
+first (35.5s, 1 segment, 258KB) sized the full run — probe before scale.
+
+**Clause 1 (verify without the source).** `verifier --receipt --claims --image-id`
+holds no evidence and re-runs nothing. It **accepts** the genuine receipt
+(`ACCEPTED: 100 claims proved verbatim against sealed evidence`, exit 0) and rejects,
+each with exit 1: a claim altered after proving, a corrupted/truncated receipt, and —
+the case that actually tests the cryptography — **the thorough lie**, journal *and*
+public claims rewritten together at equal length so the equality check passes and only
+`receipt.verify(image_id)` can catch it (`REJECTED: proof invalid`). A test greps the
+verifier source for any reference to chunk text or the corpus file.
+
+**The finding: it works, and it does not integrate.** ≈**5.7s of proving and ≈11KB of
+receipt per claim**. Against the ~190K served claims measured in the ADR-0016 base-rate
+run, a full brain is on the order of **12 CPU-days and 2TB of receipts** — ADR-0015's
+stated kill criterion ("if proving time or receipt size make this impractical for a real
+repo's claim volume, the item drops back to Year 2+") fires on its own numbers. The
+probe is **wired into nothing**: `praxis build`, `brain/artifact.py`, `cloud/gateway.py`
+and the served format are untouched, and **no material may claim zkVM-verified
+compilation.**
+
+**Limits that travel with it.** (1) The proved statement is *"I held a text whose
+SHA-256 is D, and this claim occurs in it verbatim"* — D is a commitment to evidence the
+verifier never sees, so the receipt proves **the substring-check ran, not that D is the
+real source chunk**; binding D to a real repo is S-X4's attestation, and joining the two
+is unbuilt. (2) Only **genuine, accepted** pairs are proved — a receipt asserts the
+invariant *held*, so the 21 rejection cases are covered by clause 3's host-side
+comparison, not by any proof. (3) **RISC Zero does not build on Windows**: the guest,
+host and verifier run in WSL (`tools/zkvm_probe/run_probe.sh`), the clause-1/2 evals skip
+loudly when `wsl` is absent, and clause 3 runs anywhere `cargo` does. (4) Proving ran on
+CPU only; no GPU or Bonsai path was measured, so the cost figure is an upper bound for
+this hardware, not a floor for the technique.
+
+**OSS adopted:** `risc0-zkvm` / `risc0-build` 3.0.6 — **Apache-2.0**, verified in the
+published crate's own `Cargo.toml` at adoption. `serde`/`serde_json`/`bincode`/`sha2`/
+`hex` (MIT/Apache-2.0) in the probe crates only; the kernel gains no dependency.
 
 ### S-IN4 — Tamil Nadu / Chennai ecosystem integration (funding + incubation targets)
 
