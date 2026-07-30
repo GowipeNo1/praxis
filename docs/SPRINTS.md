@@ -6,7 +6,7 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 **Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2.
 
-**Unpushed as of 2026-07-30.** `origin/main` is at `e0dddd8`; 9 green commits are local-only (S-X1, S-X2, S-G2 + their docs) and bundled at `..\praxis-g2.bundle`. Push from a working network before treating any of them as shipped remotely.
+**All pushed as of 2026-07-30** (`origin/main` = `53dd717`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
 **Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
 
