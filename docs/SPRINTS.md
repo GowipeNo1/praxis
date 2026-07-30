@@ -19,7 +19,7 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 2. **S-P2** — shipped means reachable (unblocks S-K3 and everything downstream in the product chain)
 3. ~~**S-X4**~~ — DONE 2026-07-30 (`f122c43`, ADR-0020); the zkVM probe's boundary is now measured, not guessed
 4. **S-K3** — Confluence/Notion connector (needs S-P2; S-P track states P1 → P2 → K3)
-5. **S-IN3a** — hardware-key certification signing (ADR-0018)
+5. ~~**S-IN3a**~~ — DONE 2026-07-30 (`2911ee5` + praxis-cli `698ea58`); gate MET on clauses 1 and 3, clause 2's *touch* OPEN (no physical key on the build machine — see ADR-0018)
 6. **S-G1** — graded-confidence resolution (kernel-only, no dependency on the tracks above)
 7. **S-X1 → S-X2** — Merkle-sealed brain → verifiable answers
 8. **S-G2** — package-manifest resolution (depends on S-G1's resolution strategy)
