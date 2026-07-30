@@ -286,6 +286,7 @@ def draft(
     slack: Path = typer.Option(None, "--slack", help=SOURCES["slack"].help),
     code: Path = typer.Option(None, "--code", help=SOURCES["code"].help),
     confluence: Path = typer.Option(None, "--confluence", help=SOURCES["confluence"].help),
+    jira: Path = typer.Option(None, "--jira", help=SOURCES["jira"].help),
     cache: Path = typer.Option(DEFAULT_CACHE, "--cache", help=SOURCES["cache"].help),
     repo: str = typer.Option(DEFAULT_REPO, "--repo", help="Repo slug for the cached threads (or source label)."),
     team_domain: str = typer.Option(None, "--team-domain", help="Slack team domain for --slack archive links."),
@@ -293,10 +294,11 @@ def draft(
     """Cluster surviving claims and draft one SKILL.md per topic into drafts/.
 
     Default: the cached spike threads. Every registered ingest connector is
-    selectable instead — `--docs` / `--slack` / `--code` / `--confluence` —
+    selectable instead — `--docs` / `--slack` / `--code` / `--confluence` / `--jira` —
     mirroring `praxis build`."""
     source, path, label = select_source(
-        cache=cache, repo=repo, docs=docs, slack=slack, code=code, confluence=confluence)
+        cache=cache, repo=repo, docs=docs, slack=slack, code=code,
+        confluence=confluence, jira=jira)
     _, claims = compile_source(source, path, label, link=team_domain)
     drafts = distill(claims)
     store = skills_store()

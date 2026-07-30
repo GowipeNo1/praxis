@@ -70,12 +70,19 @@ def _confluence_files(path: Path) -> List[Path]:
     return list(_iter_cache_files(path))
 
 
+def _jira_files(path: Path) -> List[Path]:
+    from praxis.connectors.jira import _iter_cache_files
+
+    return list(_iter_cache_files(path))
+
+
 _FILES = {
     "cache": _cache_files,
     "docs": _doc_files,
     "slack": _slack_files,
     "code": _code_files,
     "confluence": _confluence_files,
+    "jira": _jira_files,
 }
 
 SOURCES: Dict[str, Source] = {
@@ -93,5 +100,9 @@ SOURCES: Dict[str, Source] = {
         # `praxis confluence fetch`), so no flag can point them at a wrong site.
         Source("confluence", "confluence",
                "A fetched Confluence space cache (`praxis confluence fetch`)."),
+        # Same rule: permalinks come from the cache's own recorded site url
+        # (written by `praxis jira fetch`), never from a flag.
+        Source("jira", "jira",
+               "A fetched Jira project cache (`praxis jira fetch`)."),
     )
 }
