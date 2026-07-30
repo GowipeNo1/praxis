@@ -4,9 +4,9 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below).
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below).
 
-**All pushed as of 2026-07-30** (`origin/main` = `c0bb30a`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
+**All pushed as of 2026-07-30** (`origin/main` = `c02c8f3`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
 **Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
 
@@ -28,15 +28,16 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 9. ~~**S-IN3b**~~ — DONE 2026-07-30 (`49436dc`); gate MET (all three clauses: labeled test set checked in, precision/recall measured, undetectable classes documented) — **and Phase 0 itself FAILED, which is the result.** A deterministic filter scores precision 0.786 / recall 0.733 on a 30-payload set and structurally cannot see credential-in-prose, semantic-confidential, or over-collection-from-an-allowed-path. The filter ships unwired; no gateway exists and no material may say one does. **S-ZK1 stays closed** — the next phase must decide sensitivity *by meaning*, which is a classification problem prior to any proof
 10. ~~**S-G3**~~ — DONE 2026-07-30 (`2671274`); gate MET on both clauses. A no-op recompile does zero extraction work; a single-file diff re-extracts only that file's chunks, identical to a full rebuild row-for-row and in order. **Two honest limits travel with it:** the saving is 78% on a clean fully-tracked checkout but only ~10% on the live praxis worktree (110 of 170 doc paths are untracked, and untracked paths are never reusable), and **the default `praxis build` corpus `data/cache/ruff` is gitignored, so diff-scoping does not apply to the default path at all** — only to `--docs`/`--code`. Ingest is still full; only extraction is scoped. **The S-G track is now closed** (the deferred YAGNI items below stay deferred)
 11. ~~**S-K4**~~ — DONE 2026-07-30 (`c0bb30a`); live Slack fetch writes the documented export layout so the S7 ingest is the only ingest path — parity is structural. Gate MET on all three clauses, **NARROWED on "live workspace"**: no real workspace has been fetched (local fake serving documented Web API shapes), so no material may say live Slack ingest is *exercised*. **Public channels only, and threaded replies are not fetched** — on a threaded channel the live ZIP is a subset of a manual export
-12. **S-X3 ∥ S-X5** — certification transparency log, quorum certification — **NEXT**
-13. **S-K5** — Jira/Linear connector
-14. **S-IN3c** — AST rule class (ADR-0017) → **S-X6** staleness binding (depends on S-IN3c's result)
-15. **S-M1** — audit trail's missing half: who executed (the M track's "runs after S-P2" precondition is satisfied as of `6a0e728`; it stays here on cost, not on dependency)
-16. **S-IN3d** — zkVM probe (ADR-0015), scoped by S-X4's boundary
-17. **S-M2** — membership you can see and revoke
-18. **S-ZK1 / S-NS1 / S-DORA1** — gated builds, each opening only when its probe (10, 14, or DORA's own Phase 0) resolves
-19. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
-20. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
+12. ~~**S-X3**~~ — DONE 2026-07-30 (`c02c8f3`, ADR-0023); certify/revoke are now hash-chained and sealed into the brain, so a revocation is a recorded act, not an absence. **Limit that travels with it:** the chain proves *self-consistency, not authorship* — whoever can write the file can rewrite it from entry 0 and it still verifies (selective edits are caught, a wholesale forge is not), and a truncated tail is invisible without a pinned head. No material may call it non-repudiable until ADR-0018 key-signing binds it
+13. **S-X5** — quorum certification (m-of-n approval) — **NEXT**
+14. **S-K5** — Jira/Linear connector
+15. **S-IN3c** — AST rule class (ADR-0017) → **S-X6** staleness binding (depends on S-IN3c's result)
+16. **S-M1** — audit trail's missing half: who executed (the M track's "runs after S-P2" precondition is satisfied as of `6a0e728`; it stays here on cost, not on dependency)
+17. **S-IN3d** — zkVM probe (ADR-0015), scoped by S-X4's boundary
+18. **S-M2** — membership you can see and revoke
+19. **S-ZK1 / S-NS1 / S-DORA1** — gated builds, each opening only when its probe (10, 14, or DORA's own Phase 0) resolves
+20. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
+21. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
 
 **Founder-gated — only open if a partner actually asks (scope-honesty gate already recorded in each sprint):** S-K6 (Drive/Gmail), S-M3 (live co-presence).
 
@@ -682,7 +683,7 @@ filing until the gate passes.
   value changed — an artifact sealed between S-X1 and S-X2 fails verify
   fail-closed (pre-S-X1 artifacts, carrying no root, load unchanged).
 
-### S-X3 — Certification transparency log
+### S-X3 — Certification transparency log (COMPLETE 2026-07-30, `c02c8f3`; ADR-0023)
 
 - **Goal:** append-only, hash-chained log of certify/revoke events (certificate-
   transparency shape, applied to governance rules) — retroactive history rewriting
@@ -691,6 +692,24 @@ filing until the gate passes.
 - **Gate:** log verifies as a chain; removing or reordering any historical entry breaks
   verification; revocation of a certified skill appears in the log and in the next
   rebuild. RED first.
+- **Result: MET, all three clauses.** `tests/test_transparency_log.py` baselined RED at
+  collection → 17/17; suite 495 pass / 5 skip; faithcheck 38/38 with the real-ruff
+  invariant RUN. `brain/transparency.py` (stdlib only) chains
+  `{seq, event, skill, contentHash, certifier, at, prev, hash}`; `praxis skills revoke`
+  is new, and `praxis build` folds the log into the seal as
+  `governance/transparency.log` — so it is covered by `brain_hash` and the Merkle root,
+  and a revocation is a recorded act rather than an absence. Verified by hand on the
+  real CLI (approve → build → revoke → build; `verify --recompute` reproduces; a
+  tampered log aborts the build fail-closed with a message, never a traceback).
+  **Two honest limits travel with it, both pinned by tests and stated in ADR-0023:**
+  (1) the chain proves *self-consistency, not authorship* — anyone who can write the
+  file can rewrite it from entry 0 and the result verifies, so it defeats selective
+  history edits, **not** a wholesale forge; no material may call this log
+  non-repudiable against its own holder until ADR-0018 key-signing binds it.
+  (2) a chain whose **tail is truncated** is internally consistent and the log cannot
+  see it — only a pinned head (the sealed `brain_hash`) catches that. No gossip, no
+  witness, no external log server: cross-party detection, the property real CT gets
+  from auditors, is not claimed.
 
 ### S-X5 — Quorum certification: m-of-n approval for high-blast-radius skills
 
@@ -710,7 +729,7 @@ filing until the gate passes.
 - **Gate:** a rule citing a function survives a comment edit but goes stale on a
   signature change; false-stale rate measured on a real repo's history. RED first.
 
-**S-X order:** X4 → X1 → X2 → (X3 ∥ X5) → X6. X4 first because it is nearly free and
+**S-X order:** X4 → X1 → X2 → (X3 ∥ X5) → X6. X3 landed 2026-07-30; **X5 is the open half of that pair**. X4 first because it is nearly free and
 scopes ADR-0015; X1/X2 are the product-visible pair; X6 waits on the AST probe.
 
 ---
