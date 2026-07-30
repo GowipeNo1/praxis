@@ -4,9 +4,9 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable).
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below).
 
-**All pushed as of 2026-07-30** (`origin/main` = `49436dc`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
+**All pushed as of 2026-07-30** (`origin/main` = `49436dc`, plus S-G3's `2671274`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
 **Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
 
@@ -26,8 +26,8 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 7. ~~**S-X1 → S-X2**~~ — DONE 2026-07-30 (`0f89938`, ADR-0021; `79e5192`, ADR-0022); Merkle-sealed brain → every served claim carries its inclusion proof, verifiable by a stdlib-only script that never imports praxis. **Limit that survives both:** the root is a commitment, not an authenticity claim — a consumer taking the root from the same gateway has gained nothing, so no material may call hosted serving "trustless". Out-of-band root distribution is S-X3
 8. ~~**S-G2**~~ — DONE 2026-07-30 (`cf4062b`); gate MET. Manifest scan resolves a declared bare specifier internally at 0.90, and tree-sitter claims gained the `evidence_url` they never had. **The stated motive did not hold on our corpus:** eldrion-os declares no npm/cargo/uv/go workspace, so S-G1's 34/150 `external` bucket shrinks by **zero rows** there — no material may claim a measured reduction on the donor tree. **S-G3 is now the only open S-G sprint**
 9. ~~**S-IN3b**~~ — DONE 2026-07-30 (`49436dc`); gate MET (all three clauses: labeled test set checked in, precision/recall measured, undetectable classes documented) — **and Phase 0 itself FAILED, which is the result.** A deterministic filter scores precision 0.786 / recall 0.733 on a 30-payload set and structurally cannot see credential-in-prose, semantic-confidential, or over-collection-from-an-allowed-path. The filter ships unwired; no gateway exists and no material may say one does. **S-ZK1 stays closed** — the next phase must decide sensitivity *by meaning*, which is a classification problem prior to any proof
-10. **S-G3** — git-diff-scoped incremental compilation — **NEXT** (and next in the S-G track)
-11. **S-K4** — live Slack app (replaces export-ZIP-only)
+10. ~~**S-G3**~~ — DONE 2026-07-30 (`2671274`); gate MET on both clauses. A no-op recompile does zero extraction work; a single-file diff re-extracts only that file's chunks, identical to a full rebuild row-for-row and in order. **Two honest limits travel with it:** the saving is 78% on a clean fully-tracked checkout but only ~10% on the live praxis worktree (110 of 170 doc paths are untracked, and untracked paths are never reusable), and **the default `praxis build` corpus `data/cache/ruff` is gitignored, so diff-scoping does not apply to the default path at all** — only to `--docs`/`--code`. Ingest is still full; only extraction is scoped. **The S-G track is now closed** (the deferred YAGNI items below stay deferred)
+11. **S-K4** — live Slack app (replaces export-ZIP-only) — **NEXT**
 12. **S-X3 ∥ S-X5** — certification transparency log, quorum certification
 13. **S-K5** — Jira/Linear connector
 14. **S-IN3c** — AST rule class (ADR-0017) → **S-X6** staleness binding (depends on S-IN3c's result)
@@ -457,7 +457,35 @@ measured shrink on the donor corpus.
 - **Work:** a manifest scan (`package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml` — whichever the target repo actually uses) building a specifier → resolved-module map, consulted before a bare import falls to "external." Modeled on `pass_pkgmap.c`'s approach; stdlib `json`/`tomllib` only.
 - **Gate:** on a repo with an internal package split across manifest-declared modules, a previously-external claim resolves internally with a working evidence permalink; `/faithcheck` green. Commit.
 
-### S-G3 — Git-diff-scoped incremental compilation
+### S-G3 — Git-diff-scoped incremental compilation — COMPLETE (2026-07-30), Gate MET
+
+Both clauses hold against real `git init` checkouts, never a stubbed diff.
+`praxis.compiler.incremental` asks git which paths a prior compilation still
+covers — `cached ∩ tracked − changed_since(cached_commit)` — and `compile_source`
+replays those paths' cached rows instead of re-running `compile_chunk`. A no-op
+recompile makes **zero** `compile_chunk` calls; a single-file diff re-extracts
+only that file's chunks and yields claims identical to a full rebuild, row for
+row **and in order** (order matters: `skills draft` clusters on claim sequence,
+not only on the sorted rows `write_artifact` emits). Stdlib `subprocess` over
+git's own plumbing output — no libgit2/GitPython. Commit `2671274`; evals
+`tests/test_incremental_compile.py` baselined RED 9/15, now 15/15; suite
+464 pass / 5 skip; faithcheck 38/38, real-ruff invariant RUN.
+
+**The probe found the ceiling, and it is corpus-shaped.** On a clean fully-tracked
+checkout (a `git clone` of praxis, `--docs`): 62/62 paths reusable, 2429/2429
+chunks skipped, **0.83s → 0.19s, 78% saved**, identical ids. On the live praxis
+worktree the same run reuses only **60 of 170** paths — 110 are untracked (a
+nested `.claude/worktrees/…` checkout the docs connector walks into, plus dirty
+files), and untracked paths are never reusable because `git diff` is silent
+about them. **And the default `praxis build` corpus is `data/cache/ruff`, which
+is gitignored — diff-scoping cannot apply to the default path at all.** It
+applies to `--docs` / `--code`, i.e. sources whose path is a git worktree. No
+material may claim a measured speedup on the default build.
+
+**Stated ceiling, not implied away:** this skips *extraction*, not *ingest* —
+`source.ingest` still walks and chunks the whole corpus, because the connector
+protocol has no per-file entry point. Adding one is the upgrade path when
+walking dominates; it was not taken here (YAGNI).
 
 - **Goal:** `praxis build` recompiles only the chunks a git diff actually touched, instead of reprocessing every chunk on every run.
 - **Why highest leverage:** the one idea in the borrowable-patterns doc that isn't extraction-precision — a real cost/perf fix that's exactly what gate rule 3 and ADR-0006 already ask for. Their `pass_gitdiff.c` does this with zero new dependency: pure parsing of `git diff --name-status` / `--unified=0` output, no libgit2/GitPython.
