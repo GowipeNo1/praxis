@@ -2,9 +2,9 @@
 
 One sprint per session. Every sprint: restate the Gate first, eval-first, /faithcheck green + commit at the gate. Frozen invariants + gate rules: `CLAUDE.md`. Session bridge: `SHARED_TASK_NOTES.md`.
 
-## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-28)
+## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-P1 (gate met — two clauses founder-blocked, see below), S-IN1, S-X4.
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4.
 
 **Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
 
@@ -16,9 +16,9 @@ real dependency ready to unblock next, cheaper first on ties. A founder call can
 freely; nothing below is a hard dependency across chains, only within each.)*
 
 1. ~~**S-IN1**~~ — DONE 2026-07-30 (`8f3612e`)
-2. **S-P2** — shipped means reachable (unblocks S-K3 and everything downstream in the product chain)
+2. ~~**S-P2**~~ — DONE 2026-07-30 (`6a0e728`); gate MET on all three clauses. **S-K3 and the whole product chain below are now unblocked**, and adding a connector means adding one `praxis.connectors.sources` row, not four call sites
 3. ~~**S-X4**~~ — DONE 2026-07-30 (`f122c43`, ADR-0020); the zkVM probe's boundary is now measured, not guessed
-4. **S-K3** — Confluence/Notion connector (needs S-P2; S-P track states P1 → P2 → K3)
+4. **S-K3** — Confluence/Notion connector — **NEXT in the product chain.** S-P2's registry is its entry point (one `Source` row = CLI flag + attestation kind + digest set) and its `test_connector_surface.py` will fail the sprint if the connector ships without one; S-P2 also left `oauth_core`'s providers as the stated extension of that test, once the auth command exists
 5. ~~**S-IN3a**~~ — DONE 2026-07-30 (`2911ee5` + praxis-cli `698ea58`); gate MET on clauses 1 and 3, clause 2's *touch* OPEN (no physical key on the build machine — see ADR-0018)
 6. **S-G1** — graded-confidence resolution (kernel-only, no dependency on the tracks above)
 7. **S-X1 → S-X2** — Merkle-sealed brain → verifiable answers
@@ -29,7 +29,7 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 12. **S-X3 ∥ S-X5** — certification transparency log, quorum certification
 13. **S-K5** — Jira/Linear connector
 14. **S-IN3c** — AST rule class (ADR-0017) → **S-X6** staleness binding (depends on S-IN3c's result)
-15. **S-M1** — audit trail's missing half: who executed (M track runs after S-P2 per its own note)
+15. **S-M1** — audit trail's missing half: who executed (the M track's "runs after S-P2" precondition is satisfied as of `6a0e728`; it stays here on cost, not on dependency)
 16. **S-IN3d** — zkVM probe (ADR-0015), scoped by S-X4's boundary
 17. **S-M2** — membership you can see and revoke
 18. **S-ZK1 / S-NS1 / S-DORA1** — gated builds, each opening only when its probe (10, 14, or DORA's own Phase 0) resolves
