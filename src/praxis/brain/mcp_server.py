@@ -359,8 +359,17 @@ class BrainMCPServer:
         scored.sort(key=lambda pair: -pair[0])
         return {"results": [self._claim_view(c) for _, c in scored[:limit]]}
 
+    # An answer must cover the question, not merely intersect it. Half the
+    # question's discriminating terms is the floor: it clears a single-term
+    # question that genuinely matches, and rejects a multi-term question where
+    # only one incidental word landed. Raising this suppresses real answers;
+    # lowering it re-opens the 2026-07-31 failure below.
+    _ASK_COVERAGE_FLOOR = 0.5
+
     def _ask(self, question: str) -> Dict:
         found = self._search(question, limit=5)["results"]
+        if found and not self._answers_the_question(question, found):
+            found = []
         if not found:
             return {
                 "answer": "The compiled brain has no claims matching this question.",
@@ -368,6 +377,55 @@ class BrainMCPServer:
             }
         answer = " ".join(r["statement"] for r in found)
         return {"answer": answer, "evidence": found}
+
+    def _answers_the_question(self, question: str, results: List[Dict]) -> bool:
+        """Does the retrieved evidence address the question, or just touch a word?
+
+        `search` returning a hit is not sufficient grounds to answer. Asked "what
+        is our refund policy for enterprise customers" against a corpus about
+        linting, the deployed gateway returned a paragraph of real, correctly-cited
+        claims that addressed none of it — matched solely on "policy". Nothing was
+        fabricated, and that is the point: stitching genuine claims into a reply to
+        a question they do not answer misleads exactly as an invented one would.
+
+        So the test is coverage, not membership: what fraction of the terms that
+        carry the question's meaning actually occur in the evidence returned. The
+        term set is the corpus-derived discriminating set `search` itself uses —
+        never a hardcoded stopword list, per `test_a_rare_deontic_word_still_searches`.
+
+        The check must match terms exactly the way retrieval does. A first cut
+        compared raw substrings and refused "who approves and who reviews" against
+        claims saying "approved"/"reviewed" — the FTS index is built with
+        `tokenize='porter'`, so retrieval stems and a stricter test silently
+        suppresses real answers. Coverage therefore reuses the same index.
+        """
+        terms = self.discriminating_terms(self.query_terms(question), self._corpus())
+        if not terms:
+            return False
+        served = self._served_rows(results)
+        if not served:
+            return False
+        covered = sum(1 for t in terms if self._rows_matching(t) & served)
+        return covered / len(terms) >= self._ASK_COVERAGE_FLOOR
+
+    def _served_rows(self, results: List[Dict]) -> set:
+        """Claim ids in the result set, as corpus row indices."""
+        by_id = {c.id: i for i, c in enumerate(self._brain.claims)}
+        return {by_id[r["id"]] for r in results if r.get("id") in by_id}
+
+    def _rows_matching(self, term: str) -> set:
+        """Rows a single term retrieves, under retrieval's own matching rules."""
+        if self._fts_conn is not None:
+            try:
+                with self._fts_lock:  # shared conn across gateway threads
+                    cur = self._fts_conn.execute(
+                        "SELECT rowid FROM claims_fts WHERE claims_fts MATCH ?",
+                        (self._fts_match_expr([term]),),
+                    )
+                    return {r[0] for r in cur.fetchall()}
+            except sqlite3.OperationalError:
+                pass  # malformed MATCH → fall through to the substring rule
+        return {i for i, (_, text) in enumerate(self._corpus()) if term in text}
 
     def _graph(self, entity: str) -> Dict:
         needle = entity.lower()

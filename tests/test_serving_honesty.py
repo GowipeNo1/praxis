@@ -94,6 +94,82 @@ def test_ask_refuses_an_absent_topic(brain):
     assert "no claims" in out["answer"].lower()
 
 
+@pytest.fixture
+def wide_brain(tmp_path):
+    """A corpus big enough that a peripheral term is genuinely *discriminating*.
+
+    The 3-claim fixture above cannot reproduce the live failure: there, an absent
+    topic shares no term at all, so search returns [] and `ask` refuses for free.
+    On a real corpus the dangerous case is the opposite — the question's *one*
+    incidental word ("policy") is rare enough to survive the DF filter and pull a
+    claim, while every word that carries the question's actual meaning is absent.
+    """
+    brain_dir = tmp_path / "brain"
+    claims = [
+        _claim(i, "docs/eng.md", obj, f"docs/eng.md#L{i}-L{i}")
+        for i, obj in enumerate(
+            [
+                "Services must use the shared auth client.",
+                "Deploys must be approved by a second engineer.",
+                "Database migrations must be reviewed before merge.",
+                "Our general policy of unioning un-annotated attribute types applies.",
+                "Formatter output must be stable across runs.",
+                "Lint rules must not regress performance on large repositories.",
+                "Release tags must be signed before publication.",
+                "Test fixtures must not reach the network.",
+            ],
+            start=1,
+        )
+    ]
+    write_artifact(
+        brain_dir, workspace_id="ws", workspace_name="WS", repositories=[],
+        entities=[], claims=claims, relationships=[], skills={}, decisions={},
+    )
+    return load_artifact(brain_dir)
+
+
+def test_ask_refuses_when_one_incidental_term_is_all_that_matched(wide_brain):
+    """Caught live against the deployed gateway on the ruff corpus, 2026-07-31.
+
+    Asked "what is our refund policy for enterprise customers" — a topic the brain
+    knows nothing about — `ask` returned a paragraph of unrelated linting
+    discussion. Nothing was fabricated: every sentence was a real cited claim. But
+    stitching real claims into a response to a question they do not address is the
+    same failure as inventing one, from the reader's side.
+
+    Search behaved correctly — "policy" occurs, so returning it is a defensible
+    *search* result. The defect is that `ask` treats any non-empty search hit as an
+    answer. Retrieval relevance is not answer-worthiness: an answer has to cover
+    the question, not merely intersect it.
+    """
+    server = BrainMCPServer(wide_brain)
+    out = server.call_tool(
+        "ask", {"question": "what is our refund policy for enterprise customers"}
+    )
+    assert out["evidence"] == [], (
+        "ask answered a question whose subject is absent from the brain, on the "
+        f"strength of one incidental term: {[e['object'] for e in out['evidence']]}"
+    )
+    assert "no claims" in out["answer"].lower()
+
+
+def test_ask_still_answers_when_the_question_is_actually_covered(wide_brain):
+    """The converse, so the floor cannot be satisfied by refusing everything."""
+    server = BrainMCPServer(wide_brain)
+    out = server.call_tool("ask", {"question": "how are database migrations reviewed"})
+    assert out["evidence"], "refused a question the brain genuinely answers"
+    assert "migrations" in out["answer"].lower()
+
+
+def test_search_is_unchanged_by_the_ask_floor(wide_brain):
+    """The floor belongs to `ask`, not to retrieval — `search` must still surface a
+    real occurrence of a rare term, which is what a human searching would want."""
+    server = BrainMCPServer(wide_brain)
+    assert server.call_tool("search", {"query": "policy"})["results"], (
+        "the ask-side floor leaked into search and suppressed a real hit"
+    )
+
+
 def test_served_claims_carry_their_permalink(brain):
     """An agent over MCP received claims with no evidence_url — an uncited citation."""
     server = BrainMCPServer(brain)
