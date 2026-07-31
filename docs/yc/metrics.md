@@ -52,7 +52,7 @@ regress when the underlying model changes.
 
 **Current: 100%.** Faithfulness suite **38/38** on 2026-07-26 with
 `test_invariant_holds_on_real_ruff_data` **running**, not skipped. Full kernel suite
-294 pass / 3 skip; client suite 1,201 pass / 3 skip. **Target: stays 100%, forever —
+558 pass / 5 skip (2026-07-31); client suite 1,213 pass / 3 skip (recorded 2026-07-31). **Target: stays 100%, forever —
 it is an invariant, not a KPI to optimize.**
 
 ---
@@ -71,7 +71,7 @@ Extraction precision, model-free, hand-labeled:
 | Corpus | Precision | Recall | Labels |
 |---|---|---|---|
 | ruff (tuned on) | **0.750** | 1.0 | 24-span holdout |
-| flask (never tuned on) | **≈0.091** | — | 44 hand-labeled kept spans |
+| flask (never tuned on) | **0.058** | — | 2 real among 34 kept spans; pinned `tests/test_conversation_precision.py:157` (a higher figure was published here until 2026-07-31 — superseded; no recorded measurement supports it, and `tests/test_disclosure_traceability.py` now fails if it reappears in a filing-bound doc) |
 
 The filter overfits the repo it was tuned on, and we say so in the application. This
 is the layer we explicitly claim commoditizes — a better model or a

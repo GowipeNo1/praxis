@@ -20,7 +20,7 @@ specification is thicker than the provisional.
 
 | # | Sprint | What | Why this position |
 |---|--------|------|-------------------|
-| 1 | **S-IN1** | Provisional patent technical disclosure, scoped to the shipped ADR-0001/0003/0009 chain | Earliest possible priority date; needs zero new code — the mechanism is built, tested (1,495 tests), and measured |
+| 1 | **S-IN1** | Provisional patent technical disclosure, scoped to the shipped ADR-0001/0003/0009 chain | Earliest possible priority date; needs zero new code — the mechanism is built, tested (558 kernel tests, 2026-07-31), and measured |
 | 2 | *(founder)* | Incorporation + ordinary DPIIT recognition application | Prerequisite for Form 18A expedited examination and every grant in S-IN4; agent prepares checklists, founder executes |
 | 3 | **S-IN2 (part 1)** | Ordinary DPIIT Recognised Startup application draft | Low bar, met today; unlocks startup patent-fee tier and Form 18A eligibility |
 
@@ -134,7 +134,7 @@ citation alone is new.
 - Any number not measured in this repo. Third-party benchmarks (proof sizes, TEE
   overheads, percentage speedups from the report) do not enter the specification as
   our results — the CRI guidelines reward quantified technical effects, and ours
-  must be ours: the faithfulness suite, the 1,495 tests, the measured
+  must be ours: the faithfulness suite, the 558 passing tests in the kernel repo and 1,213 in the client (2026-07-31), the measured
   precision/recall, TTFCS, and whatever the probes produce.
 
 ### Filing mechanics (for the founder + attorney, not agent-executable)

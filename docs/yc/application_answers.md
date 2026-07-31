@@ -106,9 +106,9 @@ certify → seal → push → serve into a real agent.**
 - **Client shipped through `praxis-cli` 0.1.15**, installable, with `connect`
   wiring five agent surfaces (Claude Code, Claude Desktop, Cursor, Codex,
   Antigravity).
-- **Tests:** kernel **294 pass / 3 skip**; client **1,201 pass / 3 skip**;
+- **Tests:** kernel **558 pass / 5 skip**; client **1,213 pass / 3 skip**;
   faithfulness suite **38/38** with the real-ruff invariant running (not skipped).
-- **10 ADRs** govern the frozen invariants; a commit hook blocks any commit while
+- **24 ADRs** govern the frozen invariants; a commit hook blocks any commit while
   the faithfulness gate is red.
 - **Adversarial self-audit, fully closed:** a 69-agent audit of the demo path
   produced **46 independently reproduced findings — all 46 are now closed**, each
@@ -119,7 +119,7 @@ certify → seal → push → serve into a real agent.**
 
 1. **Extraction generalization is the weak link, and it's measured, not assumed.**
    The model-free extractor's precision is **0.750 on ruff (in-sample)** but
-   **≈0.091 on flask** — hand-labeled, 44 spans. It overfits the repo it was tuned
+   **0.058 on flask** — hand-labeled, 2 real among 34 kept spans. It overfits the repo it was tuned
    on. This is exactly the layer we say commoditizes, and the layer a better model
    or a correlation-aware label model fixes; it does not touch the certification
    guarantee, which is a substring check, not a judgment.
@@ -258,7 +258,7 @@ one-person company today. Solo-founder risk is
 pre-empted by shipped systems rather than slides: eldrion-os (111,678-claim live
 brain, CLI v1.9.x, 5 connectors, 280 commits — internal, no outside users) and the
 Praxis product (full certify-and-execute loop green on public data, deployed gateway
-with per-user auth, 1,495 passing tests across two repos, 10 ADRs).
+with per-user auth, 558 passing tests in the kernel repo and 1,213 in the client (2026-07-31), 24 ADRs).
 
 The genuinely hard part — a fail-closed faithfulness gate that survives model
 changes — is built and enforced mechanically, not promised.
@@ -274,21 +274,21 @@ changes — is built and enforced mechanically, not promised.
 
 | Claim | Source | Verified |
 |---|---|---|
-| kernel suite 294 pass / 3 skip | `pytest` this repo | 2026-07-26 |
+| kernel suite 558 pass / 5 skip | `pytest` this repo | 2026-07-31 |
 | faithfulness 38/38, real-ruff invariant ran | `tests/test_conversation_faithfulness.py` | 2026-07-26 |
-| praxis-cli 1,201 pass / 3 skip | `pytest` in `praxis-cli` | 2026-07-26 |
+| praxis-cli 1,213 pass / 3 skip | `pytest` in `praxis-cli` | 2026-07-31 (recorded at S-M1, not re-run today) |
 | praxis-cli version 0.1.15 | `praxis-cli/pyproject.toml` | 2026-07-26 |
 | gateway live, `/health` 200 | `curl` against the Cloud Run URL | 2026-07-26 |
 | cloud-served brain: 1,006 claims, score 100, grade A, 0 violations | `governance_status` over remote MCP from Claude Desktop | 2026-07-26 |
 | 5 connect targets | `praxis-cli/surfaces/cli/services/connect_service.py` | 2026-07-26 |
 | team sharing live (owner writes, members read) | `tests/test_gateway_auth.py` — member-reads-not-writes, non-member-forbidden, owner-only-add | 2026-07-26 |
 | 5 connectors | `src/praxis/connectors/` | 2026-07-26 |
-| 10 ADRs | `docs/adr/` | 2026-07-26 |
+| 24 ADRs | `docs/adr/` | 2026-07-31 |
 | 40 threads / 992 turns (ruff) | `data/cache/ruff/` | this repo |
 | 342 claims / 38 topics | S3 build record | this repo |
 | judge precision 1.000 / recall 0.778 | 24-span holdout, `evals/conversation_precision_holdout.json` | this repo |
 | model-free precision 0.750 (ruff, in-sample) | `evals/conversation_precision_holdout.json` | this repo |
-| model-free precision ≈0.091 (flask) | `evals/conversation_precision_flask_holdout.json`, 44 hand-labeled spans | this repo |
+| model-free precision 0.058 (flask) | `evals/conversation_precision_flask_holdout.json`, 2 real among 34 kept spans; pinned at `tests/test_conversation_precision.py:157` | this repo |
 | 1 certified skill served over MCP | `docs/spike/S3-execution.md` | this repo |
 | TTFCS 0.4s | `praxis build --docs` on `GowipeNo1/eldrion-architecture` | this repo |
 | audit: 46 findings, all 46 closed | `docs/DEMO_READINESS_AUDIT.md` | 2026-07-26 |

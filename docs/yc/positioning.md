@@ -46,7 +46,7 @@ rule came from or who stands behind it.
 (ADR-0007, security-reviewed), a client shipped through `praxis-cli` 0.1.15 that
 wires five agent surfaces (Claude Code, Claude Desktop, Cursor, Codex, Antigravity)
 in one `praxis connect`, five connectors (GitHub/GitLab/Bitbucket threads, Slack
-export, local docs), 10 ADRs, and **1,495 passing tests** across the two repos
+export, local docs), 24 ADRs, and **558 passing tests in the kernel repo and 1,213 in the client (2026-07-31)**
 (kernel 294 / 3 skip, client 1,201 / 3 skip). A real agent session queried the
 **deployed** endpoint over MCP today and got live governance state back from a
 sealed brain — 1,006 claims, score 100, grade A, 0 violations.
@@ -326,7 +326,7 @@ forbidden everywhere, and that only an owner may add members.
 tune on. Isn't that fatal?"**
 It would be, if extraction were the product. We hand-labeled 44 flask spans and
 published the number against ourselves: **0.750 precision on ruff (in-sample),
-≈0.091 on flask.** The filter overfits the repo it was tuned on. Three reasons that
+0.058 on flask.** The filter overfits the repo it was tuned on. Three reasons that
 is a cost, not a kill: (1) low precision costs a certifier *review time* — it never
 produces an unfaithful claim, because faithfulness is a substring check, not a
 judgment; (2) it is precisely the layer we say commoditizes — the LLM judge tier
@@ -342,7 +342,7 @@ time: the first system taught us that extraction commoditizes and certification
 doesn't, so we rebuilt around certification instead of patching. What landed in
 those two weeks: a full extract→certify→seal→serve loop green on public data, a
 deployed gateway with per-user auth that survived a security review, five agent
-surfaces wired, 1,495 tests, 10 ADRs, and a published list of our own defects — all
+surfaces wired, 558 passing tests in the kernel repo and 1,213 in the client (2026-07-31), 24 ADRs, and a published list of our own defects — all
 46 found and all 46 closed. The velocity is the signal; the age is the honest label
 on it.
 
@@ -399,7 +399,7 @@ demo Beat 4** rather than shipping a placeholder.*
 
 Three things are not done, and the application says so:
 
-1. **Extraction generalizes poorly** — 0.750 (ruff, in-sample) vs ≈0.091 (flask).
+1. **Extraction generalizes poorly** — 0.750 (ruff, in-sample) vs 0.058 (flask).
    Measured and published, not assumed. See the prepared answer above.
 2. **The cloud workspace currently served holds no certified skills** — it is a
    code-graph brain, so `ask` over it returns structural facts rather than governed

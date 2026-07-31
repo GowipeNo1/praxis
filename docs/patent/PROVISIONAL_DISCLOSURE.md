@@ -272,26 +272,92 @@ content-addressed artifact signing and software supply-chain attestation (the se
 structurally adjacent to build attestation, applied to knowledge rather than binaries);
 policy-as-code certification workflows.
 
+## 8a. Section 3(k) posture — why this is not a computer program *per se*
+
+Stated for the attorney as technical input, not as a legal conclusion; the drafting
+judgement is theirs. Section 3(k) of the Patents Act, 1970 excludes "a computer programme
+*per se*". The distinction that matters is whether the claim recites a program that
+produces an ordinary informational output, or a mechanism whose operation produces a
+technical effect on the working of the system itself.
+
+**The technical problem** (§2, restated in these terms): a machine-generated instruction
+reaching an executing agent cannot be distinguished, at the point of execution, from an
+instruction that was fabricated. The failure is not that a human dislikes the output — it
+is that the executing system has no mechanical means of refusing an unfounded instruction,
+and the defect is undetectable downstream.
+
+**The technical solution is an interlock, not a program's output.** Three mechanisms are
+chained so that each one's failure is fail-closed at the next:
+
+1. **A boolean containment gate constrains generation to selection.** Every emitted
+   assertion must be a verbatim substring of a stored evidence unit; a non-substring
+   output yields no assertion at all (`src/praxis/compiler/providers/conversation.py`,
+   asserted by `tests/test_conversation_faithfulness.py`). This is a mechanical property of
+   the artifact, decided without reference to the model that produced it.
+2. **A single hash binds the certified bytes, the approver identity and the served
+   payload** (`src/praxis/brain/artifact.py`). Because stage 1 guarantees every unit is a
+   selection from stored evidence, one hash comparison is sufficient to establish that what
+   is served equals what a named human certified equals what the evidence contains — a
+   sufficiency that does *not* hold for a system whose stages may generate.
+3. **The consuming node recomputes the hash on load and refuses to serve on mismatch**
+   (`load_artifact(verify=True)`), so the check runs at the point of execution rather than
+   at the point of authorship.
+
+**Why the effect is technical rather than informational.** The claimed advance is not that
+better text is produced. It is that an executing system acquires the capability to
+*mechanically refuse* an instruction lacking provenance, and that this capability survives
+transmission to a node holding no source material. The effect is on the operation of the
+system — a state that previously could not be decided at execution time becomes decidable
+by a fixed comparison, independent of the model, the prompt, and the operator. The
+measured consequences are recorded in §6 and the limits in §7.
+
+**The claim's boundary.** The independent claim should be drawn to the interlock of the
+three mechanisms above and the anti-retention lifecycle of §4, all of which are shipped and
+measured. It must not be drawn to any mechanism in §9 — three of those four probes failed
+their gates, and a claim resting on them would be unsupported by the specification.
+
 ## 9. Work not disclosed here
 
-The following are **research probes with no implementation in either repository** as of
-2026-07-30, and are therefore *not* described above and must not enter a provisional
-specification as this system's mechanism. They are recorded here only so the attorney
-knows what may be folded into a complete specification inside the 12-month window if a
-probe produces a real, measured result:
+The following are **research probes that are not claimed as this system's mechanism**.
+All four ran between 2026-07-30 and 2026-07-31 — after this document was first drafted —
+and each left code in the repository. **Three of the four failed their own pre-registered
+gates.** They are recorded here so the attorney knows precisely what exists, what it
+measured, and what may be folded into a complete specification inside the 12-month window.
+None of them is a pending result, and none may be described as working.
 
-- Hardware-attested certification signing (FIDO2/WebAuthn over the certification event) —
-  `docs/adr/ADR-0018-hardware-key-signing-probe.md`.
-- Verifiable-compilation receipts via a zkVM (zero-knowledge proof that the faithfulness
-  invariant ran, without source access) — `docs/adr/ADR-0015-zkvm-compilation-probe.md`.
-- A pre-transmission policy gate on outbound agent payloads —
-  `docs/adr/ADR-0016-zk-mcp-gateway-probe.md`.
-- Structural (AST-level) convention verification bound to cited evidence —
-  `docs/adr/ADR-0017-neuro-symbolic-ast-probe.md`.
-- Regulatory-compliance orchestration (DORA and similar) and the SS-ZKR mesh are
-  deliberately excluded from the claim set entirely, per the analysis in
-  `docs/itnt/DEEPTECH_EXECUTION_PLAN.md`: the former reads as a business method, the latter
-  has no implementation and rests on prior art.
+> **Correction, 2026-07-31 (S-IN1b).** An earlier revision of this section denied that any
+> of these probes had left code in either repository. That was true when written and false
+> within twenty-four hours. `tests/test_disclosure_traceability.py` now fails if this
+> section denies code that exists, or omits a probe's measured outcome.
+
+- **Hardware-attested certification signing** over the certification event —
+  `docs/adr/ADR-0018-hardware-key-signing-probe.md`, implemented at
+  `src/praxis/brain/hardware_signing.py`. The cryptography is implemented and tested; the
+  gate's remaining leg is open because **no physical key existed on the build machine**, so
+  the device path has never executed. Verified against a software authenticator only —
+  never describe it as exercised.
+- **Verifiable-compilation receipts** — `docs/adr/ADR-0015-zkvm-compilation-probe.md`,
+  implemented at `tools/zkvm_batch.py` and `tools/zkvm_probe`. All three gate clauses were
+  met on a real receipt, and **the ADR's own kill criterion then fired on cost: ≈5.7 s of
+  proving and ≈11 KB of receipt per claim**, which does not integrate at this system's real
+  claim volume. A second limit is structural: the receipt binds a digest of evidence the
+  verifier never sees, so it proves the check ran, not that the digest is the true source.
+  Wired into nothing.
+- **A pre-transmission policy gate** on outbound agent payloads —
+  `docs/adr/ADR-0016-zk-mcp-gateway-probe.md`, implemented at
+  `src/praxis/brain/policy_filter.py`. **Phase 0 did not succeed: precision 0.786 /
+  recall 0.733** on a 30-payload labeled set, and 0.04–0.12 precision across 190,505 real
+  served claims. Three payload classes are structurally invisible to it. Wired into no
+  live path — **no gateway of this kind exists and none may be claimed**.
+- **Structural (AST-level) convention verification** —
+  `docs/adr/ADR-0017-neuro-symbolic-ast-probe.md`, implemented at
+  `src/praxis/compiler/ast_rule.py`. **Held-out precision 0.700 against a 1.000 bar** — the
+  probe failed its third clause, and the recorded cause is that no threshold satisfies both
+  evaluated repositories. Wired into no pipeline, command or skill.
+- **Regulatory-compliance orchestration and the routing-mesh concept** are excluded from
+  the claim set entirely, per `docs/itnt/DEEPTECH_EXECUTION_PLAN.md`: the former reads as a
+  business method, the latter has no implementation and rests on prior art. Neither has a
+  Phase 0 result of any kind.
 
 ## 10. Citation index
 

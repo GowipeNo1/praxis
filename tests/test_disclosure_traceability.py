@@ -29,6 +29,26 @@ RADIOACTIVE = (
 _PATH_CITE = re.compile(r"`((?:src|tests|docs)/[\w./-]+?\.(?:py|md|toml))`")
 _TEST_CITE = re.compile(r"`(test_[\w]+)`")
 
+# S-IN1b. Every Tier-2 probe ran after the disclosure was drafted, and four of the five
+# left code behind. §9's blanket "no implementation in either repository" was true on
+# 2026-07-30 and false by 2026-07-31 — an attorney-facing falsehood with a 24-hour fuse.
+# Each entry: the probe's implementation paths, and a measured figure from its recorded
+# outcome that §9 must carry so a failure cannot be glossed into a pending result.
+TIER2_PROBES = {
+    "ADR-0015 zkVM": (("tools/zkvm_batch.py", "tools/zkvm_probe"), "5.7"),
+    "ADR-0016 policy gate": (("src/praxis/brain/policy_filter.py",), "0.786"),
+    "ADR-0017 AST rule": (("src/praxis/compiler/ast_rule.py",), "0.700"),
+    "ADR-0018 hardware key": (("src/praxis/brain/hardware_signing.py",), None),
+}
+
+_DENIES_IMPLEMENTATION = re.compile(r"no implementation in either repository", re.I)
+
+# Filing-bound documents. `tests/test_conversation_precision.py:157` pins flask at 0.058;
+# 0.091 is the superseded `docs/yc/metrics.md` figure S-IN1 deliberately refused to carry.
+# A number no longer true of the code must never reach an attorney or a government form.
+FILING_DOCS = ("docs/patent", "docs/itnt", "docs/yc")
+STALE_FLASK_PRECISION = "0.091"
+
 
 @pytest.fixture(scope="module")
 def text() -> str:
@@ -68,3 +88,63 @@ def test_unbuilt_work_is_not_disclosed_as_shipped(text: str) -> None:
     assert future, "disclosure must carry the explicit not-disclosed-here section"
     for term in ("zkVM", "FIDO2", "zero-knowledge", "SS-ZKR", "DORA"):
         assert term not in body, f"unbuilt mechanism {term!r} appears in the disclosed body"
+
+
+def test_section_9_does_not_deny_code_that_exists(text: str) -> None:
+    """§9 may say a probe is unclaimed. It may not say a shipped file does not exist."""
+    _, _, future = text.partition("## 9. Work not disclosed here")
+    shipped = {
+        probe: [p for p in paths if (REPO / p).exists()]
+        for probe, (paths, _) in TIER2_PROBES.items()
+    }
+    landed = {probe: paths for probe, paths in shipped.items() if paths}
+    if not landed:
+        pytest.skip("no Tier-2 probe has landed code yet")
+
+    denial = _DENIES_IMPLEMENTATION.search(future)
+    assert not denial, (
+        "§9 claims 'no implementation in either repository' while these probes have "
+        f"shipped code: {landed}"
+    )
+    for probe, paths in landed.items():
+        assert any(p in future for p in paths), (
+            f"§9 describes {probe} without citing the code it left behind: {paths}"
+        )
+
+
+def test_section_9_carries_the_measured_outcome(text: str) -> None:
+    """A probe that ran and failed must say so with its number, not read as pending."""
+    _, _, future = text.partition("## 9. Work not disclosed here")
+    missing = [
+        probe
+        for probe, (paths, figure) in TIER2_PROBES.items()
+        if figure and any((REPO / p).exists() for p in paths) and figure not in future
+    ]
+    assert not missing, f"§9 omits the measured outcome for probes that ran: {missing}"
+
+
+def test_section_3k_argument_is_made_explicitly(text: str) -> None:
+    """Effect language is not the argument. §3(k) excludes a program *per se*, so the
+    disclosure must name the technical problem and say why the claim is not a program."""
+    assert "Section 3(k)" in text, "disclosure never names the exclusion it must clear"
+    body, _, _ = text.partition("## 9. Work not disclosed here")
+    assert "per se" in body, (
+        "no Section 3(k) argument in the disclosed body — the attorney needs the "
+        "technical-problem/technical-solution framing, not only measured effects"
+    )
+
+
+def test_no_stale_flask_precision_in_filing_documents() -> None:
+    """0.058 is what the code pins; 0.091 is the superseded figure (see FILING_DOCS)."""
+    offenders = []
+    for folder in FILING_DOCS:
+        root = REPO / folder
+        if not root.exists():
+            continue
+        for path in root.rglob("*.md"):
+            if STALE_FLASK_PRECISION in path.read_text(encoding="utf-8"):
+                offenders.append(str(path.relative_to(REPO)))
+    assert not offenders, (
+        f"filing-bound docs cite the superseded flask precision {STALE_FLASK_PRECISION} "
+        f"where the code pins 0.058: {sorted(offenders)}"
+    )

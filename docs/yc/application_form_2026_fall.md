@@ -109,9 +109,9 @@ in (agents + write access), then the mechanism. Every fact identical.*
 >   writes stay owner-only. Tested three ways: a member reads the certified skill
 >   but cannot push, a non-member is forbidden everywhere, and only an owner may
 >   add members.
-> - **Tests:** 294 pass / 3 skip on the compiler, 1,201 pass / 3 skip on the client;
+> - **Tests:** 558 pass / 5 skip on the compiler, 1,213 pass / 3 skip on the client;
 >   faithfulness suite 38/38 with the real-data invariant running, not skipped.
-> - **10 architecture decision records** govern the frozen invariants; a commit hook
+> - **24 architecture decision records** govern the frozen invariants; a commit hook
 >   blocks any commit while the faithfulness gate is red.
 > - **Task-scoped context, not a repo dump:** `get_context(task)` / `praxis onboard
 >   <area>` ranks every compiled claim against a task and returns the top slice —
@@ -131,7 +131,7 @@ in (agents + write access), then the mechanism. Every fact identical.*
 >
 > 1. **Extraction generalization is the weak link, and it's measured, not assumed.**
 >    The model-free extractor's precision is 0.750 on the repo it was tuned on and
->    ≈0.091 on a repo it wasn't — hand-labeled, 44 spans. This is exactly the layer I
+>    0.058 on a repo it wasn't — hand-labeled, 2 real among 34 kept spans. This is exactly the layer I
 >    argue commoditizes, and the layer a better model fixes; it does not touch the
 >    certification guarantee, which is a substring check, not a judgment.
 > 2. **The workspace currently served from the cloud holds no certified skills** — it
@@ -159,11 +159,11 @@ Claude Desktop" reworded — it read as if written from inside a tool session.*
 > certification doesn't, so I rebuilt around certification rather than patching a
 > design I'd stopped believing in. Two weeks later: a full extract → certify → seal
 > → serve loop green on public data, a deployed gateway with per-user auth, five
-> agent surfaces wired, team sharing live, and 1,495 passing tests.
+> agent surfaces wired, team sharing live, and 558 passing tests in the kernel repo and 1,213 in the client (2026-07-31).
 
 *Was: "Six months, full-time… vision and architecture stable for the last two
 months." **Six months is not supportable** — the earliest git history in either repo
-is 2026-07-13, and the same application says the product has 1,495 tests and a
+is 2026-07-13, and the same application says the product has 558 passing tests in the kernel repo and 1,213 in the client (2026-07-31) and a
 0.1.15 client. A partner who opens the repo sees two weeks. Three months from May is
 both true and stronger, because velocity is the actual signal here.*
 
@@ -438,7 +438,7 @@ Full version: `positioning.md`, prepared answers.
 
 **Working for it:** a deployed, working system with a real cryptographic guarantee
 at its core; a falsifiable thesis ("extraction commoditizes, certification
-doesn't"); measured self-criticism (the 0.091 number, the 46-defect audit) that
+doesn't"); measured self-criticism (the 0.058 number, the 46-defect audit) that
 reads as operator discipline; genuine velocity — the rebuilt codebase went
 loop-green to deployed-with-auth in two weeks; and a clean answer to "why won't a
 better model kill you."
