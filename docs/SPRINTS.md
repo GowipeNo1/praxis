@@ -35,9 +35,10 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 16. ~~**S-M1**~~ — DONE 2026-07-31 (`83f66d1` + praxis-cli `cc6779b`); gate MET on all three clauses — the execution log carries an actor, two gateway members are distinguishable in it, and `praxis skills chain` prints executed-by → skill → source line → approver from one command. **Limits that travel with it:** attribution is only as strong as the identity behind it — locally that is `PRAXIS_IDENTITY`/the local profile, so **one operator can execute as any name** (S-X5's limit, restated for the executor end); only the gateway's GitHub session `sub` is authenticated. Pre-S-M1 rows carry no actor and read as `unattributed` forever. The identity never enters the ADR-0008 telemetry counters, so no aggregate exists anywhere
 17. ~~**S-IN3d**~~ — DONE 2026-07-31 (`ece433b`, ADR-0015); the zkVM probe ran end to end and **all three ADR-0015 clauses are MET on a real, non-dev-mode RISC Zero 3.0.6 receipt** — a verifier holding only `{receipt, public claim text, image id}` accepts 100 proved claims and rejects an altered claim, a corrupted receipt, and the *thorough lie* (journal + public claims rewritten together, caught only by the proof). **The measured cost is the finding:** 100 claims / 265KB of source → **566s proving, 3.18M cycles, 4 segments, 1.11MB receipt** on 12 cores — **≈5.7s and ≈11KB of receipt per claim**, against a real brain of ~190K served claims (the ADR-0016 base-rate figure). That is ~12 CPU-days and ~2TB of receipts per full brain, so **ADR-0015's own kill criterion fires: this does not integrate at real claim volume**, and the probe ships wired into nothing (`praxis build`, the artifact format and the gateway untouched). **Second limit:** what is proved is *"I held a text whose SHA-256 is D and this claim occurs in it verbatim"* — the digest binds evidence the verifier never sees, so the receipt proves the substring-check ran, **not that D is the real source chunk**; that binding is S-X4's attestation, and joining the two is unbuilt. **Third:** RISC Zero does not build on Windows — the whole zkVM half runs in WSL and its evals skip (loudly) without it
 18. ~~**S-M2**~~ — DONE 2026-07-31 (`14d5341` + praxis-cli `070954d`); gate MET on all four clauses — owner lists, a removed member's next `/pull` and `/mcp` are 403 with no session flush, and a *member* is 403 on both list and remove. Security-reviewer pass clean of CRITICAL/HIGH. **Two limits travel with it:** the `members.json` read-modify-write is thread-safe but **not cross-process atomic**, so on a multi-instance deployment a concurrent add can resurrect a just-removed member (owner-triggered only; `ponytail:` note + upgrade trigger recorded); and removal revokes *authorization*, not the brain a member already pulled to their own disk. **The S-M track now has only S-M3 open, and it is founder-gated**
-19. **S-ZK1 / S-NS1 / S-DORA1** — **NEXT bucket** — gated builds, each opening only when its probe (10, 14, or DORA's own Phase 0) resolves
-20. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
-21. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
+19. ~~**S-IN1b**~~ — DONE 2026-07-31 (`668852c`); gate MET on all five clauses. The patent disclosure's §9 denied code that exists — an attorney-facing falsehood with a 24-hour fuse — and is now enforced by the traceability suite. Section 3(k) posture added. Stale figures corrected repo-wide (flask **0.058**, not 0.091; 24 ADRs; 558+1,213 tests) and the design-partner overclaim struck from the government form draft. **Residual:** ADR-0017's historical text still cites 0.091
+20. **S-ZK1 / S-NS1 / S-DORA1** — gated builds. **S-ZK1: CLOSED by founder call 2026-07-31** — asked to open it, presented with the two conflicting re-scopes (SPRINTS.md's "ZK design scoped to the class the filter missed" vs ADR-0016's Gate result "classification by meaning first"), the founder chose to keep it closed rather than pick either. Not a probe result; a scope decision. Reopening requires a fresh founder call that also picks the scope. **S-NS1** stays closed on S-IN3c's result. **S-DORA1** still opens only on its own Phase 0
+21. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
+22. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
 
 **Founder-gated — only open if a partner actually asks (scope-honesty gate already recorded in each sprint):** S-K6 (Drive/Gmail), S-M3 (live co-presence).
 
@@ -608,6 +609,36 @@ claimed as fact until the relevant authority (IMB, patent office) actually grant
   result. **Ends here** — submission is a founder action; incorporation (S-IN's
   prerequisite for any application) is a founder/legal action outside agent scope.
 
+#### S-IN1b — Disclosure integrity + Section 3(k) posture — COMPLETE (2026-07-31), Gate MET
+
+Opened by founder call this session; had no Gate line of its own, so one was stated
+before implementation and is recorded here as the Gate it was held to: **(1)** §9 makes
+no claim of non-implementation for a mechanism that has code, and the traceability suite
+enforces it; **(2)** every number traces to the file that pins it; **(3)** the Section
+3(k) framing is present and rests only on Tier-1 shipped mechanisms; **(4)** the Kenesis
+overclaim and the stale figures are corrected in filing-bound docs; **(5)** faithcheck
+green.
+
+Shipped in `668852c`. Four evals baselined RED first in
+`tests/test_disclosure_traceability.py` (8/8 green now, was 4/4). **The defect:** S-IN1
+wrote §9 on 2026-07-30 saying the four Tier-2 probes had no implementation anywhere —
+true that day, false within twenty-four hours once S-IN3a–d ran. Four of five bullets now
+have shipped code. §9 rewritten to name each probe's path, its measured outcome, and that
+**three of the four failed their own pre-registered gates**. New §8a draws the intended
+claim to the three-stage interlock (containment gate → hash binding → recompute-on-load)
+as a technical effect rather than a program's output, and bars every §9 mechanism from the
+claim set.
+
+**Corrections, each traced to the code:** flask precision **0.091 → 0.058**
+(`tests/test_conversation_precision.py:157`, 2 real among 34 kept spans — *no recorded
+measurement supports 0.091*); 1,495 tests → 558 kernel + 1,213 client; 10 ADRs → 24; and
+the design partner is no longer called onboarded anywhere — praxis was sent 2026-07-28,
+usage was never confirmed, and a government form draft claimed otherwise.
+
+**Limit that travels with it:** the new check scopes to `docs/patent`, `docs/itnt`,
+`docs/yc`. **ADR-0017 still cites 0.091 in its historical text** — amending an accepted
+ADR is a founder call, so it was left and recorded rather than rewritten.
+
 ### S-IN3 — Accelerate ADR-0015–0018 probes (now evidence, not just research)
 
 - **Goal:** run the four bounded probes already scoped in ADR-0015/0016/0017/0018 — their
@@ -931,7 +962,15 @@ scopes ADR-0015; X1/X2 are the product-visible pair; X6 waits on the AST probe.
 
 ## Gated builds from ADR-0019 (open each only when its probe resolves)
 
-### S-ZK1 — zk-MCP Security Gateway (opens when S-IN3b / ADR-0016 Phase 0 resolves)
+### S-ZK1 — zk-MCP Security Gateway — **CLOSED by founder call (2026-07-31)**
+
+Its probe (S-IN3b) failed, and the two documents that say what S-ZK1 becomes on failure
+disagree: the bullets below say *design the ZK path for the class the filter missed*;
+ADR-0016's Gate result says *decide sensitivity by meaning first — a local-model
+classification problem — and do not start at the cryptography*. Asked to open the sprint,
+the founder chose neither and kept it closed. **Nothing below is authorized**; reopening
+needs a founder call that also settles which of the two scopes is the sprint. The
+bullets stand as the record of what was specified, not as a live plan.
 
 - **Shape decided by the probe:** if the deterministic filter clears Phase 0's
   precision/recall bar, S-ZK1 ships the filter as the gateway (smaller, defensible, no
