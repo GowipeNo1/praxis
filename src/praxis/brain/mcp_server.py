@@ -39,6 +39,17 @@ _FTS_STOPWORDS = frozenset({
     "from", "how", "in", "is", "it", "its", "of", "on", "or", "that", "the",
     "this", "to", "was", "were", "what", "when", "where", "which", "who",
     "why", "will", "with",
+    # Auxiliaries and pronouns — the same grammatical class as the row above,
+    # missed when it was first written. They are not merely noise: `ask` scores a
+    # question by how much of it the corpus grounds, so a stray "our" or "have"
+    # both dilutes that ratio and, being absent from most corpora, counts as an
+    # unanswerable aspect of the question. "what must migrations have" was
+    # refused on "have" alone. Deontic words (must, should, required, approval)
+    # are deliberately NOT here — they carry the signal claims are ranked on, and
+    # `test_a_rare_deontic_word_still_searches` pins that.
+    "am", "been", "being", "had", "has", "have", "he", "her", "his", "i",
+    "me", "my", "our", "she", "them", "their", "they", "us", "we", "you",
+    "your",
 })
 
 _TOOLS = [
@@ -359,11 +370,28 @@ class BrainMCPServer:
         scored.sort(key=lambda pair: -pair[0])
         return {"results": [self._claim_view(c) for _, c in scored[:limit]]}
 
-    # An answer must cover the question, not merely intersect it. Half the
-    # question's discriminating terms is the floor: it clears a single-term
-    # question that genuinely matches, and rejects a multi-term question where
-    # only one incidental word landed. Raising this suppresses real answers;
-    # lowering it re-opens the 2026-07-31 failure below.
+    # Two gates, because they catch different failures and neither alone works.
+    #
+    # GROUNDING is the primary one. A question term the corpus does not contain
+    # *anywhere* is direct evidence the brain holds nothing on that aspect of the
+    # question. Measured on the real ruff brain (228 claims), this separates
+    # cleanly where coverage does not — answerable questions land at 0.00-0.17
+    # ungrounded, unanswerable ones at 0.40-0.75:
+    #
+    #   "our refund policy for enterprise customers"  0.40   (refund, enterprise)
+    #   "our SOC2 audit schedule"                     0.75   (soc2, audit, schedule)
+    #   "payroll for contractors"                     0.50   (payroll, contractors)
+    #   "formatter handle a trailing comma"           0.00
+    #   "when is a new version tagged and released"   0.00
+    #   "a comma at the end of a parameters list"     0.17   (happen)
+    #
+    # 1/3 sits in the gap with margin on both sides. Re-measure before moving it.
+    _ASK_MAX_UNGROUNDED = 1 / 3
+
+    # COVERAGE is the secondary gate: the terms may all exist in the corpus while
+    # the claims actually served address none of them. It cannot be the primary
+    # gate — "refund policy" and "trailing comma" both score exactly 0.60, which
+    # is what let the live failure through when this was the only check.
     _ASK_COVERAGE_FLOOR = 0.5
 
     def _ask(self, question: str) -> Dict:
@@ -405,7 +433,13 @@ class BrainMCPServer:
         served = self._served_rows(results)
         if not served:
             return False
-        covered = sum(1 for t in terms if self._rows_matching(t) & served)
+
+        rows = {t: self._rows_matching(t) for t in terms}
+        ungrounded = [t for t in terms if not rows[t]]
+        if len(ungrounded) / len(terms) >= self._ASK_MAX_UNGROUNDED:
+            return False  # the corpus has nothing on what makes this question specific
+
+        covered = sum(1 for t in terms if rows[t] & served)
         return covered / len(terms) >= self._ASK_COVERAGE_FLOOR
 
     def _served_rows(self, results: List[Dict]) -> set:

@@ -161,6 +161,33 @@ def test_ask_still_answers_when_the_question_is_actually_covered(wide_brain):
     assert "migrations" in out["answer"].lower()
 
 
+def test_coverage_alone_is_not_enough_grounding_is_the_gate(wide_brain):
+    """The first fix shipped a coverage floor alone and the live bug survived it.
+
+    Measured on the real ruff brain (228 claims): "our refund policy for
+    enterprise customers" and "how should the formatter handle a trailing comma"
+    both score coverage **0.60**. One is answerable and one is not, so no
+    coverage threshold can separate them.
+
+    What does separate them is grounding — the fraction of question terms the
+    corpus does not contain anywhere. Unanswerable questions measured 0.40/0.50/
+    0.75; answerable ones 0.00/0.00/0.17. A term with corpus DF=0 is direct
+    evidence the brain holds nothing on that aspect of the question.
+
+    This question is built so the *coverage* gate passes (half its terms are
+    served) and only grounding refuses it — so a regression that drops the
+    grounding check fails here rather than silently reverting to the live bug.
+    """
+    server = BrainMCPServer(wide_brain)
+    out = server.call_tool(
+        "ask", {"question": "are refunds and chargebacks reviewed before merge"}
+    )
+    assert out["evidence"] == [], (
+        "answered on 'reviewed'/'merge' while the subject of the question — "
+        "refunds, chargebacks — appears nowhere in the corpus"
+    )
+
+
 def test_search_is_unchanged_by_the_ask_floor(wide_brain):
     """The floor belongs to `ask`, not to retrieval — `search` must still surface a
     real occurrence of a rare term, which is what a human searching would want."""
