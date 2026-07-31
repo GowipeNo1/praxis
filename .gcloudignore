@@ -1,0 +1,33 @@
+# What `gcloud run deploy --source .` uploads to Cloud Build.
+#
+# Without this file gcloud derives its ignore list from .gitignore. That happens
+# to work here — the 1.3 GB `tools/zkvm_probe/target` Rust build is gitignored —
+# but it is version-dependent behaviour to be relying on when the working tree is
+# 2.7 GB. Being explicit makes the upload deterministic.
+#
+# The Dockerfile copies exactly `pyproject.toml` and `src/`. Everything else is
+# build context we pay to upload and never use.
+
+.git/
+.gitignore
+
+# Corpora, probes and local state — never part of the served image.
+data/
+tools/
+codebase-memory-mcp/
+.praxis/
+.venv/
+.claude/
+
+# Docs, tests and evals: the gate runs in CI and locally, not in the image.
+docs/
+tests/
+evals/
+*.md
+
+# Build/editor noise.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
