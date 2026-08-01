@@ -283,7 +283,7 @@ or dead weight — and neither can they.
 **And it kills velocity.** Every gateway fix would have to be shipped, adopted and
 version-skewed across N customer deployments. We've already been bitten once by a
 stale client resolving old code on a single machine; that failure mode multiplied
-across enterprises is a solo founder's whole calendar.
+across enterprises is a two-person team's whole calendar.
 
 The honest trade: some regulated buyers will demand self-hosting and we will lose
 them for now. We think that's the right loss, because the architecture already
@@ -396,11 +396,15 @@ surfaces wired, 558 passing tests in the kernel repo and 1,213 in the client (20
 46 found and all 46 closed. The velocity is the signal; the age is the honest label
 on it.
 
-**"Solo-founder risk?"**
-Solo *technical* founder — B.Tech CSE with an AI/ML specialization, and every line
-of production code is the founder's own. There is no cofounder and no CBO; a friend
-has expressed interest in joining later but has contributed nothing and is not a
-founder. The gap to be honest about is go-to-market, not engineering.
+**"Founder risk?"**
+Two co-founders as of 2026-08-02: Prabhakaran S., technical — B.Tech CSE with an
+AI/ML specialization, full-time, and every line of production code to date is his
+own; and Athithya, CBO, holding equity. **Athithya is part-time, alongside other
+work** — say that before anyone asks, because "we added a CBO" without it invites
+the assumption of two full-time founders. The engineering side is covered and
+demonstrated; **the go-to-market gap is now owned rather than closed** — a named
+part-time co-founder is not the same as proven distribution, and no customer count
+has moved (still zero confirmed users).
 Pre-empted by shipped work, not promises — see `application_answers.md`. Eldrion's
 first system (eldrion-os) is a live compiled brain with **111,678
 claims** (grade A, 0 active violations, verified 2026-07-22), a CLI shipped

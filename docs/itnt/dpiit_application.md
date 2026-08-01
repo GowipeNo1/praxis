@@ -77,7 +77,7 @@ Tech Startup, para 1(a)'s first proviso replaces these with **twenty years** and
 |---|---|
 | (a) copy of Certificate of Incorporation / Registration | **[TODO — upload]**, blocked on incorporation |
 | (b) a write-up on the nature of business highlighting how it works towards innovation, development or improvement of products/processes/services, or its scalability in terms of employment generation or wealth creation | **Drafted — A3 below** |
-| portal fields: entity details, address, authorised representative, directors/partners, startup activities, self-certification | **[TODO — founder input]**; reuse the verified values in `docs/itnt/registration_answers.md` (team size 1, solo founder, Chennai/Tamil Nadu, B2B, pre-seed, bootstrapped, **zero customers and zero confirmed users**) |
+| portal fields: entity details, address, authorised representative, directors/partners, startup activities, self-certification | **[TODO — founder input]**; reuse the verified values in `docs/itnt/registration_answers.md` (**two co-founders, team size 2, one of them part-time**, Chennai/Tamil Nadu, B2B, pre-seed, bootstrapped, **zero customers and zero confirmed users**) |
 
 The application is filed through the **National Single Window System** (`nsws.gov.in`)
 → Add Approvals → Central Approvals → *Registration as a Startup*.
@@ -230,7 +230,7 @@ project satisfies one of them strongly, one weakly, and two not at all. Splittin
 | large technical or scientific uncertainty | **Strongly evidenced** — see B4; three of four pre-registered probes failed their own gates, and the extraction ceiling is a documented negative result |
 | extended development timelines | **Weak** — the open questions are real, but the project is months old and has no long-timeline track record to point at |
 | long gestation periods | **Not evidenced** — same reason |
-| **high capital and infrastructure requirements** | **Does not hold.** This is a single-founder software project on commodity hardware. Even its most compute-intensive experiment — the zero-knowledge proving run — completed on a 12-core workstation (`evals/zkvm_probe_result.json`). There is no lab, no fabrication, no instrument, and no capital requirement of the kind this limb describes |
+| **high capital and infrastructure requirements** | **Does not hold.** This is a two-person software project on commodity hardware. Even its most compute-intensive experiment — the zero-knowledge proving run — completed on a 12-core workstation (`evals/zkvm_probe_result.json`). There is no lab, no fabrication, no instrument, and no capital requirement of the kind this limb describes. *(The second co-founder joined 2026-08-02 and is part-time and non-technical; headcount is not what this limb measures, so the verdict is unchanged.)* |
 
 **Founder decision this forces, and it should be made deliberately rather than by
 filing:** the capital-and-infrastructure limb is where a reviewer can reject the Deep

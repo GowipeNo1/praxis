@@ -15,7 +15,7 @@ change the words to yours. It only has to sound like you.
 
 **[0:00 — who and what]**
 
-> I'm Prabhakaran, solo founder of Eldrion. We build the company brain — we compile
+> I'm Prabhakaran, co-founder of Eldrion. We build the company brain — we compile
 > everything your team knows into something your AI agents can actually work from.
 > How the system fits together, why it was built that way, and the rules they have
 > to follow.
@@ -96,7 +96,7 @@ change the words to yours. It only has to sound like you.
 If you'd rather glance at keywords on the day, this is the same minute compressed.
 YC's own guidance prefers this form — use whichever gets you a natural take.
 
-- Prabhakaran, solo founder, Eldrion → **we build the company brain**
+- Prabhakaran, co-founder, Eldrion → **we build the company brain**
 - everyone says that → most is search over docs → ours: every rule **quoted from
   source**, approver's name on it, can't quote → doesn't ship
 - and it's **shared** → one person approves → steers everyone's agent

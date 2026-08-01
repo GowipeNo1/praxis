@@ -165,7 +165,11 @@ a growth-VC reader (different from the YC deck's emphasis order):
    reason across sections while a thread joins them in one sentence (ADR-0025,
    amended 2026-08-01). This widens the open question rather than narrowing it —
    which is the honest deep-tech position, not a weaker one.
-5. **Team** — solo founder, 3 months full-time since May 2026, B.Tech CS/AI-ML.
+5. **Team** — two co-founders. Prabhakaran S., technical, 3 months full-time since
+   May 2026, B.Tech CS/AI-ML; Athithya, CBO, holds equity, **part-time alongside other
+   work** (recorded 2026-08-02 — join date and full legal name **[TODO — founder]**).
+   State the part-time commitment rather than letting "two co-founders" imply two
+   full-time people; a panel that finds it later reads it as concealment.
    Prior peer-reviewed research: "Building Tracking Resilience in ADAS: A
    Memory-Based Approach using LC-YOLO and Temporal Buffers" (Prabhakaran S. et
    al.) — accepted for publication, SCITEPRESS, camera-ready submitted. A

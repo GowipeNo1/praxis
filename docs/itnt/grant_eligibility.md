@@ -15,7 +15,7 @@ earlier report assumed rather than checked:
 | **No DPIIT recognition.** Application drafted, not filed, not granted | `docs/itnt/dpiit_application.md` |
 | **Deep-tech attribute (iv) does not hold** — no high capital or infrastructure requirement | `docs/itnt/dpiit_application.md` Part B |
 | Pre-revenue, **zero paying customers and zero confirmed users** | `docs/itnt/registration_answers.md` |
-| Solo founder; team size 1; bootstrapped | `docs/itnt/registration_answers.md` |
+| **Two co-founders** (one part-time); team size 2; bootstrapped | `docs/itnt/registration_answers.md` |
 | **Working prototype / MVP, deployed and tested** — 596 tests pass, faithfulness invariant runs on real data | `tests/test_conversation_faithfulness.py` |
 | Patent technical disclosure **drafted, not filed** | `docs/patent/PROVISIONAL_DISCLOSURE.md` |
 | Software product; **not a manufacturing enterprise** | `docs/yc/positioning.md` |
@@ -94,7 +94,7 @@ PATHFINDER, not a parallel track.
 | *"registered in Tamil Nadu and registered as a Private Limited Company (under Companies Act 2013)"*; 30 days given to convert | **Blocked on incorporation** |
 | *"work towards innovation, development or improvement of products or processes with a high potential of employment generation or wealth creation"* | **Met** — same limb as G.S.R. 108(E) para 1(a)(iv), already answered in `docs/itnt/dpiit_application.md` |
 | *"should not have been formed by splitting up, reconstruction of a business already in existence or as a Subsidiary/Joint Venture/Associate of another Company"* | **Believed met** — [TODO — founder confirm], no predecessor entity |
-| *"Applicant must be an Indian startup"*; Indian promoters ≥ 51% shareholding | **Met** — solo Indian founder, 100% |
+| *"Applicant must be an Indian startup"*; Indian promoters ≥ 51% shareholding | **Believed met, no longer trivially** — there are now **two equity-holding co-founders**, so this stops being "100%, one person" and becomes a question about the split. **[TODO — founder]:** confirm Athithya's citizenship and the shareholding split; the limb passes as long as Indian promoters together hold ≥51% |
 
 ## R2S Grant — could not be verified to exist
 

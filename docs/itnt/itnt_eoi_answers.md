@@ -95,10 +95,15 @@ this form that would be unrecoverable.*
 
 **7. Designation of the contact person**
 
-> Founder
+> Co-Founder
 
 *Not "CEO" or "Director" — there is no company to be a director of yet, and Q5 already
-says so.*
+says so. **"Co-Founder", not "Founder", since 2026-08-02:** Athithya joined as CBO and
+co-founder holding equity, working part-time alongside other work. The form has only one
+contact field, so name Prabhakaran (technical, full-time) and mention the second
+co-founder in the pitch deck's team slide rather than trying to squeeze two people into
+one field. `docs/itnt/registration_answers.md` carries the counts —
+**Co-Founders Count 2, team size 2** — for the forms that ask.*
 
 **8. Phone number** → **[TODO — founder input]**
 

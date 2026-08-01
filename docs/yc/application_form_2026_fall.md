@@ -443,7 +443,8 @@ reads as operator discipline; genuine velocity — the rebuilt codebase went
 loop-green to deployed-with-auth in two weeks; and a clean answer to "why won't a
 better model kill you."
 
-**Working against it:** solo founder, no users, no revenue, pre-launch. None of
+**Working against it:** two co-founders and one of them part-time, no users, no
+revenue, pre-launch. None of
 those are fixable by Tuesday — but all four are *named in the application on our
 own terms* rather than discovered by the reader, which is the only version of those
 facts that interviews well.

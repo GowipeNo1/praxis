@@ -62,6 +62,19 @@ FILING_DOCS = ("docs/patent", "docs/itnt", "docs/yc")
 STALE_FLASK_PRECISION = re.compile(r"0\.09\d*")
 
 
+# 2026-08-02: Athithya joined as CBO and co-founder, holding equity, part-time. Ten
+# statements across the filing and YC docs asserted the opposite — positioning.md went
+# as far as "There is no cofounder and no CBO". That is the S-IN1b defect class exactly:
+# a document denying something that is true of the company today. These phrasings are
+# unambiguous about founders; "solo user"/"solo developer" (about customers) are not
+# matched and must not be.
+SOLO_FOUNDER_CLAIMS = re.compile(
+    r"solo[- ](?:technical[- ])?founder|single[- ]founder|one[- ]person company"
+    r"|no cofounder|no co-founder|team size.{0,8}\*?\*?1\b",
+    re.I,
+)
+
+
 @pytest.fixture(scope="module")
 def text() -> str:
     if not DISCLOSURE.exists():
@@ -160,4 +173,22 @@ def test_no_stale_flask_precision_in_filing_documents() -> None:
     assert not offenders, (
         "filing-bound docs cite a superseded flask precision where the code pins "
         f"0.058: {sorted(offenders)}"
+    )
+
+
+def test_no_filing_document_still_claims_a_solo_founder() -> None:
+    """The team is two co-founders as of 2026-08-02. A government form or an investor
+    doc that still says otherwise is a false statement, not merely a stale one."""
+    offenders = []
+    for folder in FILING_DOCS:
+        root = REPO / folder
+        if not root.exists():
+            continue
+        for path in root.rglob("*.md"):
+            for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if SOLO_FOUNDER_CLAIMS.search(line):
+                    offenders.append(f"{path.relative_to(REPO)}:{n}")
+    assert not offenders, (
+        "filing-bound docs still assert a solo founder / one-person company / team "
+        f"size 1: {sorted(offenders)}"
     )
