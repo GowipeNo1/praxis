@@ -24,7 +24,8 @@ earlier report assumed rather than checked:
 
 | Target | Ceiling | Instrument | Verdict |
 |---|---|---|---|
-| iTNT PATHFINDER | incubation, no cash | — | **Apply** — the only target whose published criteria are met today |
+| iTNT PATHFINDER | incubation, 12–18 mo | **equity-based** | **Apply** — the only target whose published criteria are met today |
+| iTNT iAccelerate | acceleration, 3–4 mo | program cost + success fee | **Apply** — post-MVP/pre-revenue is its exact stated bar |
 | iTNT FOUNDATION Fund | ₹40 lakh | **CCPS / direct equity** | **Blocked** — no separate application exists |
 | R2S Grant | *claimed* ₹25 lakh | unknown | **Unverified** — no such program located |
 | StartupTN TANSEED | ₹10 lakh (our band) | **equity-linked, 3% stake** | **Blocked** — window closed 30 Jan 2026 |
@@ -52,7 +53,19 @@ and co-working, *"Funding opportunities and investor connections"*, and — the 
 line — *"Opportunity to access iTNT Foundation Fund"*.
 
 **Apply via:** the *Register Now* form linked from the page
-(`https://forms.office.com/r/yqDVU3rQj1`). No cohort deadline is published.
+(`https://forms.office.com/r/yqDVU3rQj1`). No cohort deadline is published. **Answers
+drafted: `docs/itnt/itnt_eoi_answers.md`.**
+
+**Corrected 2026-08-02 from the EOI form's own program descriptions**, which are more
+specific than this page: **(1) PATHFINDER incubation is *"an equity-based program"***,
+so the instrument row above said "—" wrongly and **three** iTNT/StartupTN routes are
+dilutive, not two. **(2) iAccelerate was never assessed here** — it is a 3–4 month
+acceleration program with a **program cost and success fee** (not equity) whose stated
+bar, *"Post MVP stage or advanced product stage and Pre-revenue stage with scalability
+potential"*, matches our actual stage more exactly than PATHFINDER's does. Both route to
+the FOUNDATION Fund. **(3) The EOI accepts "Individual Innovator"** where no entity
+exists yet, so **incorporation is not a prerequisite for this application** — which is
+what makes it the one actionable target.
 
 **Two things the page does not say, so do not assume either:** it states no entity-type
 requirement and no DPIIT requirement. But the separate iTNT **Innovation Portal**
