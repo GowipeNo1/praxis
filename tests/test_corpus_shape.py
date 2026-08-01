@@ -211,6 +211,81 @@ def test_build_warning_points_at_the_full_report(tmp_path, monkeypatch) -> None:
     assert "praxis precheck" in result.stderr
 
 
+# ── The per-connector re-baseline attempt, and why it produced a NEGATIVE result ─
+#
+# Asked to re-baseline the reference densities per connector, the attempt found
+# there is nothing to anchor them to — no connector other than `cache` (GitHub
+# threads) has a corpus with *measured* extraction precision, and a reference point
+# without a measured anchor is an invention. Probing anyway, on the one corpus that
+# is in-ICP a priori rather than by measurement, produced the finding below.
+
+_ADR_DIR = Path(__file__).parent.parent / "docs" / "adr"
+
+
+def _docs_density(root: Path) -> float:
+    from praxis.connectors.sources import SOURCES
+
+    _, chunks = SOURCES["docs"].ingest(root, "ws", "praxis")
+    assert chunks, f"no chunks ingested from {root}"
+    return assess(chunks).density
+
+
+def test_the_signal_inverts_on_document_structured_normative_prose() -> None:
+    """THE NEGATIVE RESULT, pinned so nobody re-derives it or overclaims past it.
+
+    `docs/adr` is the most canonically in-ICP corpus that exists — ADRs are the
+    literal shape ADR-0025 names — and it scores BELOW every casual-discussion
+    thread corpus, flask and express included. The signal does not merely shift
+    scale across connectors; it INVERTS.
+
+    Why, and this is the part worth carrying: the signal measures rule-and-reason
+    coupling *within one sentence*. An ADR structurally separates the two — the
+    rule lives under `## Decision`, the reason under `## Context` / `##
+    Consequences` — and the `--docs` connector chunks by section, so the document
+    format that best embodies rule-plus-reason is exactly the one that destroys the
+    coupling. A GitHub comment writes "we should X because Y" in one breath.
+
+    So within-sentence coupling is a property of CONVERSATIONAL normative prose,
+    not of normative prose as such. The check is valid on the connector it was
+    baselined on and has no validity off it. This is not fixed by re-normalising
+    the denominator — the ADR corpus is not coarser-chunked, it is 217 median
+    chars against ruff's 361.
+
+    If this ever flips, read this docstring before claiming the signal improved:
+    the fix is a separately pre-registered document-register signal, not a tweak
+    to this one.
+    """
+    adr = _docs_density(_ADR_DIR)
+    assert adr < _score("flask"), f"ADR corpus {adr:.4f} no longer below flask"
+    assert adr < _score("express"), f"ADR corpus {adr:.4f} no longer below express"
+    assert adr < _score("ruff")
+
+
+def test_build_does_not_warn_on_a_source_the_check_is_not_calibrated_for(
+    tmp_path, monkeypatch
+) -> None:
+    """A false warning on a partner's perfect ADR corpus is worse than no warning:
+    it teaches them the warning means nothing."""
+    from praxis.app import app
+
+    repo = tmp_path / "handbook"
+    repo.mkdir()
+    (repo / "CONTRIBUTING.md").write_text(
+        "# Rules\n\n## Decision\n\nWe always squash before merging.\n\n"
+        "## Context\n\nHistory stays bisectable.\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setenv("PRAXIS_BRAIN_DIR", str(tmp_path / "brain"))
+    monkeypatch.setenv("PRAXIS_SKILLS_DIR", str(tmp_path / "skills"))
+    result = CliRunner().invoke(app, ["build", "--docs", str(repo)])
+    assert result.exit_code == 0, result.output
+    assert "below the" not in result.stderr, (
+        f"warned on an uncalibrated source:\n{result.stderr}")
+    assert "not calibrated" in result.stderr.lower(), (
+        "silence on an uncalibrated source reads as a pass — say so instead:\n"
+        f"{result.stderr}")
+
+
 # ── Gate clause 4 — a hypothesis, never an accuracy ───────────────────────────
 
 def test_material_states_hypothesis_and_quotes_no_accuracy() -> None:

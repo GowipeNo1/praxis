@@ -67,14 +67,34 @@ _RATIONALE = re.compile(
 # express scores above flask while its measured precision is lower. Density is not
 # a proxy for precision and no material may present it as one.
 #
-# LIMIT 2, structural, and it matters wherever `build` warns on a non-thread source:
-# density is per *chunk*, and all three reference corpora are GitHub issue/PR
-# threads whose chunks are single authored turns. Other connectors chunk coarser —
-# a `--docs` markdown section or a `--code` comment block is longer than a comment,
-# so it is likelier to contain a coupled sentence, which inflates density against
-# these references. The direction of that error is a MISSED warning, not a false
-# one. Re-baselining the references per connector is the fix; the signal itself is
-# frozen (re-normalising it after seeing the results would be tuning).
+# LIMIT 2 — THE SIGNAL IS THREAD-SPECIFIC. Measured, and it corrects an earlier
+# guess in this same comment that said the opposite.
+#
+# The guess was that coarser-chunking connectors would *inflate* density and cause
+# missed warnings, fixable by re-baselining references per connector. Both halves
+# are wrong. There is nothing to re-baseline against — no connector but `cache` has
+# a corpus with *measured* extraction precision, and a reference without a measured
+# anchor is an invention. And probing the one corpus that is in-ICP a priori rather
+# than by measurement found the signal does not shift scale, it INVERTS: praxis's
+# own `docs/adr` — 26 ADRs, the literal shape ADR-0025 names — scores 0.0119,
+# BELOW flask (0.0345) and express (0.0533). Not a granularity artifact either: the
+# ADR corpus is finer-chunked than ruff (217 vs 361 median chars), not coarser.
+#
+# Why: this measures rule-and-reason coupling *within one sentence*, and an ADR
+# separates them across sections (`## Decision` vs `## Context`) that `--docs`
+# chunks apart. The format that best embodies rule-plus-reason is the one that
+# destroys the within-sentence coupling. So the property is conversational
+# normative prose, not normative prose as such.
+#
+# Consequence, and it is a narrowing rather than a fix: the check applies only to
+# the connector it was baselined on. Warning elsewhere would tell a partner with a
+# perfect ADR corpus that it reads as casual discussion — a false alarm on the best
+# possible input, which teaches them the warning means nothing. A real per-connector
+# baseline needs a labelled holdout per connector; that is a labelling effort, not a
+# computation, and it is the upgrade path. The signal itself stays frozen —
+# re-normalising it now to make ADRs score higher would be fitting to the corpus
+# that just surprised us.
+CALIBRATED_SOURCES = frozenset({"cache"})  # praxis.connectors.sources names
 MEASURED_REFERENCE = {
     "astral-sh/ruff": (80 / 992, 0.750),
     "pallets/flask": (9 / 261, 0.058),

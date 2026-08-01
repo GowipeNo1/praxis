@@ -36,7 +36,12 @@ from praxis.commands.skills import (
     skills_store,
 )
 from praxis.connectors.sources import SOURCES
-from praxis.eval.corpus_shape import MEASURED_REFERENCE, Assessment, assess
+from praxis.eval.corpus_shape import (
+    CALIBRATED_SOURCES,
+    MEASURED_REFERENCE,
+    Assessment,
+    assess,
+)
 from praxis.paths import get_brain_dir
 
 app = typer.Typer(help="Compile a corpus into a served brain artifact.")
@@ -120,7 +125,17 @@ def build(
     )
     if not skills:
         typer.echo("  note: no certified skills yet — run `praxis skills approve` first.", err=True)
-    if shape and not shape[0].in_measured_good_region:
+    if src.name not in CALIBRATED_SOURCES:
+        # Saying nothing would read as a pass. The check inverts off the connector
+        # it was baselined on (see corpus_shape.CALIBRATED_SOURCES), so the honest
+        # report is that it did not run, not a verdict it cannot support.
+        typer.echo(
+            f"  note: corpus-shape pre-check not calibrated for --{src.name} — not run.\n"
+            "    Its reference corpora are forge threads; it inverts on document-structured\n"
+            "    prose, so a verdict here would be unfounded either way (ADR-0025 / S-ICP1).",
+            err=True,
+        )
+    elif shape and not shape[0].in_measured_good_region:
         a, ref = shape[0], MEASURED_REFERENCE["astral-sh/ruff"][0]
         typer.echo(
             f"  ⚠ corpus shape: normative-rationale density {a.density:.3f}, below the "
