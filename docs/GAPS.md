@@ -267,7 +267,7 @@ fake buys protocol correctness, not integration correctness.**
 | S-K5 | Jira — **no real site touched**; fake serves documented v3 shapes | credentials |
 | S-IN3a | FIDO2 — **no physical key on the build machine**; CTAP-HID path has never executed; tests drive a *software* authenticator | plug in a key, touch it once |
 | S11 / S12 | GitLab / Bitbucket live fetch smoke-untested | partner credentials |
-| S-R9 / S-R10 / S-F | **Partly cleared 2026-08-01.** `push` → serve → `ask` → standalone-verify now demonstrably works against the deployed gateway (5 claims verified against root `820bb49b…`, exit 0). **`login` still has never been run**, and `pull`/`whoami` remain unexercised live | run `login` once |
+| ~~S-R9 / S-R10 / S-F~~ | **CLEARED 2026-08-01.** The whole capstone ran against the deployed gateway: `login` (GitHub device flow, authorized in a browser as @GowipeNo1) → `push` → `pull` ("Pulled and verified", root identical to the pushed root) → `whoami` → `ask` → standalone verify (5/5, exit 0). Nothing on this row is a fake or a local stand-in any more | — |
 
 **Additional narrowings:** Slack is **public channels only** and **threaded replies are not
 fetched** — on a threaded channel the live ZIP is a *subset* of a manual export. Jira
