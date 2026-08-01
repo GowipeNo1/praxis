@@ -194,6 +194,34 @@ implemented**, so the second half of the promise has no code behind it.
   Recorded as a real gap needing its own ADR.
 - **Bi-temporal journal** — no valid-time vs transaction-time split.
 
+### 2.4a Brain size ceiling — the hosted gateway cannot serve a real corpus
+
+Found 2026-08-01 by attempting it. `praxis push` of the actual local brain
+(**193,140 claims / 215,159 entities**) is rejected **413 Request Entity Too Large**.
+
+| | |
+|---|---|
+| Cloud Run request body cap | ~32 MB (the real limit) |
+| `PRAXIS_MAX_BRAIN_BYTES` | 2 GiB (the configured limit — unreachable) |
+| Brain that does push | 220 KB / 228 claims |
+| Real corpus vs what fits | **~850× too large** |
+
+The two limits disagree by ~64×, so the documented ceiling is meaningless and the
+operative one is undocumented. **No material may claim the hosted gateway serves a
+company-scale brain** — what is demonstrated is a 228-claim one. Unbuilt fix:
+chunked/resumable upload, or push to GCS directly and have the gateway read the blob
+rather than receive it in a request body.
+
+### 2.4b The kernel/client fork is user-visible, not just internal
+
+Run in the *same directory*, `praxis build` (client) and `python -m praxis.main build`
+(kernel) produce **different artifacts**: 193,140 claims and 1 certified skill vs 228
+claims and 2. Same command name, same cwd, different pipeline — and nothing in either
+surface says so. Workaround: build with the kernel, then `PRAXIS_BRAIN_DIR=<dir> praxis
+push`, which `container.get_brain_dir()` honours. Related traps on the same path: the
+manifest workspace id is `spike`, so `--workspace` is mandatory or the push orphans
+itself; and without `--keep`, push deletes the local brain.
+
 ### 2.4 Product and platform gaps
 
 - **`DELETE /workspace`** — no route; test-workspace cleanup required manual bucket surgery.
@@ -239,7 +267,7 @@ fake buys protocol correctness, not integration correctness.**
 | S-K5 | Jira — **no real site touched**; fake serves documented v3 shapes | credentials |
 | S-IN3a | FIDO2 — **no physical key on the build machine**; CTAP-HID path has never executed; tests drive a *software* authenticator | plug in a key, touch it once |
 | S11 / S12 | GitLab / Bitbucket live fetch smoke-untested | partner credentials |
-| S-R9 / S-R10 / S-F | The deployed-gateway capstone: `login`→`push`→`pull`→`whoami` against the **live** gateway never ran; **`login` was not run at all** | one end-to-end run |
+| S-R9 / S-R10 / S-F | **Partly cleared 2026-08-01.** `push` → serve → `ask` → standalone-verify now demonstrably works against the deployed gateway (5 claims verified against root `820bb49b…`, exit 0). **`login` still has never been run**, and `pull`/`whoami` remain unexercised live | run `login` once |
 
 **Additional narrowings:** Slack is **public channels only** and **threaded replies are not
 fetched** — on a threaded channel the live ZIP is a *subset* of a manual export. Jira
@@ -444,6 +472,7 @@ Each holds until the item beside it is closed. Breaking one is an invariant-3 vi
 | Confluence / Jira / Slack / GitLab / Bitbucket ingest is *exercised* | a real system is touched (§3) |
 | Linear is supported | it is implemented (§2.4) |
 | Hosted serving is "trustless" | out-of-band root distribution exists (§2.3) |
+| The hosted gateway serves a company-scale brain | the 32 MB push ceiling is lifted (§2.4a) |
 | The attestation is "zero-knowledge" | never — it requires source access (§4) |
 | The transparency log is non-repudiable against its own holder | ADR-0018 binding (Chain A) |
 | Quorum is multi-party non-repudiable | ADR-0018 binding (Chain A) |
