@@ -4,9 +4,9 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below), S-M1 (gate met on all three clauses; the executor end of the audit chain now exists, but **attribution is only as strong as the identity behind it** — local execution is `PRAXIS_IDENTITY`/profile, so one operator can execute as any name; only the gateway's session `sub` is authenticated — see below), S-IN3d (gate MET on all three clauses — a real non-dev-mode receipt verifies without source access; **and the measured cost fires ADR-0015's own kill criterion**: ≈5.7s proving and ≈11KB of receipt per claim, so the probe ships wired into nothing — see below), S-M2 (gate MET on all four clauses, security-reviewer clean of CRITICAL/HIGH; **the `members.json` read-modify-write is thread-safe but not cross-process atomic**, so a multi-instance deployment can resurrect a just-removed member, and removal revokes authorization but never the brain a member already pulled to their own disk — see below).
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below), S-M1 (gate met on all three clauses; the executor end of the audit chain now exists, but **attribution is only as strong as the identity behind it** — local execution is `PRAXIS_IDENTITY`/profile, so one operator can execute as any name; only the gateway's session `sub` is authenticated — see below), S-IN3d (gate MET on all three clauses — a real non-dev-mode receipt verifies without source access; **and the measured cost fires ADR-0015's own kill criterion**: ≈5.7s proving and ≈11KB of receipt per claim, so the probe ships wired into nothing — see below), S-M2 (gate MET on all four clauses, security-reviewer clean of CRITICAL/HIGH; **the `members.json` read-modify-write is thread-safe but not cross-process atomic**, so a multi-instance deployment can resurrect a just-removed member, and removal revokes authorization but never the brain a member already pulled to their own disk — see below), S-ICP1 (gate MET on all four clauses — the pre-registered corpus-shape signal separates the three measured corpora, so ADR-0025's narrowing is a mechanism rather than a slogan; **but density is not a proxy for precision** — it does not order the two out-of-ICP corpora by their measured precision — **three points is a hypothesis, not a proven predictor**, and **`build` still does not warn**, only the `precheck` command does — see below).
 
-**All pushed as of 2026-07-31** (`origin/main` = `14d5341`; praxis-cli `origin/main` = `070954d`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
+**All pushed as of 2026-08-01** (`origin/main` = `f026454`; praxis-cli `origin/main` = `070954d`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
 **Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
 
@@ -36,7 +36,7 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 17. ~~**S-IN3d**~~ — DONE 2026-07-31 (`ece433b`, ADR-0015); the zkVM probe ran end to end and **all three ADR-0015 clauses are MET on a real, non-dev-mode RISC Zero 3.0.6 receipt** — a verifier holding only `{receipt, public claim text, image id}` accepts 100 proved claims and rejects an altered claim, a corrupted receipt, and the *thorough lie* (journal + public claims rewritten together, caught only by the proof). **The measured cost is the finding:** 100 claims / 265KB of source → **566s proving, 3.18M cycles, 4 segments, 1.11MB receipt** on 12 cores — **≈5.7s and ≈11KB of receipt per claim**, against a real brain of ~190K served claims (the ADR-0016 base-rate figure). That is ~12 CPU-days and ~2TB of receipts per full brain, so **ADR-0015's own kill criterion fires: this does not integrate at real claim volume**, and the probe ships wired into nothing (`praxis build`, the artifact format and the gateway untouched). **Second limit:** what is proved is *"I held a text whose SHA-256 is D and this claim occurs in it verbatim"* — the digest binds evidence the verifier never sees, so the receipt proves the substring-check ran, **not that D is the real source chunk**; that binding is S-X4's attestation, and joining the two is unbuilt. **Third:** RISC Zero does not build on Windows — the whole zkVM half runs in WSL and its evals skip (loudly) without it
 18. ~~**S-M2**~~ — DONE 2026-07-31 (`14d5341` + praxis-cli `070954d`); gate MET on all four clauses — owner lists, a removed member's next `/pull` and `/mcp` are 403 with no session flush, and a *member* is 403 on both list and remove. Security-reviewer pass clean of CRITICAL/HIGH. **Two limits travel with it:** the `members.json` read-modify-write is thread-safe but **not cross-process atomic**, so on a multi-instance deployment a concurrent add can resurrect a just-removed member (owner-triggered only; `ponytail:` note + upgrade trigger recorded); and removal revokes *authorization*, not the brain a member already pulled to their own disk. **The S-M track now has only S-M3 open, and it is founder-gated**
 19. ~~**S-IN1b**~~ — DONE 2026-07-31 (`668852c`); gate MET on all five clauses. The patent disclosure's §9 denied code that exists — an attorney-facing falsehood with a 24-hour fuse — and is now enforced by the traceability suite. Section 3(k) posture added. Stale figures corrected repo-wide (flask **0.058**, not 0.091; 24 ADRs; 558+1,213 tests) and the design-partner overclaim struck from the government form draft. **Residual:** ADR-0017's historical text still cites 0.091
-20. **S-ICP1** — onboarding corpus-shape pre-check (ADR-0025). **OPEN, eval-first, next in line.** The founder narrowed the ICP to structured-governance-prose corpora on 2026-08-01; this sprint is what turns that from positioning into a mechanism, so a partner outside the boundary is *told* instead of silently receiving 0.058 precision. See below
+20. ~~**S-ICP1**~~ — DONE 2026-08-01 (`f026454`); gate MET on all four clauses. `praxis precheck <cache>` scores a corpus's **normative-rationale density** — the fraction of authored turns holding one sentence with *both* a deontic marker and a rationale connective — pre-registered in the test docstring before it was computed on any corpus even once. Measured, first and only computation, no tuning: **ruff 0.0806 (80/992) · express 0.0533 (94/1762) · flask 0.0345 (9/261)**, so ruff ranks above both. **Three limits travel with it:** (1) the signal does **not** order the two out-of-ICP corpora by precision — express scores *above* flask while measuring 0.0 against flask's 0.058 — so **density is not a proxy for precision** and no material may present it as one (pinned by its own test); (2) **three labelled corpora are the whole evidence base** — a hypothesis about corpus shape, not a proven predictor, and no separation figure may be quoted as an accuracy; (3) the pre-check is a **command run at onboarding**, not a warning emitted by `build` — `compile_source` returns `(entities, claims)` and threading chunks out of it would break every caller, so a partner who never runs `precheck` is still not warned. Warns, never refuses: exit 0 on both paths
 21. **S-ZK1 / S-NS1 / S-DORA1** — gated builds. **S-ZK1: CLOSED by founder call 2026-07-31** — asked to open it, presented with the two conflicting re-scopes (SPRINTS.md's "ZK design scoped to the class the filter missed" vs ADR-0016's Gate result "classification by meaning first"), the founder chose to keep it closed rather than pick either. Not a probe result; a scope decision. Reopening requires a fresh founder call that also picks the scope. **S-NS1** stays closed on S-IN3c's result. **S-DORA1** still opens only on its own Phase 0
 22. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
 23. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
@@ -314,7 +314,78 @@ An audit of the whole track at S-R8 close found items that **no sprint owned**. 
 - **Guardrail:** **never touch** `PROTOCOL_VERSION` / `BRAIN_FORMAT_VERSION` / `BRAIN_SCHEMA_VERSION` — compatibility contracts (per S-A).
 - **Gate:** a real agent answers a question from a certified skill with a working permalink; the counter increments and is readable; disconnect / stale-brain / no-brain paths degrade with a clear message rather than a traceback.
 
-## S-ICP1 — onboarding corpus-shape pre-check (OPEN, opened 2026-08-01, ADR-0025)
+## S-ICP1 — onboarding corpus-shape pre-check — COMPLETE (2026-08-01), Gate MET
+
+**Shipped as `src/praxis/eval/corpus_shape.py` + `praxis precheck <cache>`** (`f026454`). The
+Gate was restated verbatim before any code and all four clauses are met.
+
+**The signal, pre-registered before it was ever computed: normative-rationale density** — the
+fraction of a corpus's authored turns holding at least one sentence that carries *both* a
+deontic marker *and* a rationale connective. Justified from the definition of the register
+rather than from the corpora: the ADR shape is a standing rule joined to the reason for it; a
+rule with no reason is a bare assertion, a reason with no rule is narration. Casual discussion
+carries both ingredients separately and abundantly, which is exactly why span-level lexical
+rules cannot separate the registers (S-R11 / A2) — so the *conjunction* is a new axis, not the
+failed filter re-run at corpus scale. `providers/conversation.py` scores markers, process verbs
+and team subjects and imposes no rationale requirement anywhere. The marker vocabulary and the
+markdown/sentence handling are **imported** from the extractor rather than copied, so there is
+one definition of "marker" and no drift; the connective list was authored from general English
+causal / purposive / contrastive constructions and frozen before measurement.
+
+**Measured — the first and only computation of the frozen signal, no tuning, every thread of
+each cache, nothing sampled and nothing dropped:**
+
+| Corpus | turns | coupled | density | measured extraction precision |
+|---|---|---|---|---|
+| `astral-sh/ruff` | 992 | 80 | **0.0806** | 0.750 |
+| `expressjs/express` | 1762 | 94 | **0.0533** | 0.0 |
+| `pallets/flask` | 261 | 9 | **0.0345** | 0.058 |
+
+Gate clause 2 met: ruff ranks above both. The boundary shipped in the code is **ruff's own
+measured density**, not a midpoint — a midpoint would be a threshold fitted to three points,
+whereas "at or above the one corpus we measured to work" is a reference point. Knife-edge by
+construction, in the safe direction, since the cost of a warning is a sentence a partner reads.
+
+**Three limits travel with it, each recorded rather than discovered later.**
+
+1. **The signal does not order the two out-of-ICP corpora by precision.** express scores
+   *above* flask (0.0533 vs 0.0345) while its measured precision is *lower* (0.0 vs 0.058).
+   The Gate asks for in-ICP above out-of-ICP, which holds; it does not ask for — and this does
+   not deliver — a ranking that tracks precision. **Density is not a proxy for precision and no
+   material may present it as one.** Pinned by
+   `test_signal_does_not_order_the_out_of_region_corpora_by_precision`, whose docstring says so,
+   on the S-IN3c precedent: if it ever flips, someone reads the docstring before claiming the
+   signal improved.
+2. **Three labelled corpora are the whole evidence base**, and the flask cache is a fifth the
+   size of the other two (8 threads against 40). This is a **hypothesis about corpus shape, not
+   a proven predictor**, and no separation figure may be quoted as an accuracy — enforced by
+   `test_material_states_hypothesis_and_quotes_no_accuracy`, which fails if the rendered output
+   ever contains an accuracy claim.
+3. **The pre-check is a command run at onboarding, not a warning emitted by `build`.**
+   `compile_source` returns `(entities, claims)` and has eight unpacking call sites, so
+   threading chunks out of it to warn at build time was a strictly larger diff than the Gate
+   asks for. **A partner who never runs `precheck` is still not warned** — that is the honest
+   residual of this sprint, and wiring it into `build` is the upgrade path.
+
+**Warns, never refuses (ADR-0025 §4)** — exit 0 on the in-region *and* out-of-region paths,
+verified by hand on the real CLI, not only through `CliRunner`. **That hand-run earned its
+keep:** `✓`/`⚠`/`→`/`…` do not exist in cp1252, so on a legacy Windows console the command
+raised `UnicodeEncodeError` and exited 1 — a command that did its work and then reported
+failure, which would have turned this very warning into a refusal. `CliRunner` captures as
+UTF-8 and never saw it. Root-caused rather than patched locally: the guard is one block in
+`src/praxis/app.py`, where every command's output already routes, which **also lifts the same
+pre-existing latent crash off `build`, `update` and `verify`**.
+
+Evals: `tests/test_corpus_shape.py` baselined **RED at collection**
+(`ModuleNotFoundError: praxis.eval.corpus_shape`) before a line of implementation existed →
+**10/10**. Suite **572 pass / 5 skip** (was 562/5); faithcheck **38/38, zero skips,
+`test_invariant_holds_on_real_ruff_data` RUN**.
+
+**The kill criterion did not fire** — it was stated before the run and is recorded here as
+*not* invoked: a candidate signal did separate the three measured corpora, so the pre-check
+ships as a computed score rather than as founder-reviewed guidance.
+
+### Original sprint definition (kept for the record)
 
 **Why it exists.** The founder resolved `docs/GAPS.md` §10 P1 by narrowing the ICP rather
 than building the span-selection ranker. A narrowing that lives only in positioning is a
