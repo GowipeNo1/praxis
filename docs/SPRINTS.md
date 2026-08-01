@@ -4,9 +4,9 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below), S-M1 (gate met on all three clauses; the executor end of the audit chain now exists, but **attribution is only as strong as the identity behind it** — local execution is `PRAXIS_IDENTITY`/profile, so one operator can execute as any name; only the gateway's session `sub` is authenticated — see below), S-IN3d (gate MET on all three clauses — a real non-dev-mode receipt verifies without source access; **and the measured cost fires ADR-0015's own kill criterion**: ≈5.7s proving and ≈11KB of receipt per claim, so the probe ships wired into nothing — see below), S-M2 (gate MET on all four clauses, security-reviewer clean of CRITICAL/HIGH; **the `members.json` read-modify-write is thread-safe but not cross-process atomic**, so a multi-instance deployment can resurrect a just-removed member, and removal revokes authorization but never the brain a member already pulled to their own disk — see below), S-ICP1 (gate MET on all four clauses — the pre-registered corpus-shape signal separates the three measured corpora, so ADR-0025's narrowing is a mechanism rather than a slogan; **but density is not a proxy for precision** — it does not order the two out-of-ICP corpora by their measured precision — **three points is a hypothesis, not a proven predictor**, and **the signal is thread-specific — it INVERTS on document-structured prose** (praxis's own `docs/adr` scores lowest of everything measured), so the check is scoped to `--cache` and a per-connector re-baseline is blocked on labelled holdouts that do not exist — see below. `build` warns as well as `precheck` since `a71de96`).
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below), S-M1 (gate met on all three clauses; the executor end of the audit chain now exists, but **attribution is only as strong as the identity behind it** — local execution is `PRAXIS_IDENTITY`/profile, so one operator can execute as any name; only the gateway's session `sub` is authenticated — see below), S-IN3d (gate MET on all three clauses — a real non-dev-mode receipt verifies without source access; **and the measured cost fires ADR-0015's own kill criterion**: ≈5.7s proving and ≈11KB of receipt per claim, so the probe ships wired into nothing — see below), S-M2 (gate MET on all four clauses, security-reviewer clean of CRITICAL/HIGH; **the `members.json` read-modify-write is thread-safe but not cross-process atomic**, so a multi-instance deployment can resurrect a just-removed member, and removal revokes authorization but never the brain a member already pulled to their own disk — see below), S-ICP1 (gate MET on all four clauses — the pre-registered corpus-shape signal separates the three measured corpora, so ADR-0025's narrowing is a mechanism rather than a slogan; **but density is not a proxy for precision** — it does not order the two out-of-ICP corpora by their measured precision — **three points is a hypothesis, not a proven predictor**, and **the signal is thread-specific — it INVERTS on document-structured prose** (praxis's own `docs/adr` scores lowest of everything measured), so the check is scoped to `--cache` and a per-connector re-baseline is blocked on labelled holdouts that do not exist — see below. `build` warns as well as `precheck` since `a71de96`), S-IN2 (gate MET — both DPIIT application halves drafted against the primary notification, every quoted figure mechanically bound to the file that pins it; **and deep-tech attribute (iv) does not hold** — the notified limb asks for high capital and infrastructure requirements and this is a single-founder software project, so Part A is recommended now and Part B deferred until a held-out ranker result exists — see below).
 
-**All pushed as of 2026-08-01** (`origin/main` = `f026454`; praxis-cli `origin/main` = `070954d`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
+**All pushed as of 2026-08-01** (`origin/main` = `dc882af`; praxis-cli `origin/main` = `070954d`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
 **Blocked on the founder, not agent-executable.** S-C, S-D, S-E (need the real design partner's own actions — onboarding him is still separately open per `SHARED_TASK_NOTES.md`); S-P1's two recorded-not-forced clauses (CI 3.10–3.14 matrix needs a `PRAXIS_CORE_TOKEN` repo secret; the *deployed*-gateway check needs a production redeploy); S-R9 carry-in #9 (Eldrion docs redeploy).
 
@@ -38,8 +38,9 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 19. ~~**S-IN1b**~~ — DONE 2026-07-31 (`668852c`); gate MET on all five clauses. The patent disclosure's §9 denied code that exists — an attorney-facing falsehood with a 24-hour fuse — and is now enforced by the traceability suite. Section 3(k) posture added. Stale figures corrected repo-wide (flask **0.058**, not 0.091; 24 ADRs; 558+1,213 tests) and the design-partner overclaim struck from the government form draft. **Residual:** ADR-0017's historical text still cites 0.091
 20. ~~**S-ICP1**~~ — DONE 2026-08-01 (`f026454`); gate MET on all four clauses. `praxis precheck <cache>` scores a corpus's **normative-rationale density** — the fraction of authored turns holding one sentence with *both* a deontic marker and a rationale connective — pre-registered in the test docstring before it was computed on any corpus even once. Measured, first and only computation, no tuning: **ruff 0.0806 (80/992) · express 0.0533 (94/1762) · flask 0.0345 (9/261)**, so ruff ranks above both. **Three limits travel with it:** (1) the signal does **not** order the two out-of-ICP corpora by precision — express scores *above* flask while measuring 0.0 against flask's 0.058 — so **density is not a proxy for precision** and no material may present it as one (pinned by its own test); (2) **three labelled corpora are the whole evidence base** — a hypothesis about corpus shape, not a proven predictor, and no separation figure may be quoted as an accuracy; (3) **the signal is thread-specific and INVERTS off `--cache`** — praxis's own `docs/adr`, the literal in-ICP shape, scores **0.0119**, below flask and express, because an ADR splits rule from reason across sections while a thread comment couples them in one sentence; the check is therefore scoped to `--cache` and says so elsewhere rather than warning (`00adad9`). Warns, never refuses: exit 0 on every path. **`build` warns too** (`a71de96`, founder ask same day) via an `on_chunks` callback on `compile_source`, so a partner is told at compile time and not only if they happen to run `precheck`
 21. **S-ZK1 / S-NS1 / S-DORA1** — gated builds. **S-ZK1: CLOSED by founder call 2026-07-31** — asked to open it, presented with the two conflicting re-scopes (SPRINTS.md's "ZK design scoped to the class the filter missed" vs ADR-0016's Gate result "classification by meaning first"), the founder chose to keep it closed rather than pick either. Not a probe result; a scope decision. Reopening requires a fresh founder call that also picks the scope. **S-NS1** stays closed on S-IN3c's result. **S-DORA1** still opens only on its own Phase 0
-22. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
-23. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
+22. ~~**S-IN2**~~ — DONE 2026-08-01 (`dc882af`); gate MET — `docs/itnt/dpiit_application.md` drafts both halves against **G.S.R. 108(E) of 4 February 2026** (the notification that superseded the 2019 rules and defined a Deep Tech Startup for the first time), and `tests/test_dpiit_traceability.py` enforces the Gate's own words: every quoted figure must occur verbatim in the file named as its source. **The honest finding is that deep-tech attribute (iv) does not hold** — para 1(n) is conjunctive, and while its technical-uncertainty limb is this project's strongest evidence (three of four probes failed their own gates), its *"high capital and infrastructure requirements"* limb is false for a single-founder software project whose heaviest run fit on a 12-core workstation. **Recommendation recorded, not a status: file Part A (ordinary recognition) now** — met today, and the prerequisite for the patent startup fee schedule and the iTNT track — **and Part B once a held-out ranker result exists.** (i)/(ii)/(iii) are **Partially holds**; (ii) because revenue and funding are both ₹0, so the R&D percentage is undefined rather than high. **Second limit:** DPIIT has published no deep-tech determination framework or portal document list (both deferred by the notification's own provisos), so Part B is drafted to the notified attributes and says to re-check before submitting
+23. **S-IN4** — iTNT/TANSEED/IVP/IITMIC grant applications, on accumulated probe evidence. **Now unblocked on the drafting side** (S-IN1 + S-IN2 both exist to cite), still blocked on incorporation for anything filed
+24. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
 
 **Founder-gated — only open if a partner actually asks (scope-honesty gate already recorded in each sprint):** S-K6 (Drive/Gmail), S-M3 (live co-presence).
 
@@ -740,7 +741,7 @@ claimed as fact until the relevant authority (IMB, patent office) actually grant
   this repo. **Ends here** — filing (Form 1/Form 2/Form 18A) is a founder+attorney action
   outside agent scope.
 
-### S-IN2 — DPIIT Recognised Startup + deep-tech application prep
+### S-IN2 — DPIIT Recognised Startup + deep-tech application prep — COMPLETE (2026-08-01), Gate MET, **and attribute (iv) does not hold**
 
 - **Goal:** application materials for ordinary DPIIT recognition (low bar, met today)
   and, separately, the deep-tech sub-category application (needs IMB-legible evidence
@@ -752,6 +753,61 @@ claimed as fact until the relevant authority (IMB, patent office) actually grant
 - **Gate:** application draft complete with every claim sourced to this repo or a probe
   result. **Ends here** — submission is a founder action; incorporation (S-IN's
   prerequisite for any application) is a founder/legal action outside agent scope.
+
+Shipped in `dc882af`: `docs/itnt/dpiit_application.md` (Part A ordinary recognition,
+Part B the Deep Tech sub-category) and `tests/test_dpiit_traceability.py`, baselined RED
+— 9 failing on the missing draft — before a word of it was written.
+
+**Written against the primary source, not a summary.** DPIIT Gazette Notification
+**G.S.R. 108(E) dated 4 February 2026** (F. No. P-38015/19/2025-STARTUP INDIA), fetched
+from `dpiit.gov.in` and read directly. It **supersedes G.S.R. 127(E) of 19 February
+2019** and defines a `'Deep Tech Startup'` for the first time, so a draft written to the
+2019 rules would answer the wrong criteria. Two structural facts the draft turns on:
+Deep Tech is a **sub-category** of Startup (para 1(n): the attributes are required *"in
+addition to"* para 1(a)), so it is **one** application at `nsws.gov.in`, not two; and the
+ordinary caps of ten years / ₹200 crore become **twenty years / ₹300 crore** for a
+recognised Deep Tech Startup.
+
+**The Gate's demand is enforced mechanically.** `test_every_quoted_figure_occurs_in_the_file_that_pins_it`
+holds a figure→source table and fails if a number the draft quotes is absent from the
+file named as its source: `0.786`/`0.733` → `tests/test_mcp_policy_filter.py`,
+`0.700`/`0.875` → `tests/test_ast_rule.py`, `0.058`/`0.778` →
+`tests/test_conversation_precision.py`, `190505`/`0.8664` →
+`evals/mcp_policy_base_rate.json`, `565.95`/`3178496`/`1106640` →
+`evals/zkvm_probe_result.json`. Alongside it: every backticked path must exist, every
+named test must be collected by pytest, all four notified attributes must carry an
+explicit verdict, and none of the unheld-status phrases may appear. The pre-existing
+`docs/itnt` scan in `tests/test_disclosure_traceability.py` covers the new file for free.
+
+**The honest finding — attribute (iv) does not hold, and it is not a drafting problem.**
+Para 1(n) is a conjunctive list. Limb (iv) asks for *"extended development timelines,
+long gestation periods, **high capital and infrastructure requirements**, and carrying
+large technical or scientific uncertainty."* The uncertainty half is the strongest
+evidence this project has — **three of four pre-registered probes failed their own
+gates** (ADR-0016 Phase 0, ADR-0017 clause 3, ADR-0015's kill criterion), plus the
+S-R11 precision ceiling and S-ICP1's inversion. The capital-and-infrastructure half is
+simply false: a single-founder software project whose heaviest experiment, the zkVM
+proving run, completed on a 12-core workstation. Recorded as **Does not hold**, pinned
+by `test_the_weakest_attribute_is_stated_not_glossed` so no later edit can soften it,
+and the founder decision it forces is stated rather than buried: **file Part A now**
+(met today, and the prerequisite for the patent startup fee schedule and the iTNT
+track), and file Part B once a held-out ranker result produces a real
+timeline-and-uncertainty story. Attributes (i), (ii) and (iii) are recorded as
+**Partially holds**, each with which half fails — (ii) because revenue and funding are
+both ₹0, so the R&D *percentage* the limb asks for is undefined rather than high.
+
+**Second limit, outside our control.** Para 1(n)'s second proviso defers the deep-tech
+determination to *"such framework, parameters, and guidelines as may be issued by the
+Department"*, and para 2(i)(c) defers the deep-tech document list to *"documents and
+information as may be specified in the online application portal."* **Neither was
+locatable on 2026-08-01.** Part B is therefore drafted to the four notified attributes
+themselves and instructs a re-check for published guidelines before submitting — if they
+exist by then, they govern, not this draft.
+
+**Part 1 was already on disk** (`docs/itnt/registration_answers.md`, the iTNT portal
+form, 2026-07-28); this sprint is the "part 2" the bridge has been carrying, and its
+verified values (team size 1, zero customers, **zero confirmed users**) are reused rather
+than restated.
 
 #### S-IN1b — Disclosure integrity + Section 3(k) posture — COMPLETE (2026-07-31), Gate MET
 
