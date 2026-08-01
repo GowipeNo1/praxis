@@ -250,6 +250,19 @@ it is the compile step only; it is not offered here as a system-level figure.
    `tests/test_label_model_repos.py`). This is a documented negative research result, and
    the faithfulness invariant is unaffected by it — a low-precision claim is still verbatim
    and still cited; it is merely less likely to be a real convention.
+
+   **1a. Every precision figure in this disclosure was measured on a single medium.** All
+   three labelled corpora (0.750 / 0.058 / 0.0) are GitHub issue and pull-request threads.
+   Extraction precision on a document corpus — wiki pages, ADR files, a handbook — **has
+   never been measured**, and no figure here should be read as covering one. This matters to
+   scope: the corpus-genre limitation above is stated in terms of *register* (normative
+   rationale vs casual discussion), and S-ICP1 measured that register alone is not the whole
+   variable. The medium co-determines how the register appears on the surface — a thread
+   states a rule and its reason in one sentence, a structured document separates them across
+   sections by design — so a detector calibrated on one medium does not carry to the other.
+   ADR-0025 was amended on 2026-08-01 to state the boundary as a (register, medium) pair.
+   Nothing in the claimed invention depends on this; it is disclosed because an attorney
+   assessing the breadth of any corpus-shape language needs the evidence base named honestly.
 2. **Approver binding is attributable local identity**, not cryptographic
    non-repudiation (ADR-0009's own wording), and its implementation is in the client
    repository, not this one.
@@ -354,6 +367,19 @@ None of them is a pending result, and none may be described as working.
   `src/praxis/compiler/ast_rule.py`. **Held-out precision 0.700 against a 1.000 bar** — the
   probe failed its third clause, and the recorded cause is that no threshold satisfies both
   evaluated repositories. Wired into no pipeline, command or skill.
+- **Corpus-shape pre-checking at onboarding** — `docs/adr/ADR-0025-icp-structured-governance-prose.md`,
+  implemented at `src/praxis/eval/corpus_shape.py` and `src/praxis/commands/precheck.py`. A
+  deterministic signal (rule-and-reason coupling within a sentence) scores a corpus before
+  extraction runs and **warns rather than refuses**. It ranks the tuned corpus above both
+  untuned ones, on a signal registered before it was computed. **Its measured limit is the
+  disclosable part: the signal inverts across media.** This project's own ADR corpus — the
+  most on-target normative prose available — scores **0.0119**, below both casual-discussion
+  corpora (0.0345 and 0.0533), because a structured document separates a rule from its reason
+  across sections while a thread joins them in one sentence. It is therefore scoped to the
+  single medium it was validated on and reports "not calibrated" elsewhere. Three labelled
+  corpora are the entire evidence base, so this is a hypothesis about corpus shape and **no
+  separation figure is an accuracy**. It gates nothing, seals nothing, and is not part of the
+  claimed interlock.
 - **Regulatory-compliance orchestration and the routing-mesh concept** are excluded from
   the claim set entirely, per `docs/itnt/DEEPTECH_EXECUTION_PLAN.md`: the former reads as a
   business method, the latter has no implementation and rests on prior art. Neither has a

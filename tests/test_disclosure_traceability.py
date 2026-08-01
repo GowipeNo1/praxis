@@ -39,6 +39,15 @@ TIER2_PROBES = {
     "ADR-0016 policy gate": (("src/praxis/brain/policy_filter.py",), "0.786"),
     "ADR-0017 AST rule": (("src/praxis/compiler/ast_rule.py",), "0.700"),
     "ADR-0018 hardware key": (("src/praxis/brain/hardware_signing.py",), None),
+    # S-ICP1, same fuse as the four above: it shipped code and produced a measured
+    # negative result on the same day the ICP it enforces was amended. The figure is
+    # our own ADR corpus scoring below every casual-discussion corpus — the evidence
+    # that the shape detector is single-medium, which is what an attorney assessing
+    # the scope of a corpus-shape claim needs to see stated rather than inferred.
+    "S-ICP1 corpus shape": (
+        ("src/praxis/eval/corpus_shape.py", "src/praxis/commands/precheck.py"),
+        "0.0119",
+    ),
 }
 
 _DENIES_IMPLEMENTATION = re.compile(r"no implementation in either repository", re.I)

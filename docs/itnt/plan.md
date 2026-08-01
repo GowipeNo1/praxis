@@ -156,6 +156,15 @@ a growth-VC reader (different from the YC deck's emphasis order):
    lexical/weak-supervision methods (`eval/label_model.py`) cannot close, and why
    a learned model is the next lever. This is the deep-tech section; be precise
    about what's proven (the ceiling exists) vs. hypothesized (a ranker clears it).
+   **Two scope facts belong in the same breath, or a panel will find them for us.**
+   The ceiling is measured on **one medium** — every labelled corpus is a GitHub
+   issue/PR thread, and precision on a document corpus has never been measured. And
+   the corpus boundary is a **(register, medium) pair**, not register alone: S-ICP1
+   measured our own ADR corpus scoring *below* both casual-discussion corpora on a
+   shape detector built for threads, because a document splits a rule from its
+   reason across sections while a thread joins them in one sentence (ADR-0025,
+   amended 2026-08-01). This widens the open question rather than narrowing it —
+   which is the honest deep-tech position, not a weaker one.
 5. **Team** — solo founder, 3 months full-time since May 2026, B.Tech CS/AI-ML.
    Prior peer-reviewed research: "Building Tracking Resilience in ADAS: A
    Memory-Based Approach using LC-YOLO and Temporal Buffers" (Prabhakaran S. et
