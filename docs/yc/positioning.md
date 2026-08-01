@@ -46,16 +46,34 @@ accountable for conventions they cannot enforce across a team's agents.
 
 With one precondition we state up front rather than discover during onboarding: **the team's
 governance knowledge has to be written as structured normative prose** — ADR / RFC /
-CONTRIBUTING / handbook *shape*: a rule, a reason, a decision. That shape is what the
-extractor handles, and it is a property of how a team writes, not of where they write it.
-Well-run issue threads qualify; a large but purely descriptive `docs/` tree does not.
+CONTRIBUTING / handbook *shape*: a rule, a reason, a decision. Well-run issue threads qualify;
+a large but purely descriptive `docs/` tree does not.
 
 This is a measured boundary, not a preference. On `astral-sh/ruff`, whose maintainers argue
 conventions out in issue comments, extraction precision is **0.750**. On `pallets/flask` and
 `expressjs/express` — the same connector, the same source type, casual discussion instead of
 normative prose — it is **0.058** and **0.0**. Widening that boundary is our stated research
-programme (span-selection ranking); until it lands, a team outside the boundary gets an
-honest warning at onboarding, not a silent 0.058.
+programme (span-selection ranking).
+
+**The boundary has two dimensions, not one, and we got this wrong before we measured it**
+(ADR-0025, amended 2026-08-01). We first wrote that the precondition depended only on how a
+team writes, and that the medium was immaterial. It is both. The same rule-and-reason register
+surfaces differently by medium: a thread comment says "we should X because Y" in one breath,
+while a document splits the rule under `## Decision` from the reason under `## Context` —
+which is what makes it a good document. Our own ADR corpus, the most on-target prose we have,
+scores *lowest* of every corpus we have measured on the shape detector built for threads. So
+the ICP is a **(register, medium) pair**, and any answer that names only one of them is
+incomplete.
+
+Two consequences we would rather say than have found for us. **Our onboarding pre-check is
+scoped to the medium it was validated on** — forge threads. On any other source it reports
+that it did not run and why, because we measured it giving a false warning on an ADR-shaped
+corpus, and a false alarm on the best possible input is worse than none: it teaches a partner
+the warning means nothing. And **every precision figure on this page comes from forge
+threads.** We have not measured extraction precision on a document corpus. The document half
+of this ICP rests on one qualitative success — the founder-as-first-client run on a real ADR
+repository — not on a number, and we will not quote one until a labelled document holdout
+exists.
 
 ## What we actually built (verified 2026-07-26, not aspirational)
 
@@ -349,9 +367,15 @@ precision costs a certifier *review time* — it never
 produces an unfaithful claim, because faithfulness is a substring check, not a
 judgment; (2) it is precisely the layer we say commoditizes — the LLM judge tier
 already gets 1.000 precision at 0.778 recall on the same holdout; (3) a named human is
-the filter of last resort by design; (4) **we know exactly which corpora it holds on, and
-we sell to those** — see "Who this is for." What would be fatal is a *certification*
-defect. There isn't one: served ⇔ certified ⇔ hashed, enforced mechanically.
+the filter of last resort by design; (4) **we know which corpora it holds on, we sell to
+those, and a partner outside them is now told by a mechanism rather than by our judgment**
+(`praxis precheck`, plus a warning at build) — see "Who this is for." What would be fatal is a
+*certification* defect. There isn't one: served ⇔ certified ⇔ hashed, enforced mechanically.
+
+Be precise about what "which corpora" means, because we tightened it after measuring: the
+boundary is a **(register, medium) pair**, not register alone, and all three of those figures
+come from forge threads. We have not measured precision on a document corpus, and we do not
+quote one.
 
 We also know what *won't* fix it, because we tried. Lexical reject rules move flask
 0.045 → 0.058 and stop; the residual false positives use the same markers as real
@@ -429,11 +453,16 @@ Three things are not done, and the application says so:
    (express). Measured and published, not assumed. As of ADR-0025 this is answered by
    scoping rather than solved: we sell to the corpus shape it holds on, say so up front,
    and treat widening it as the research programme. See the prepared answer above.
-2. **The onboarding corpus-shape pre-check is not built.** ADR-0025 requires a partner to
-   be *told* when their corpus is outside the boundary. Today that is a human judgment at
-   onboarding, not a mechanism — and the obvious automatic signal ("do they have a `docs/`
-   directory") is already falsified, since all three measured corpora are issue threads.
-   Scoped as S-ICP1, eval-first, with a kill criterion.
+2. **The corpus-shape pre-check is built, and it works on one medium only.** S-ICP1 shipped
+   it: `praxis precheck`, and a warning from `praxis build`, so a partner outside the boundary
+   is told rather than silently handed 0.058. It ranks ruff above flask and express on a
+   signal pre-registered before it was computed. **Two limits we publish with it.** Three
+   labelled corpora are the whole evidence base, so this is a hypothesis about corpus shape,
+   not a proven predictor, and we quote no separation figure as an accuracy. And it is
+   **validated on forge threads only** — measured against our own ADR corpus it *inverts*, so
+   it is scoped to threads and reports "not calibrated" elsewhere rather than guessing. A
+   per-medium baseline needs a labelled holdout per medium; that is a labelling effort we have
+   not done.
 3. **No revenue, no paying users.** Design partner: Kenesis (kenesis.ai) — praxis was sent
    2026-07-28; installation and usage are **not confirmed**, so the honest count of external
    users is zero. Pipeline: five independent developers employed at companies including
