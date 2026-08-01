@@ -82,8 +82,8 @@ exists.
 (ADR-0007, security-reviewed), a client shipped through `praxis-cli` 0.1.15 that
 wires five agent surfaces (Claude Code, Claude Desktop, Cursor, Codex, Antigravity)
 in one `praxis connect`, five connectors (GitHub/GitLab/Bitbucket threads, Slack
-export, local docs), 24 ADRs, and **558 passing tests in the kernel repo and 1,213 in the client (2026-07-31)**
-(kernel 294 / 3 skip, client 1,201 / 3 skip). A real agent session queried the
+export, local docs), 25 ADRs, and **597 passing tests in the kernel repo (2026-08-02) and 1,217 in the client (2026-08-02)**.
+A real agent session queried the
 **deployed** endpoint over MCP today and got live governance state back from a
 sealed brain — 1,006 claims, score 100, grade A, 0 violations.
 
@@ -392,7 +392,7 @@ time: the first system taught us that extraction commoditizes and certification
 doesn't, so we rebuilt around certification instead of patching. What landed in
 those two weeks: a full extract→certify→seal→serve loop green on public data, a
 deployed gateway with per-user auth that survived a security review, five agent
-surfaces wired, 558 passing tests in the kernel repo and 1,213 in the client (2026-07-31), 24 ADRs, and a published list of our own defects — all
+surfaces wired, 597 passing tests in the kernel repo (2026-08-02) and 1,217 in the client (2026-08-02), 25 ADRs, and a published list of our own defects — all
 46 found and all 46 closed. The velocity is the signal; the age is the honest label
 on it.
 

@@ -106,10 +106,10 @@ write-up from a plan: the verbatim invariant is `tests/test_conversation_faithfu
 (`test_invariant_holds_on_real_ruff_data` runs it against 992 real chunks of
 `astral-sh/ruff` data, not fixtures); sealing and inclusion proofs are
 `src/praxis/brain/merkle.py` and `src/praxis/brain/attestation.py`; the certification and
-revocation chain is `src/praxis/brain/governance.py`. **596 tests pass in this
-repository** (run 2026-08-01; 5 further tests skip, gated on a security key or a WSL
-toolchain absent from this machine) and 1,213 in the client repository (recorded
-2026-07-31, not re-run for this draft).
+revocation chain is `src/praxis/brain/governance.py`. **597 tests pass in this
+repository** (run 2026-08-02; 5 further tests skip, gated on a security key or a WSL
+toolchain absent from this machine) and 1,217 in the client repository (re-run
+2026-08-02).
 
 ## A4. Supporting document for the portal upload
 

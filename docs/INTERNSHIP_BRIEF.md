@@ -81,7 +81,7 @@ prototype in the sense of a demo script; it is not a product in the sense of hav
 | | |
 |---|---|
 | Source files / test files | 97 / 59 |
-| Tests passing | 558 (compiler), 1,213 (client) |
+| Tests passing | 597 (compiler, 2026-08-02), 1,217 (client, 2026-08-02) |
 | Faithfulness invariant suite | 38/38, run against real data, enforced as a commit gate |
 | Architecture decision records | 24 |
 | Connectors implemented | 8 |

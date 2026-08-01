@@ -14,7 +14,7 @@ source-of-truth draft to paste into the form yourself.*
 |---|---|---|
 | Name of the Legal Entity | **[TODO — founder input]** | As it will appear on the Chennai Certificate of Incorporation, once issued. Don't guess this — a mismatch with the registration document is the one field that has to be exact. |
 | Type of Legal Entity | **[TODO — founder decision]**, likely *Private Limited Company* | Standard for a VC-fundable Indian startup; confirm with whoever is handling the Chennai registration. |
-| Co-Founders Count | **2** | Prabhakaran S. (technical, full-time) and Athithya (CBO, holds equity), recorded 2026-08-02. If the form counts co-founders *excluding* the primary founder, this is **1** — check the field's intent before submitting. **[TODO — founder]:** Athithya's full legal name as it will appear on the incorporation documents, and their citizenship (the iTNT FOUNDATION Fund requires Indian promoters to hold ≥51%). |
+| Co-Founders Count | **2** | Prabhakaran S. (technical, full-time) and Athithya (CBO, holds equity), recorded 2026-08-02. If the form counts co-founders *excluding* the primary founder, this is **1** — check the field's intent before submitting. Agreed split (2026-08-02): **Prabhakaran S. 70%, Athithya 20%, ESOP pool 10%** — **agreed, not executed**; nothing is issued until incorporation. **[TODO — founder]:** Athithya's full legal name as it will appear on the incorporation documents. Citizenship is no longer blocking for the iTNT FOUNDATION Fund's *"Indian promoters ≥51%"* line — Prabhakaran's 70% clears it alone — but a form asking for each promoter's details will still want it. |
 | Team size | **2** | Two co-founders. **Athithya works part-time, alongside other work** — if the form asks for full-time-equivalent headcount rather than people, that is **1**, and the difference is worth reading the field for rather than guessing. |
 | Funding request amount (USD) | **[TODO — founder decision]** | Anchor to the R&D grant ceiling if this feeds the TNDTSP track: ₹10 lakh/yr (≈$12,000) lab reimbursement + up to ₹15 lakh (≈$18,000) product-dev subsidy ≈ **$25,000–30,000** combined first-year ask. This is a suggested anchor, not a number to paste blindly — decide based on what you're actually asking iTNT for at this stage. |
 | Year of establishment | **2026** | Earliest git history in the praxis/eldrion-os repos is 2026-07-13; three months full-time since May 2026 per the YC application. |
@@ -61,9 +61,9 @@ source-of-truth draft to paste into the form yourself.*
 > turns → 342 evidence-cited claims across 38 topics, every claim a verbatim
 > substring of its source with a permalink; precision 1.000 / recall 0.778 on a
 > 24-span hand-labeled holdout. Hosted serving gateway live on Google Cloud Run
-> with per-user GitHub auth (cross-tenant access verified to return 403). 558 tests
-> passing in the kernel repo (verified 2026-07-31) and 1,213 in the client repo
-> (recorded 2026-07-31); faithfulness suite 38/38 with the real-data invariant
+> with per-user GitHub auth (cross-tenant access verified to return 403). 597 tests
+> passing in the kernel repo (verified 2026-08-02) and 1,217 in the client repo
+> (2026-08-02); faithfulness suite 38/38 with the real-data invariant
 > running, not skipped. Self-audited: a 69-agent adversarial review of the demo path
 > found 46 defects, all 46 independently re-verified as closed and published in-repo.
 > Praxis was sent to a prospective design partner (Kenesis) on 2026-07-28;

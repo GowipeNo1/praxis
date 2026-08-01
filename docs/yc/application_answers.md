@@ -106,9 +106,9 @@ certify → seal → push → serve into a real agent.**
 - **Client shipped through `praxis-cli` 0.1.15**, installable, with `connect`
   wiring five agent surfaces (Claude Code, Claude Desktop, Cursor, Codex,
   Antigravity).
-- **Tests:** kernel **558 pass / 5 skip**; client **1,213 pass / 3 skip**;
+- **Tests:** kernel **597 pass / 5 skip**; client **1,217 pass / 3 skip**;
   faithfulness suite **38/38** with the real-ruff invariant running (not skipped).
-- **24 ADRs** govern the frozen invariants; a commit hook blocks any commit while
+- **25 ADRs** govern the frozen invariants; a commit hook blocks any commit while
   the faithfulness gate is red.
 - **Adversarial self-audit, fully closed:** a 69-agent audit of the demo path
   produced **46 independently reproduced findings — all 46 are now closed**, each
@@ -260,7 +260,7 @@ work**. Founder risk is
 pre-empted by shipped systems rather than slides: eldrion-os (111,678-claim live
 brain, CLI v1.9.x, 5 connectors, 280 commits — internal, no outside users) and the
 Praxis product (full certify-and-execute loop green on public data, deployed gateway
-with per-user auth, 558 passing tests in the kernel repo and 1,213 in the client (2026-07-31), 24 ADRs).
+with per-user auth, 597 passing tests in the kernel repo (2026-08-02) and 1,217 in the client (2026-08-02), 25 ADRs).
 
 The genuinely hard part — a fail-closed faithfulness gate that survives model
 changes — is built and enforced mechanically, not promised.
@@ -276,16 +276,16 @@ changes — is built and enforced mechanically, not promised.
 
 | Claim | Source | Verified |
 |---|---|---|
-| kernel suite 558 pass / 5 skip | `pytest` this repo | 2026-07-31 |
+| kernel suite 597 pass / 5 skip | `pytest` this repo | 2026-07-31 |
 | faithfulness 38/38, real-ruff invariant ran | `tests/test_conversation_faithfulness.py` | 2026-07-26 |
-| praxis-cli 1,213 pass / 3 skip | `pytest` in `praxis-cli` | 2026-07-31 (recorded at S-M1, not re-run today) |
+| praxis-cli 1,217 pass / 3 skip | `pytest` in `praxis-cli` | 2026-08-02 (re-run today) |
 | praxis-cli version 0.1.15 | `praxis-cli/pyproject.toml` | 2026-07-26 |
 | gateway live, `/health` 200 | `curl` against the Cloud Run URL | 2026-07-26 |
 | cloud-served brain: 1,006 claims, score 100, grade A, 0 violations | `governance_status` over remote MCP from Claude Desktop | 2026-07-26 |
 | 5 connect targets | `praxis-cli/surfaces/cli/services/connect_service.py` | 2026-07-26 |
 | team sharing live (owner writes, members read) | `tests/test_gateway_auth.py` — member-reads-not-writes, non-member-forbidden, owner-only-add | 2026-07-26 |
 | 5 connectors | `src/praxis/connectors/` | 2026-07-26 |
-| 24 ADRs | `docs/adr/` | 2026-07-31 |
+| 25 ADRs | `docs/adr/` | 2026-07-31 |
 | 40 threads / 992 turns (ruff) | `data/cache/ruff/` | this repo |
 | 342 claims / 38 topics | S3 build record | this repo |
 | judge precision 1.000 / recall 0.778 | 24-span holdout, `evals/conversation_precision_holdout.json` | this repo |

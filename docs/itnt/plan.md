@@ -148,7 +148,7 @@ a growth-VC reader (different from the YC deck's emphasis order):
    certified skill → served artifact.
 3. **Evidence, not claims** — the ruff-repo numbers (342 claims / 38 topics,
    precision 1.000 / recall 0.778 on the 24-span holdout), deployed gateway,
-   558 passing tests in the kernel repo and 1,213 in the client (2026-07-31), the 46-defect self-audit closed. This is the section a
+   597 passing tests in the kernel repo (2026-08-02) and 1,217 in the client (2026-08-02), the 46-defect self-audit closed. This is the section a
    TRL/novelty-focused panel reads hardest — lean on it more than a growth pitch
    would.
 4. **The open research question** — the span-selection ranker: the documented

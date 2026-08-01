@@ -109,9 +109,9 @@ in (agents + write access), then the mechanism. Every fact identical.*
 >   writes stay owner-only. Tested three ways: a member reads the certified skill
 >   but cannot push, a non-member is forbidden everywhere, and only an owner may
 >   add members.
-> - **Tests:** 558 pass / 5 skip on the compiler, 1,213 pass / 3 skip on the client;
+> - **Tests:** 597 pass / 5 skip on the compiler, 1,217 pass / 3 skip on the client;
 >   faithfulness suite 38/38 with the real-data invariant running, not skipped.
-> - **24 architecture decision records** govern the frozen invariants; a commit hook
+> - **25 architecture decision records** govern the frozen invariants; a commit hook
 >   blocks any commit while the faithfulness gate is red.
 > - **Task-scoped context, not a repo dump:** `get_context(task)` / `praxis onboard
 >   <area>` ranks every compiled claim against a task and returns the top slice —
@@ -159,11 +159,11 @@ Claude Desktop" reworded — it read as if written from inside a tool session.*
 > certification doesn't, so I rebuilt around certification rather than patching a
 > design I'd stopped believing in. Two weeks later: a full extract → certify → seal
 > → serve loop green on public data, a deployed gateway with per-user auth, five
-> agent surfaces wired, team sharing live, and 558 passing tests in the kernel repo and 1,213 in the client (2026-07-31).
+> agent surfaces wired, team sharing live, and 597 passing tests in the kernel repo (2026-08-02) and 1,217 in the client (2026-08-02).
 
 *Was: "Six months, full-time… vision and architecture stable for the last two
 months." **Six months is not supportable** — the earliest git history in either repo
-is 2026-07-13, and the same application says the product has 558 passing tests in the kernel repo and 1,213 in the client (2026-07-31) and a
+is 2026-07-13, and the same application says the product has 597 passing tests in the kernel repo (2026-08-02) and 1,217 in the client (2026-08-02) and a
 0.1.15 client. A partner who opens the repo sees two weeks. Three months from May is
 both true and stronger, because velocity is the actual signal here.*
 

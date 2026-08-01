@@ -52,7 +52,7 @@ regress when the underlying model changes.
 
 **Current: 100%.** Faithfulness suite **38/38** on 2026-07-26 with
 `test_invariant_holds_on_real_ruff_data` **running**, not skipped. Full kernel suite
-558 pass / 5 skip (2026-07-31); client suite 1,213 pass / 3 skip (recorded 2026-07-31). **Target: stays 100%, forever —
+597 pass / 5 skip (2026-08-02); client suite 1,217 pass / 3 skip (2026-08-02). **Target: stays 100%, forever —
 it is an invariant, not a KPI to optimize.**
 
 ---
