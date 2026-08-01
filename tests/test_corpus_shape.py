@@ -49,6 +49,7 @@ recorded rather than smoothed over.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -140,6 +141,74 @@ def test_precheck_exits_zero_on_an_out_of_region_corpus(tmp_path: Path) -> None:
     result = CliRunner().invoke(app, ["precheck", str(tmp_path)])
     assert result.exit_code == 0, result.output
     assert "warn" in result.output.lower()
+
+
+# ── Wired into `build` — the residual S-ICP1 left open, closed on founder ask ─
+#
+# A pre-check nobody runs warns nobody. `precheck` is the full report; `build` is
+# where a partner actually is when the corpus gets compiled, so the warning has to
+# reach them there too. Same rule as everywhere else: warn, never refuse — the
+# brain must still build and the exit code must still be 0.
+
+def _thread_cache(root: Path, bodies: list[str]) -> Path:
+    """A minimal github_threads cache, one authored turn per body."""
+    (root / "threads").mkdir(parents=True, exist_ok=True)
+    for i, body in enumerate(bodies):
+        (root / "threads" / f"{i}.json").write_text(
+            json.dumps({
+                "issue": {
+                    "number": i, "title": "t", "html_url": f"https://x/{i}",
+                    "user": {"login": "u"}, "created_at": "", "state": "open",
+                    "body": body,
+                },
+                "comments": [],
+            }),
+            encoding="utf-8",
+        )
+    return root
+
+
+_CASUAL = ["The build broke because the lockfile was stale."] * 10
+_NORMATIVE = ["We always squash before merging, because history stays bisectable."] * 10
+
+
+def _build(tmp_path: Path, monkeypatch, bodies: list[str], name: str):
+    from praxis.app import app
+
+    cache = _thread_cache(tmp_path / name, bodies)
+    brain = tmp_path / f"brain-{name}"
+    monkeypatch.setenv("PRAXIS_BRAIN_DIR", str(brain))
+    monkeypatch.setenv("PRAXIS_SKILLS_DIR", str(tmp_path / f"skills-{name}"))
+    result = CliRunner().invoke(app, ["build", "--cache", str(cache), "--repo", "acme/eng"])
+    return result, brain
+
+
+def test_build_warns_on_a_casual_corpus_and_still_builds(tmp_path, monkeypatch) -> None:
+    result, brain = _build(tmp_path, monkeypatch, _CASUAL, "casual")
+    assert result.exit_code == 0, result.output
+    assert (brain / "manifest.json").exists(), "a warning must not stop the build"
+    assert "corpus shape" in result.stderr.lower()
+
+
+def test_build_does_not_warn_on_an_in_region_corpus(tmp_path, monkeypatch) -> None:
+    result, _ = _build(tmp_path, monkeypatch, _NORMATIVE, "normative")
+    assert result.exit_code == 0, result.output
+    assert "corpus shape" not in result.stderr.lower(), (
+        f"in-region corpus warned anyway:\n{result.stderr}")
+
+
+def test_build_warning_states_the_hypothesis_and_quotes_no_accuracy(tmp_path, monkeypatch) -> None:
+    """Gate clause 4 reaches every surface describing the pre-check, not just
+    `precheck`'s own full report."""
+    result, _ = _build(tmp_path, monkeypatch, _CASUAL, "caveat")
+    assert "hypothesis" in result.stderr.lower()
+    for banned in ("accuracy", "accurate", "predicts correctly"):
+        assert banned not in result.stderr.lower(), f"build warning claims {banned!r}"
+
+
+def test_build_warning_points_at_the_full_report(tmp_path, monkeypatch) -> None:
+    result, _ = _build(tmp_path, monkeypatch, _CASUAL, "pointer")
+    assert "praxis precheck" in result.stderr
 
 
 # ── Gate clause 4 — a hypothesis, never an accuracy ───────────────────────────

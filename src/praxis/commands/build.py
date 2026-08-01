@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import time
 from pathlib import Path
+from typing import List
 
 import typer
 
@@ -35,6 +36,7 @@ from praxis.commands.skills import (
     skills_store,
 )
 from praxis.connectors.sources import SOURCES
+from praxis.eval.corpus_shape import MEASURED_REFERENCE, Assessment, assess
 from praxis.paths import get_brain_dir
 
 app = typer.Typer(help="Compile a corpus into a served brain artifact.")
@@ -78,7 +80,14 @@ def build(
     src, source, repo = select_source(
         cache=cache, repo=repo, docs=docs, slack=slack, code=code,
         confluence=confluence, jira=jira)
-    entities, claims = compile_source(src, source, repo, link=team_domain)
+    # S-ICP1: assess corpus shape off the chunks the compile already ingested, so
+    # a partner outside the ICP is told here rather than only if they happen to run
+    # `praxis precheck`. Never blocks the build — ADR-0025 §4 warns, never refuses.
+    shape: List[Assessment] = []
+    entities, claims = compile_source(
+        src, source, repo, link=team_domain,
+        on_chunks=lambda chunks: shape.append(assess(chunks)),
+    )
     kind = src.name
     skills = collect_certified(skills_store())
     brain_dir = get_brain_dir()
@@ -111,3 +120,16 @@ def build(
     )
     if not skills:
         typer.echo("  note: no certified skills yet — run `praxis skills approve` first.", err=True)
+    if shape and not shape[0].in_measured_good_region:
+        a, ref = shape[0], MEASURED_REFERENCE["astral-sh/ruff"][0]
+        typer.echo(
+            f"  ⚠ corpus shape: normative-rationale density {a.density:.3f}, below the "
+            f"{ref:.3f} of the one corpus\n"
+            "    whose extraction precision we measured at a usable level. This corpus reads as\n"
+            "    casual discussion rather than structured normative rationale (ADR-0025) — expect\n"
+            "    low precision, i.e. a certifier rejecting most drafted claims. Built anyway: this\n"
+            "    is a warning, not a refusal. Three labelled corpora are the whole evidence base,\n"
+            "    so it is a hypothesis about corpus shape, not a proven predictor.\n"
+            f"    Full report: praxis precheck {source}",
+            err=True,
+        )

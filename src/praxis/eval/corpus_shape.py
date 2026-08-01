@@ -62,10 +62,19 @@ _RATIONALE = re.compile(
 # construction, and that is the safe direction — the cost of a warning is a
 # sentence a partner reads, and ADR-0025 §4 forbids refusing anyone.
 #
-# LIMIT, measured and not smoothed over: this signal separates in-ICP from
+# LIMIT 1, measured and not smoothed over: this signal separates in-ICP from
 # out-of-ICP, but it does NOT order the two out-of-ICP corpora by their precision —
 # express scores above flask while its measured precision is lower. Density is not
 # a proxy for precision and no material may present it as one.
+#
+# LIMIT 2, structural, and it matters wherever `build` warns on a non-thread source:
+# density is per *chunk*, and all three reference corpora are GitHub issue/PR
+# threads whose chunks are single authored turns. Other connectors chunk coarser —
+# a `--docs` markdown section or a `--code` comment block is longer than a comment,
+# so it is likelier to contain a coupled sentence, which inflates density against
+# these references. The direction of that error is a MISSED warning, not a false
+# one. Re-baselining the references per connector is the fix; the signal itself is
+# frozen (re-normalising it after seeing the results would be tuning).
 MEASURED_REFERENCE = {
     "astral-sh/ruff": (80 / 992, 0.750),
     "pallets/flask": (9 / 261, 0.058),

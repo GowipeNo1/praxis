@@ -17,13 +17,14 @@ import json
 import os
 import re
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Callable, Dict, List, Optional
 
 import typer
 
 from praxis.brain import quorum
 from praxis.brain.transparency import append_event, log_path, read_log, sealed_bytes
 from praxis.connectors.sources import SOURCES, Source
+from praxis.contracts.chunk_contract import ChunkContract
 from praxis.distiller.skill_distiller import (
     SkillDraft,
     distill,
@@ -247,8 +248,21 @@ def execution_chain(
 
 # ── claim sourcing (every registered ingest connector) ──────────────────────────
 
-def compile_source(source: Source, path: Path, label: str, link: Optional[str] = None):
+def compile_source(
+    source: Source,
+    path: Path,
+    label: str,
+    link: Optional[str] = None,
+    on_chunks: Optional[Callable[[List[ChunkContract]], None]] = None,
+):
     """Compile one source -> (entities, claims). Entities deduped by id.
+
+    `on_chunks`, if given, is handed the ingested chunks before extraction runs —
+    the seam the S-ICP1 corpus-shape pre-check needs. It is a callback rather than
+    a third return value because eight call sites unpack this as a 2-tuple, and it
+    is here rather than a second `source.ingest(...)` in the caller because ingest
+    walks and parses the whole corpus (tree-sitter, for `--code`) and doing that
+    twice to compute one ratio is not a trade worth making.
 
     Every connector feeds the identical ConversationCompiler, so faithfulness and
     permalinks (ADR-0001) hold the same way whichever source the user picked, and
@@ -271,6 +285,8 @@ def compile_source(source: Source, path: Path, label: str, link: Optional[str] =
     from praxis.contracts.entity_contract import EntityContract
 
     _, chunks = source.ingest(path, "ws", label if source.takes_repo else link)
+    if on_chunks is not None:
+        on_chunks(chunks)
     reuse = incremental.plan(source.name, Path(path), label)
     comp = ConversationCompiler()
 
