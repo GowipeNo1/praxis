@@ -75,6 +75,14 @@ SOLO_FOUNDER_CLAIMS = re.compile(
 )
 
 
+def _filing_files(root: Path):
+    """Filing-bound documents are not only markdown. The pitch deck ships as HTML and is
+    the most outward-facing artifact we produce — a stale figure or a solo-founder claim
+    in it reaches a government panel, not a teammate."""
+    for suffix in ("*.md", "*.html"):
+        yield from root.rglob(suffix)
+
+
 @pytest.fixture(scope="module")
 def text() -> str:
     if not DISCLOSURE.exists():
@@ -166,7 +174,7 @@ def test_no_stale_flask_precision_in_filing_documents() -> None:
         root = REPO / folder
         if not root.exists():
             continue
-        for path in root.rglob("*.md"):
+        for path in _filing_files(root):
             hit = STALE_FLASK_PRECISION.search(path.read_text(encoding="utf-8"))
             if hit:
                 offenders.append(f"{path.relative_to(REPO)} ({hit.group()})")
@@ -184,7 +192,7 @@ def test_no_filing_document_still_claims_a_solo_founder() -> None:
         root = REPO / folder
         if not root.exists():
             continue
-        for path in root.rglob("*.md"):
+        for path in _filing_files(root):
             for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
                 if SOLO_FOUNDER_CLAIMS.search(line):
                     offenders.append(f"{path.relative_to(REPO)}:{n}")

@@ -1,0 +1,454 @@
+<meta charset="utf-8">
+<title>Eldrion — iTNT Hub deck</title>
+<style>
+  :root{
+    --ink:#111418; --mid:#4a5560; --dim:#7b8794; --line:#dfe4e9;
+    --accent:#1b4dd8; --warn:#8a5300; --good:#0d6b3f; --bg:#fff;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#e9edf1;font-family:var(--sans);color:var(--ink);
+       -webkit-font-smoothing:antialiased}
+  .slide{
+    width:338mm;height:190mm;background:var(--bg);margin:6mm auto;padding:15mm 18mm 12mm;
+    position:relative;display:flex;flex-direction:column;overflow:hidden;
+    box-shadow:0 1px 3px rgba(0,0,0,.14);
+  }
+  .num{position:absolute;right:14mm;bottom:8mm;font:500 10pt var(--mono);color:var(--dim)}
+  .kicker{font:600 10pt var(--sans);letter-spacing:.13em;text-transform:uppercase;
+          color:var(--accent);margin-bottom:5mm}
+  h1{font-size:40pt;line-height:1.05;margin:0 0 6mm;letter-spacing:-.022em;font-weight:680}
+  h2{font-size:25pt;line-height:1.12;margin:0 0 7mm;letter-spacing:-.017em;font-weight:660}
+  p{font-size:13.5pt;line-height:1.5;margin:0 0 4.5mm;color:var(--mid);max-width:64ch}
+  .lead{font-size:16pt;color:var(--ink);max-width:70ch}
+  strong{color:var(--ink);font-weight:640}
+  .cols{display:flex;gap:12mm;flex:1;min-height:0}
+  .col{flex:1;min-width:0}
+  ul{margin:0;padding-left:5.5mm}
+  li{font-size:12.5pt;line-height:1.5;margin-bottom:3mm;color:var(--mid)}
+  .src{font:500 8.5pt var(--mono);color:var(--dim);letter-spacing:-.01em}
+  .foot{margin-top:auto;padding-top:5mm;border-top:1px solid var(--line);
+        font:500 8.5pt var(--mono);color:var(--dim);line-height:1.55}
+  table{border-collapse:collapse;width:100%;font-size:11.5pt}
+  th{text-align:left;font:600 9pt var(--sans);letter-spacing:.09em;text-transform:uppercase;
+     color:var(--dim);padding:0 0 2.5mm;border-bottom:1px solid var(--line)}
+  td{padding:2.8mm 0;border-bottom:1px solid var(--line);color:var(--mid);vertical-align:top}
+  td:first-child{color:var(--ink);font-weight:600;width:31%}
+  .metric{font:660 30pt var(--sans);letter-spacing:-.02em;color:var(--ink);line-height:1}
+  .metric.warnc{color:var(--warn)} .metric.goodc{color:var(--good)}
+  .mlabel{font-size:10.5pt;color:var(--mid);line-height:1.4;margin-top:2mm}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9mm 7mm}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8mm}
+  .flow{display:flex;align-items:stretch;gap:0;margin:2mm 0 7mm}
+  .step{flex:1;border:1px solid var(--line);border-right:0;padding:4mm 3mm;text-align:center}
+  .step:last-child{border-right:1px solid var(--line)}
+  .step b{display:block;font-size:11.5pt;margin-bottom:1.5mm}
+  .step span{font-size:9pt;color:var(--dim);line-height:1.35;display:block}
+  .step.gate{background:#f4f7ff;border-color:#c5d4f7}
+  .callout{border-left:3px solid var(--accent);padding:1mm 0 1mm 6mm;margin:0 0 5mm}
+  .callout.warnb{border-color:var(--warn)}
+  .tag{display:inline-block;font:600 8.5pt var(--mono);padding:1mm 2.5mm;border-radius:2px;
+       background:#f0f3f7;color:var(--mid);margin-right:2mm}
+  .tag.no{background:#fdf0e4;color:var(--warn)}
+  .tag.yes{background:#e7f4ed;color:var(--good)}
+  @media print{
+    body{background:#fff}
+    .slide{margin:0;box-shadow:none;page-break-after:always;break-after:page}
+    .slide:last-child{page-break-after:auto}
+    @page{size:338mm 190mm;margin:0}
+  }
+</style>
+
+<!-- 1 ─────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">Eldrion · Chennai, Tamil Nadu</div>
+  <h1>Your company's rules,<br>compiled for AI&nbsp;agents.</h1>
+  <p class="lead">We compile a team's scattered engineering knowledge — code, pull-request
+  threads, design docs, decisions — into <strong>evidence-cited claims</strong>, and those
+  claims into <strong>certified skills that AI coding agents execute</strong>.</p>
+  <p class="lead">Every claim is a verbatim quote from a real source line. Every certified
+  skill carries the name of the human who approved it. If it cannot be quoted, it does not
+  ship — enforced as a build gate, not a guideline.</p>
+  <div class="foot">
+    Two co-founders · pre-revenue · bootstrapped · incorporation in progress<br>
+    Applying to iTNT PATHFINDER. Every figure in this deck is traceable to a file or test in
+    our repository; the source is printed beside it.
+  </div>
+  <div class="num">01</div>
+</section>
+
+<!-- 2 ─────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h2>AI agents now have write access to production code.<br>They are guessing at your team's conventions.</h2>
+  <div class="cols">
+    <div class="col">
+      <p>A team's real rules — why this database, why never that pattern, what the migration
+      convention is — live in PR threads, design docs, and the heads of people who left.</p>
+      <p>An agent writing code for your team needs <strong>your team's rules, not the
+      internet's average of them.</strong> Today it either lacks them, or it "remembers" them
+      probabilistically with no way to prove where a rule came from or who stands behind it.</p>
+      <p>When the guess is wrong, the cost lands downstream: the wrong migration, the reverted
+      pull request, the 3am page.</p>
+    </div>
+    <div class="col">
+      <div class="callout">
+        <p style="margin:0"><strong>The gap nobody fills:</strong> every AI coding tool today is
+        single-player. Its context is <em>your</em> context. Nobody ships the multiplayer act —
+        <strong>a rule your teammate approved, steering your agent.</strong></p>
+      </div>
+      <p>That is a governance problem before it is a retrieval problem. An organisation cannot
+      hold an agent accountable to a convention it has no record of approving.</p>
+    </div>
+  </div>
+  <div class="num">02</div>
+</section>
+
+<!-- 3 ─────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">What we built — deployed, not designed</div>
+  <h2>A compiler with a certification gate.</h2>
+  <div class="flow">
+    <div class="step"><b>Extract</b><span>threads, docs, code → claims</span></div>
+    <div class="step gate"><b>Verbatim gate</b><span>claim ⊂ source, or it fails closed</span></div>
+    <div class="step"><b>Judge</b><span>precision pass over raw claims</span></div>
+    <div class="step"><b>Distill</b><span>one skill per topic, every step cited</span></div>
+    <div class="step gate"><b>Certify</b><span>a named human approves</span></div>
+    <div class="step"><b>Seal</b><span>hash-bound artifact</span></div>
+    <div class="step"><b>Serve</b><span>over MCP into the agent</span></div>
+  </div>
+  <div class="cols">
+    <div class="col">
+      <p><strong>The invariant that decides everything:</strong> a claim's assertion must be a
+      verbatim substring of the evidence it cites. Checked mechanically on every build,
+      fail-closed, and independent of which model produced it.</p>
+      <p><strong>Sealing binds what is served to what was approved:</strong> served ⇔ certified
+      ⇔ hashed. A skill edited in place after the build is never served.</p>
+    </div>
+    <div class="col">
+      <p><strong>Compilation runs on the customer's own machine</strong> and is deterministic —
+      zero model calls on customer data, the raw repository never reaches us. Only the sealed
+      artifact is pushed, and our cloud runs no inference: it verifies a hash and serves.</p>
+      <p>That is the privacy story and the reproducibility story in one mechanism.</p>
+    </div>
+  </div>
+  <div class="foot">
+    src/praxis/compiler · src/praxis/brain/{merkle,attestation,governance}.py ·
+    tests/test_conversation_faithfulness.py
+  </div>
+  <div class="num">03</div>
+</section>
+
+<!-- 4 ─────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">Evidence — measured on messy public data, not on a demo</div>
+  <h2>What is actually built and running.</h2>
+  <div class="grid">
+    <div>
+      <div class="metric">992 → 342</div>
+      <div class="mlabel">turns from 40 <span class="src">astral-sh/ruff</span> threads →
+      evidence-cited claims across 38 topics, each with a permalink to the exact comment</div>
+    </div>
+    <div>
+      <div class="metric goodc">1.000 / 0.778</div>
+      <div class="mlabel">judge-tier precision / recall on a 24-span hand-labelled holdout
+      <span class="src">tests/test_conversation_precision.py</span></div>
+    </div>
+    <div>
+      <div class="metric goodc">38 / 38</div>
+      <div class="mlabel">faithfulness suite, with the real-data invariant <em>running</em>,
+      not skipped <span class="src">test_invariant_holds_on_real_ruff_data</span></div>
+    </div>
+    <div>
+      <div class="metric">597 + 1,217</div>
+      <div class="mlabel">tests passing — compiler and client repositories, both re-run
+      2026-08-02</div>
+    </div>
+    <div>
+      <div class="metric">25</div>
+      <div class="mlabel">architecture decision records govern the frozen invariants; a commit
+      hook blocks any commit while the faithfulness gate is red</div>
+    </div>
+    <div>
+      <div class="metric">403</div>
+      <div class="mlabel">hosted gateway live on Cloud Run with per-user GitHub auth;
+      cross-tenant access returns 403, IDOR-tested and security-reviewed</div>
+    </div>
+    <div>
+      <div class="metric">5</div>
+      <div class="mlabel">agent surfaces wired by one command — Claude Code, Claude Desktop,
+      Cursor, Codex, Antigravity <span class="src">praxis-cli 0.1.15</span></div>
+    </div>
+    <div>
+      <div class="metric">46 / 46</div>
+      <div class="mlabel">defects from a 69-agent adversarial self-audit of the demo path —
+      all closed, each re-verified, the list published in-repo</div>
+    </div>
+  </div>
+  <div class="foot">
+    A real agent session queried the <strong>deployed</strong> endpoint over MCP and returned live
+    governance state from a sealed brain — 1,006 claims, score 100, grade A, 0 violations.
+    Not localhost: the deployed URL, a real client, a real bearer identity.
+  </div>
+  <div class="num">04</div>
+</section>
+
+<!-- 5 ─────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">The technical contribution</div>
+  <h2>Three mechanisms that interlock — and the reason it is not a program <em>per se</em>.</h2>
+  <div class="grid3">
+    <div>
+      <p><strong>1 · Containment gate.</strong> Extraction is constrained so an output assertion
+      must occur verbatim inside its cited evidence. The system fails closed rather than
+      emitting an unsupported claim.</p>
+    </div>
+    <div>
+      <p><strong>2 · Hash binding.</strong> Approved artifacts are sealed into a Merkle-committed
+      structure; every served claim carries an inclusion proof a third party can check with a
+      script that never imports our code.</p>
+    </div>
+    <div>
+      <p><strong>3 · Recompute on load.</strong> The seal is re-verified at serving time, so
+      tampering between build and serve is detected rather than trusted away.</p>
+    </div>
+  </div>
+  <div class="callout">
+    <p style="margin:0"><strong>Section 3(k) posture.</strong> The claim we intend is drawn to the
+    <em>interlock</em> — a fail-closed provenance chain producing a tamper-evident, independently
+    verifiable artifact — as a technical effect on the reliability of a computer system, rather
+    than to an algorithm or a business method in isolation.</p>
+  </div>
+  <div class="foot">
+    <span class="tag no">DRAFTED, NOT FILED</span> A patent-attorney-ready technical disclosure
+    exists, with every technical claim traceable to a file or test and mechanically enforced by a
+    test suite. <strong>No application has been filed and no right is granted or pending.</strong>
+    Filing is a founder-and-attorney action. <span class="src">docs/patent/PROVISIONAL_DISCLOSURE.md</span>
+  </div>
+  <div class="num">05</div>
+</section>
+
+<!-- 6 ─────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">The open research question — this is the deep-tech section</div>
+  <h2>Extraction generalisation is the weak link, and we measured it rather than assuming it.</h2>
+  <div class="cols">
+    <div class="col">
+      <table>
+        <tr><th>Corpus</th><th>Extraction precision</th></tr>
+        <tr><td>astral-sh/ruff <span class="src">tuned on</span></td><td><strong>0.750</strong></td></tr>
+        <tr><td>pallets/flask <span class="src">held out</span></td><td><strong>0.058</strong></td></tr>
+        <tr><td>expressjs/express <span class="src">held out</span></td><td><strong>0.0</strong></td></tr>
+      </table>
+      <p style="margin-top:5mm">Hand-labelled: 2 real conventions among 34 kept spans on flask.
+      The weak-supervision label model built specifically to close this gap
+      <strong>did not close it</strong>. The ceiling is a measured property of lexical methods on
+      corpora with a low base rate of stated conventions — not a tuning failure.</p>
+    </div>
+    <div class="col">
+      <p><strong>The boundary has two dimensions, and we were wrong about it before we
+      measured.</strong> We first wrote that the precondition was how a team <em>writes</em>, and
+      that the medium was immaterial. It is both.</p>
+      <p>A thread comment says "we should X because Y" in one breath. A design document splits
+      the rule under <em>Decision</em> from the reason under <em>Context</em> — which is what
+      makes it a good document. <strong>Our own decision-record corpus, the most on-target prose
+      we have, scores lowest of everything we have measured</strong> on a shape detector built
+      for threads: 0.0119, below both casual-discussion corpora.</p>
+      <div class="callout warnb">
+        <p style="margin:0"><strong>Proven:</strong> the ceiling exists, and it is
+        register-and-medium dependent. <strong>Hypothesised:</strong> that a learned
+        span-selection ranker clears it. That experiment is designed and not yet run — it is
+        genuinely TRL 1–3, and it is what we want incubation time for.</p>
+      </div>
+    </div>
+  </div>
+  <div class="num">06</div>
+</section>
+
+<!-- 7 ─────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">How we do research — the part most decks leave out</div>
+  <h2>Four bounded probes, pre-registered gates.<br>Three failed. We kept all four in the record.</h2>
+  <table>
+    <tr><th>Probe</th><th>Measured</th><th>Verdict</th></tr>
+    <tr>
+      <td>Policy filter over served claims</td>
+      <td>precision 0.786 / recall 0.733 on 30 labelled payloads; on 190,505 real served claims it
+          caught <strong>zero</strong> credential or private-content leaks</td>
+      <td><span class="tag no">FAILED</span> Three miss classes are unreachable by any pattern
+          rule. Ships wired into nothing.</td>
+    </tr>
+    <tr>
+      <td>Structural (AST) convention rule</td>
+      <td>in-sample 1.000 / 1.000; held-out on a repository never tuned against,
+          precision <strong>0.700</strong> against a 1.000 bar</td>
+      <td><span class="tag no">FAILED</span> No threshold clears both splits — pinned by a test
+          so the negative result is revisited if that ever changes.</td>
+    </tr>
+    <tr>
+      <td>Zero-knowledge proof of the verbatim invariant</td>
+      <td>works: a verifier holding no evidence accepts a real receipt and rejects a
+          journal-and-claims rewrite. Cost: <strong>566&nbsp;s and 1.11&nbsp;MB of receipt for
+          100 claims</strong></td>
+      <td><span class="tag no">KILLED</span> ≈12 CPU-days and ≈2&nbsp;TB per real brain. Its own
+          pre-registered kill criterion fired.</td>
+    </tr>
+    <tr>
+      <td>Hardware-bound certification signing</td>
+      <td>implemented; the physical-key touch clause is unverified — no security key on the build
+          machine</td>
+      <td><span class="tag">OPEN</span></td>
+    </tr>
+  </table>
+  <div class="foot">
+    Each probe was given its gate <em>before</em> it ran, and none was loosened when the result
+    was wanted. <strong>We are showing you three failures on purpose:</strong> a research claim is
+    only worth what its discipline is worth, and unresolved technical uncertainty is the thing
+    this programme exists to fund.
+  </div>
+  <div class="num">07</div>
+</section>
+
+<!-- 8 ─────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">Who it is for, and how it makes money</div>
+  <h2>Sold to the people accountable for conventions they cannot enforce.</h2>
+  <div class="cols">
+    <div class="col">
+      <p><strong>ICP:</strong> a 50–500 person engineering organisation, sold to tech leads and
+      architects. One precondition we state up front rather than discover during onboarding:
+      the team's governance knowledge has to already be written as structured normative prose —
+      decision records, RFCs, contributing guides, or well-run issue threads.</p>
+      <p><strong>Model:</strong> per-seat B2B, free for individual developers, with hosted serving
+      as the margin. Compilation is client-side; we host and serve the sealed artifact.</p>
+      <p><strong>Why it compounds:</strong> every certification by anyone on the team upgrades
+      everyone's agent, so value grows with team size rather than with usage.</p>
+    </div>
+    <div class="col">
+      <div class="callout warnb">
+        <p style="margin:0"><strong>Market sizing is the one slide here not traceable to our
+        repository.</strong> We have not commissioned or validated a market study, and we would
+        rather show the arithmetic than quote a headline number we cannot defend.</p>
+      </div>
+      <table>
+        <tr><td>Bottom-up logic</td><td>(number of Indian engineering orgs in the 50–500 band)
+            × (share whose governance prose meets the precondition) × (seats reached)
+            × (per-seat price)</td></tr>
+        <tr><td>Inputs needed</td><td><strong>[to be sourced]</strong> — org counts and the
+            precondition share are both unvalidated; price point is not yet tested against a
+            paying customer</td></tr>
+      </table>
+      <p style="margin-top:4mm"><strong>Honest position:</strong> we can defend the mechanism and
+      the measurements. We cannot yet defend a market number, and we are not going to invent one.</p>
+    </div>
+  </div>
+  <div class="num">08</div>
+</section>
+
+<!-- 9 ─────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">Team</div>
+  <h2>Two co-founders.</h2>
+  <div class="cols">
+    <div class="col">
+      <p><strong>Prabhakaran S. — technical co-founder, full-time.</strong> B.Tech CSE with an
+      AI/ML specialisation. Three months full-time since May 2026. Every line of production code
+      to date is his own.</p>
+      <p><strong>Prior peer-reviewed research:</strong> <em>Building Tracking Resilience in ADAS:
+      A Memory-Based Approach using LC-YOLO and Temporal Buffers</em> — accepted for publication,
+      SCITEPRESS, camera-ready submitted. A different domain (computer vision / ADAS), included
+      as evidence of research-execution capability, <strong>not</strong> as evidence for
+      Eldrion's technology.</p>
+    </div>
+    <div class="col">
+      <p><strong>Athithya — Chief Business Officer, co-founder, part-time alongside other
+      work.</strong> Owns the go-to-market side.</p>
+      <div class="callout warnb">
+        <p style="margin:0"><strong>Stated rather than left to be discovered:</strong> one
+        co-founder is part-time, and the go-to-market gap is now <em>owned</em>, not closed. A
+        named part-time co-founder is not proven distribution.</p>
+      </div>
+      <p><strong>Status, plainly:</strong> the company is not yet incorporated — Chennai
+      registration is in progress. There is no DPIIT recognition, no filed patent, and
+      <strong>zero paying customers and zero confirmed users.</strong> Everything on slide 4 is
+      built; none of it is sold.</p>
+    </div>
+  </div>
+  <div class="num">09</div>
+</section>
+
+<!-- 10 ────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">The ask</div>
+  <h2>A PATHFINDER seat — and the research time to answer slide 6.</h2>
+  <div class="cols">
+    <div class="col">
+      <p><strong>What we are asking iTNT for:</strong> a place in PATHFINDER incubation. We meet
+      its published bar today — TRL 3 and above, with a working prototype past MVP.</p>
+      <p><strong>What we would use it for, in priority order:</strong></p>
+      <ul>
+        <li><strong>Run the span-selection ranker experiment</strong> — expand labels beyond the
+        three corpora we hold, train, and benchmark leave-one-repository-out against the
+        deterministic filter. This is the TRL 1–3 work that turns slide 6 from a measured
+        problem into a measured result.</li>
+        <li><strong>Label a document-corpus holdout.</strong> Every precision number we own comes
+        from a single medium. Nothing else converts that acknowledged gap into a measurement.</li>
+        <li><strong>Clearances and legal help</strong> — incorporation, DPIIT recognition, and the
+        provisional filing are all pending and all on the critical path.</li>
+        <li><strong>First real users.</strong> The product is built and unsold; that is the gap
+        that incubation is actually for.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <table>
+        <tr><th>Item</th><th>Status</th></tr>
+        <tr><td>Working prototype / MVP</td><td><span class="tag yes">MET</span> deployed and tested</td></tr>
+        <tr><td>TRL 3+</td><td><span class="tag yes">MET</span></td></tr>
+        <tr><td>Incorporation</td><td><span class="tag no">IN PROGRESS</span> Chennai</td></tr>
+        <tr><td>DPIIT recognition</td><td><span class="tag no">NOT GRANTED</span> application drafted</td></tr>
+        <tr><td>Provisional patent</td><td><span class="tag no">NOT FILED</span> disclosure drafted</td></tr>
+        <tr><td>Revenue / users</td><td><span class="tag no">ZERO</span></td></tr>
+      </table>
+      <p style="margin-top:5mm"><strong>Funding ask:</strong> to be set by the founders against
+      the programme's own instrument — we would rather name a number that matches what iTNT
+      actually offers at this stage than anchor on a round figure.</p>
+    </div>
+  </div>
+  <div class="num">10</div>
+</section>
+
+<!-- 11 ────────────────────────────────────────────────────────── -->
+<section class="slide">
+  <div class="kicker">Appendix · what is not done</div>
+  <h2>The list we keep so a reviewer does not have to find it.</h2>
+  <div class="cols">
+    <div class="col">
+      <ul>
+        <li><strong>No user has been confirmed.</strong> The product was sent to one prospective
+        design partner on 2026-07-28; installation and usage were never verified. The honest
+        external-user count is zero.</li>
+        <li><strong>Extraction does not generalise yet</strong> — slide 6. The ranker that might
+        fix it is designed, not run.</li>
+        <li><strong>Three of four research probes failed their own gates</strong> — slide 7 — and
+        each ships wired into nothing. There is no policy gateway and no
+        zero-knowledge-verified compilation in the product.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <ul>
+        <li><strong>Every precision figure we hold is single-medium</strong> (forge threads). We
+        have never measured precision on a document corpus and will not quote one until a
+        labelled holdout exists.</li>
+        <li><strong>Two connectors are implemented and tested against documented payload shapes
+        but never exercised against a live workspace</strong> (Confluence, Jira, Slack fetch).</li>
+        <li><strong>Certification identity is local</strong> today: the approval chain proves
+        self-consistency, not authorship, until hardware key signing binds it.</li>
+      </ul>
+      <p style="margin-top:2mm"><strong>Why this slide exists:</strong> the whole product is an
+      argument that claims should carry their evidence. A deck that did not hold itself to that
+      would be arguing against its own thesis.</p>
+    </div>
+  </div>
+  <div class="num">11</div>
+</section>
