@@ -47,7 +47,10 @@ _DENIES_IMPLEMENTATION = re.compile(r"no implementation in either repository", r
 # 0.091 is the superseded `docs/yc/metrics.md` figure S-IN1 deliberately refused to carry.
 # A number no longer true of the code must never reach an attorney or a government form.
 FILING_DOCS = ("docs/patent", "docs/itnt", "docs/yc")
-STALE_FLASK_PRECISION = "0.091"
+# Not the literal "0.091": positioning.md rounded the same superseded figure to "0.09" and
+# slipped past an exact-match guard while the paragraph's own answer said 0.058. Any 0.09x
+# is the stale number — no measurement in this repo produces one.
+STALE_FLASK_PRECISION = re.compile(r"0\.09\d*")
 
 
 @pytest.fixture(scope="module")
@@ -135,16 +138,17 @@ def test_section_3k_argument_is_made_explicitly(text: str) -> None:
 
 
 def test_no_stale_flask_precision_in_filing_documents() -> None:
-    """0.058 is what the code pins; 0.091 is the superseded figure (see FILING_DOCS)."""
+    """0.058 is what the code pins; any 0.09x is the superseded figure (see FILING_DOCS)."""
     offenders = []
     for folder in FILING_DOCS:
         root = REPO / folder
         if not root.exists():
             continue
         for path in root.rglob("*.md"):
-            if STALE_FLASK_PRECISION in path.read_text(encoding="utf-8"):
-                offenders.append(str(path.relative_to(REPO)))
+            hit = STALE_FLASK_PRECISION.search(path.read_text(encoding="utf-8"))
+            if hit:
+                offenders.append(f"{path.relative_to(REPO)} ({hit.group()})")
     assert not offenders, (
-        f"filing-bound docs cite the superseded flask precision {STALE_FLASK_PRECISION} "
-        f"where the code pins 0.058: {sorted(offenders)}"
+        "filing-bound docs cite a superseded flask precision where the code pins "
+        f"0.058: {sorted(offenders)}"
     )

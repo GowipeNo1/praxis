@@ -39,6 +39,24 @@ your team's rules — not the internet's average of them. Today it either doesn'
 have them, or it "remembers" them probabilistically with no way to prove where a
 rule came from or who stands behind it.
 
+## Who this is for (ADR-0025)
+
+A **50–500 person engineering org**, sold to tech leads and architects — the people
+accountable for conventions they cannot enforce across a team's agents.
+
+With one precondition we state up front rather than discover during onboarding: **the team's
+governance knowledge has to be written as structured normative prose** — ADR / RFC /
+CONTRIBUTING / handbook *shape*: a rule, a reason, a decision. That shape is what the
+extractor handles, and it is a property of how a team writes, not of where they write it.
+Well-run issue threads qualify; a large but purely descriptive `docs/` tree does not.
+
+This is a measured boundary, not a preference. On `astral-sh/ruff`, whose maintainers argue
+conventions out in issue comments, extraction precision is **0.750**. On `pallets/flask` and
+`expressjs/express` — the same connector, the same source type, casual discussion instead of
+normative prose — it is **0.058** and **0.0**. Widening that boundary is our stated research
+programme (span-selection ranking); until it lands, a team outside the boundary gets an
+honest warning at onboarding, not a silent 0.058.
+
 ## What we actually built (verified 2026-07-26, not aspirational)
 
 **Shipped and running today:** a deployed serving gateway on Cloud Run (`/health`
@@ -322,18 +340,26 @@ members' agents pull and execute, and only the owner can write. Verified by test
 that a member reads the certified skill but cannot push, that a non-member is
 forbidden everywhere, and that only an owner may add members.
 
-**"Your own numbers say extraction precision drops to 0.09 on a repo you didn't
+**"Your own numbers say extraction precision drops to 0.058 on a repo you didn't
 tune on. Isn't that fatal?"**
 It would be, if extraction were the product. We hand-labeled 44 flask spans and
 published the number against ourselves: **0.750 precision on ruff (in-sample),
-0.058 on flask.** The filter overfits the repo it was tuned on. Three reasons that
-is a cost, not a kill: (1) low precision costs a certifier *review time* — it never
+0.058 on flask, 0.0 on express.** Four reasons that is a cost, not a kill: (1) low
+precision costs a certifier *review time* — it never
 produces an unfaithful claim, because faithfulness is a substring check, not a
 judgment; (2) it is precisely the layer we say commoditizes — the LLM judge tier
-already gets 1.000 precision at 0.778 recall on the same holdout, and a
-correlation-aware label model is the next rung; (3) a named human is the filter of
-last resort by design. What would be fatal is a *certification* defect. There
-isn't one: served ⇔ certified ⇔ hashed, enforced mechanically.
+already gets 1.000 precision at 0.778 recall on the same holdout; (3) a named human is
+the filter of last resort by design; (4) **we know exactly which corpora it holds on, and
+we sell to those** — see "Who this is for." What would be fatal is a *certification*
+defect. There isn't one: served ⇔ certified ⇔ hashed, enforced mechanically.
+
+We also know what *won't* fix it, because we tried. Lexical reject rules move flask
+0.045 → 0.058 and stop; the residual false positives use the same markers as real
+conventions. A correlation-aware label model — the obvious next rung, already built — is
+confidently wrong off-corpus, estimating ~0.92 on flask against a direct 0.058, because
+the failure mode is base-rate collapse rather than the conditional-independence violation
+it corrects. That negative result is the reason the next rung is a learned span-selection
+ranker, and it is the unresolved technical uncertainty our deep-tech filing rests on.
 
 **"The codebase is two weeks old. Isn't that a red flag?"**
 Work started May 2026; the current codebase's first commit is 2026-07-22, and we
@@ -399,14 +425,17 @@ demo Beat 4** rather than shipping a placeholder.*
 
 Three things are not done, and the application says so:
 
-1. **Extraction generalizes poorly** — 0.750 (ruff, in-sample) vs 0.058 (flask).
-   Measured and published, not assumed. See the prepared answer above.
-2. **The cloud workspace currently served holds no certified skills** — it is a
-   code-graph brain, so `ask` over it returns structural facts rather than governed
-   rules. A rebuild-and-push fixes it; until then no cloud demo is recorded.
-3. **No revenue, no paying users — first external usage starts 2026-07-27.** Design
-   partner: Kenesis (kenesis.ai), onboarded, begins tomorrow. Pipeline: five
-   independent developers employed at companies including Commvault, in talks —
-   individuals, not company deals, and we say so. Founder-as-first-client is real
-   and instrumented; the skill-read counter reports partner usage the day it
-   happens.
+1. **Extraction generalizes poorly** — 0.750 (ruff, in-sample) vs 0.058 (flask), 0.0
+   (express). Measured and published, not assumed. As of ADR-0025 this is answered by
+   scoping rather than solved: we sell to the corpus shape it holds on, say so up front,
+   and treat widening it as the research programme. See the prepared answer above.
+2. **The onboarding corpus-shape pre-check is not built.** ADR-0025 requires a partner to
+   be *told* when their corpus is outside the boundary. Today that is a human judgment at
+   onboarding, not a mechanism — and the obvious automatic signal ("do they have a `docs/`
+   directory") is already falsified, since all three measured corpora are issue threads.
+   Scoped as S-ICP1, eval-first, with a kill criterion.
+3. **No revenue, no paying users.** Design partner: Kenesis (kenesis.ai) — praxis was sent
+   2026-07-28; installation and usage are **not confirmed**, so the honest count of external
+   users is zero. Pipeline: five independent developers employed at companies including
+   Commvault, in talks — individuals, not company deals, and we say so. Founder-as-first-client
+   is real and instrumented; the skill-read counter reports partner usage the day it happens.

@@ -108,7 +108,16 @@ upper bound for this hardware, not a floor for the technique. 228 claims were av
 **Consequence:** wired into nothing. `praxis build`, the artifact format and the gateway are
 untouched. **No material may claim zkVM-verified compilation.**
 
-### 1.4 Extraction precision does not survive a corpus change — S-R11
+### 1.4 Extraction precision does not survive a corpus change — S-R11 — RESOLVED BY SCOPING 2026-08-01
+
+> **Founder call, ADR-0025: narrow the ICP rather than build the ranker.** The ceiling below
+> is unchanged and stays published; what changed is that we now sell only to the corpus shape
+> it holds on, and say so up front. **The requested framing was corrected in the ADR:** all
+> three corpora below are GitHub issue/PR threads, so the predictor is the *register* of the
+> prose (ADR/RFC-shaped normative rationale vs casual discussion), **not** the document
+> format — a "does it have `docs/`" pre-check would have passed all three and predicted
+> nothing. The span-selection ranker is now the stated research programme, not a dependency.
+> Residual obligation: the onboarding pre-check is **not built** — see S-ICP1.
 
 | Corpus | Precision | Note |
 |---|---|---|
@@ -490,10 +499,12 @@ Each holds until the item beside it is closed. Breaking one is an invariant-3 vi
 Six of these were closed by S-IN1b (§7.1). Remaining: #7, #10, #14 in §7.2, and the
 eldrion.in/docs redeploy (§5).
 
-**P1 — the product's defining unknown.** §1.4. Either the span-selection ranker closes the
-corpus-shape dependence, or the ICP narrows to structured-docs repositories. Both are
-legitimate; the answer determines what the product *is*, and an incubation application is
-much stronger with it answered.
+**P1 — the product's defining unknown.** §1.4. ~~Either the span-selection ranker closes the
+corpus-shape dependence, or the ICP narrows to structured-docs repositories.~~
+**ANSWERED 2026-08-01 — founder narrowed the ICP (ADR-0025).** The ranker becomes the stated
+research programme and the deep-tech filing's unresolved technical uncertainty; the negative
+result is the evidence. What P1 leaves behind is **S-ICP1**, the onboarding pre-check that
+makes the narrowing a mechanism instead of a slogan.
 
 **P2 — one physical action.** Chain A. Plug in a FIDO2 key and touch it once; four recorded
 limits in §4 lift together.

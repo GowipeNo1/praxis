@@ -36,9 +36,10 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 17. ~~**S-IN3d**~~ — DONE 2026-07-31 (`ece433b`, ADR-0015); the zkVM probe ran end to end and **all three ADR-0015 clauses are MET on a real, non-dev-mode RISC Zero 3.0.6 receipt** — a verifier holding only `{receipt, public claim text, image id}` accepts 100 proved claims and rejects an altered claim, a corrupted receipt, and the *thorough lie* (journal + public claims rewritten together, caught only by the proof). **The measured cost is the finding:** 100 claims / 265KB of source → **566s proving, 3.18M cycles, 4 segments, 1.11MB receipt** on 12 cores — **≈5.7s and ≈11KB of receipt per claim**, against a real brain of ~190K served claims (the ADR-0016 base-rate figure). That is ~12 CPU-days and ~2TB of receipts per full brain, so **ADR-0015's own kill criterion fires: this does not integrate at real claim volume**, and the probe ships wired into nothing (`praxis build`, the artifact format and the gateway untouched). **Second limit:** what is proved is *"I held a text whose SHA-256 is D and this claim occurs in it verbatim"* — the digest binds evidence the verifier never sees, so the receipt proves the substring-check ran, **not that D is the real source chunk**; that binding is S-X4's attestation, and joining the two is unbuilt. **Third:** RISC Zero does not build on Windows — the whole zkVM half runs in WSL and its evals skip (loudly) without it
 18. ~~**S-M2**~~ — DONE 2026-07-31 (`14d5341` + praxis-cli `070954d`); gate MET on all four clauses — owner lists, a removed member's next `/pull` and `/mcp` are 403 with no session flush, and a *member* is 403 on both list and remove. Security-reviewer pass clean of CRITICAL/HIGH. **Two limits travel with it:** the `members.json` read-modify-write is thread-safe but **not cross-process atomic**, so on a multi-instance deployment a concurrent add can resurrect a just-removed member (owner-triggered only; `ponytail:` note + upgrade trigger recorded); and removal revokes *authorization*, not the brain a member already pulled to their own disk. **The S-M track now has only S-M3 open, and it is founder-gated**
 19. ~~**S-IN1b**~~ — DONE 2026-07-31 (`668852c`); gate MET on all five clauses. The patent disclosure's §9 denied code that exists — an attorney-facing falsehood with a 24-hour fuse — and is now enforced by the traceability suite. Section 3(k) posture added. Stale figures corrected repo-wide (flask **0.058**, not 0.091; 24 ADRs; 558+1,213 tests) and the design-partner overclaim struck from the government form draft. **Residual:** ADR-0017's historical text still cites 0.091
-20. **S-ZK1 / S-NS1 / S-DORA1** — gated builds. **S-ZK1: CLOSED by founder call 2026-07-31** — asked to open it, presented with the two conflicting re-scopes (SPRINTS.md's "ZK design scoped to the class the filter missed" vs ADR-0016's Gate result "classification by meaning first"), the founder chose to keep it closed rather than pick either. Not a probe result; a scope decision. Reopening requires a fresh founder call that also picks the scope. **S-NS1** stays closed on S-IN3c's result. **S-DORA1** still opens only on its own Phase 0
-21. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
-22. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
+20. **S-ICP1** — onboarding corpus-shape pre-check (ADR-0025). **OPEN, eval-first, next in line.** The founder narrowed the ICP to structured-governance-prose corpora on 2026-08-01; this sprint is what turns that from positioning into a mechanism, so a partner outside the boundary is *told* instead of silently receiving 0.058 precision. See below
+21. **S-ZK1 / S-NS1 / S-DORA1** — gated builds. **S-ZK1: CLOSED by founder call 2026-07-31** — asked to open it, presented with the two conflicting re-scopes (SPRINTS.md's "ZK design scoped to the class the filter missed" vs ADR-0016's Gate result "classification by meaning first"), the founder chose to keep it closed rather than pick either. Not a probe result; a scope decision. Reopening requires a fresh founder call that also picks the scope. **S-NS1** stays closed on S-IN3c's result. **S-DORA1** still opens only on its own Phase 0
+22. **S-IN2 (part 2) / S-IN4** — DPIIT deep-tech application + iTNT/TANSEED/IVP/IITMIC grant applications, filed on accumulated probe evidence
+23. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
 
 **Founder-gated — only open if a partner actually asks (scope-honesty gate already recorded in each sprint):** S-K6 (Drive/Gmail), S-M3 (live co-presence).
 
@@ -312,6 +313,52 @@ An audit of the whole track at S-R8 close found items that **no sprint owned**. 
 - **Work:** `praxis connect` (and `--remote`) wired into a real client; verify the served brain answers with citations through the agent; confirm the **skill-read counter** increments per read — the "executions/week" number the partner kit tells partners to measure, currently the only claimed metric with no verified source; check MCP protocol compliance and behaviour when the brain is absent, stale, or unreachable.
 - **Guardrail:** **never touch** `PROTOCOL_VERSION` / `BRAIN_FORMAT_VERSION` / `BRAIN_SCHEMA_VERSION` — compatibility contracts (per S-A).
 - **Gate:** a real agent answers a question from a certified skill with a working permalink; the counter increments and is readable; disconnect / stale-brain / no-brain paths degrade with a clear message rather than a traceback.
+
+## S-ICP1 — onboarding corpus-shape pre-check (OPEN, opened 2026-08-01, ADR-0025)
+
+**Why it exists.** The founder resolved `docs/GAPS.md` §10 P1 by narrowing the ICP rather
+than building the span-selection ranker. A narrowing that lives only in positioning is a
+slogan: a partner whose conventions exist as casual discussion still gets **0.058** precision
+and nothing tells them. That is the failure mode this repo treats as worst — something
+reporting success for work it did not do (S-R6's whole thesis). This sprint is the mechanism
+that makes ADR-0025 true.
+
+**Read the correction in ADR-0025 before designing anything.** The narrowing was requested as
+"structured-**docs** repos" and the evidence does not support that framing. **All three
+measured corpora are GitHub issue/PR threads** — `data/cache/{ruff,flask,express}` each hold
+`threads/` and nothing else, and both labeled holdouts cite only `/issues/` and `/pull/`
+URLs. ruff scored 0.750 *on threads*. The variable is the **register** of the prose
+(ADR/RFC-shaped normative rationale vs casual discussion), not the document format or the
+connector. **The obvious pre-check is therefore already falsified**: "does this repo have a
+`docs/` directory" passes all three and predicts nothing. Any sprint that ships that signal
+has not read its own evidence.
+
+**Eval-first, and the eval already exists.** Three corpora with directly measured precision —
+ruff 0.750, flask 0.058, express 0.0 — are the whole validation set, cached locally. A
+candidate signal must be computable from what is observable *before* extraction runs and must
+rank ruff above both others. Baseline that ordering as a regression test before implementing
+any scorer.
+
+**Gate:**
+1. A candidate corpus-shape signal is specified, justified without reference to the three
+   specific corpora (the standing anti-eval-gaming rule), and baselined as a RED test.
+2. It ranks `ruff` above `flask` and `express`. A signal that cannot is reported as a failed
+   probe, not tuned until it passes.
+3. Onboarding surfaces the result as a **warning, not a refusal** — ADR-0025 §4. A partner may
+   knowingly proceed; what is unacceptable is proceeding uninformed.
+4. Any material describing the pre-check states that **three points is a hypothesis, not a
+   proven predictor**, and quotes no separation figure as an accuracy.
+
+**Kill criterion, stated before it runs.** If no candidate signal separates the three measured
+corpora, the pre-check ships as founder-reviewed onboarding *guidance* — a documented question
+the founder asks a prospect — rather than a computed score. That is a legitimate outcome and
+gets recorded as a negative result under S-R11's precedent, not quietly dropped.
+
+**Explicitly out of scope:** the span-selection ranker (that is the research programme
+ADR-0025 defers, not this sprint), and any re-tuning of the lexical filter (A2 established
+the ceiling; ADR-0025 accepts it).
+
+---
 
 ## S-R11 — cross-repo extraction precision: the escalation rung (OPTIONAL, founder-gated) — CLOSED 2026-07-27
 
