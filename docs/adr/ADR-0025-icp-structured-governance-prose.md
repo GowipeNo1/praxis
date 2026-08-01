@@ -57,9 +57,14 @@ purely descriptive `docs/` tree is not.
 ## Decision
 
 **The ICP is a corpus whose governance knowledge is carried in structured normative prose —
-ADR / RFC / CONTRIBUTING / handbook *shape* — irrespective of which connector it arrives
-through.** Out of scope, until a mechanism exists that measurably handles it: corpora whose
-conventions exist only as casual discussion.
+ADR / RFC / CONTRIBUTING / handbook *shape*.** Out of scope, until a mechanism exists that
+measurably handles it: corpora whose conventions exist only as casual discussion.
+
+*(This sentence originally ended with a clause asserting that the criterion held independently
+of the connector a corpus arrives through. That clause is **struck** — see the Amendment below.
+Register remains the ICP criterion; **medium is a second dimension**, and the two are not
+separable in practice. The struck wording is deliberately not reproduced anywhere in this file,
+so that a grep for it is a reliable check that the claim is gone.)*
 
 1. **Positioning states the limit rather than burying it.** `docs/yc/positioning.md` and the
    India/DPIIT track both name the corpus-shape precondition. The published measured numbers
@@ -106,6 +111,58 @@ conventions exist only as casual discussion.
 - A partner-corpus shape check belongs in onboarding material before the next design-partner
   conversation, not after.
 
+## Amendment (2026-08-01) — register **and medium**, because S-ICP1 measured the difference
+
+Founder call, on evidence produced by the sprint this ADR scoped. The original Decision held
+that register alone fixed the ICP and that the connector a corpus arrived through was
+immaterial. S-ICP1 measured that claim and it does not hold.
+
+**What was measured.** The pre-check's signal — rule-and-reason coupling within one sentence —
+across every corpus available:
+
+| Corpus | Medium | Density |
+|---|---|---|
+| `astral-sh/ruff` | forge threads | 0.0806 |
+| `expressjs/express` | forge threads | 0.0533 |
+| `pallets/flask` | forge threads | 0.0345 |
+| **praxis `docs/adr`** | **markdown documents** | **0.0119** |
+
+praxis's own ADR corpus is the literal shape this ADR names, and it scores **lowest of
+everything measured** — below both corpora this ADR classifies as out of scope. Not a
+granularity artifact: the ADR corpus is *finer*-chunked than ruff (217 vs 361 median chars).
+
+**Why.** Normative rationale is a rule joined to its reason, but the two media *join* them
+differently. A thread comment writes "we should X because Y" in one breath. A document
+separates them by design — rule under `## Decision`, reason under `## Context` — which is what
+makes it a good document. **The format that best embodies rule-plus-reason is precisely the one
+that destroys the within-sentence coupling.** Register is carried by different surface
+structure in each medium, so a detector tuned to one medium's structure is blind in the other.
+
+**The amendment, stated narrowly, because the evidence is narrow.**
+
+1. **Register remains the ICP criterion. Medium is a second, non-separable dimension:** it
+   determines how the register is *realised on the surface*, and therefore whether any given
+   detector can see it. The ICP is a (register, medium) pair, and a claim about the boundary is
+   meaningless without naming both.
+2. **This does NOT put document corpora out of the ICP, and no material may read it that way.**
+   The opposite evidence stands: the founder-as-first-client S-C run succeeded on
+   `eldrion-architecture`'s real ADRs, and this ADR's own Consequences endorse S-K3's
+   Confluence-first ordering on exactly that ground. What was measured is that our *detector*
+   inverts across media — not that our *extractor* does.
+3. **The measurement that would settle it has never been made:** extraction precision on a
+   document corpus. Every measured precision figure we hold (0.750 / 0.058 / 0.0) comes from
+   forge threads. Until a labelled document holdout exists, the document half of the ICP rests
+   on one qualitative success, not on a number — and no material may quote a precision figure
+   as evidence for it.
+4. **Consequently the pre-check is scoped to the medium it was baselined on** (`--cache`), and
+   on any other source it reports that it did not run and why. Warning there produced a false
+   alarm on an ADR-shaped corpus — the best possible input — which is worse than no alarm,
+   because it teaches a partner the warning means nothing.
+
+**What this costs.** The ICP is no longer stated in a single sentence, and a partner-facing
+answer must now name the medium as well as the register. That is a real cost and it is the
+correct one: the one-sentence version was wrong.
+
 ## Enforcement points
 
 - `docs/yc/positioning.md` — the corpus-shape precondition is stated in the prepared answer
@@ -114,3 +171,10 @@ conventions exist only as casual discussion.
   `docs/patent`, `docs/itnt`, `docs/yc`; extended here to catch the `0.09` near-miss that
   the `0.091` guard did not.
 - `docs/GAPS.md` §1.4, §10 P1 — marked resolved by this ADR, with the resolution named.
+- `tests/test_corpus_shape.py::test_adr_0025_does_not_claim_connector_independence_the_code_denies`
+  — fails if this ADR ever re-asserts connector-independence while
+  `corpus_shape.CALIBRATED_SOURCES` scopes detection to one connector. A governance doc
+  asserting the opposite of its own implementation is the S-IN1b defect class; this pins it.
+- **Open, and named rather than left implicit:** a labelled document-corpus holdout, which is
+  the only thing that converts the Amendment's clause 3 from an acknowledged gap into a
+  measurement.

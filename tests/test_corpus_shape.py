@@ -286,6 +286,27 @@ def test_build_does_not_warn_on_a_source_the_check_is_not_calibrated_for(
         f"{result.stderr}")
 
 
+# ── ADR-0025 must not assert what the code contradicts (S-IN1b genre) ─────────
+
+def test_adr_0025_does_not_claim_connector_independence_the_code_denies() -> None:
+    """ADR-0025 originally read "irrespective of which connector it arrives
+    through". `CALIBRATED_SOURCES` is now a proper subset of `SOURCES`, i.e. the
+    code says detection IS connector-dependent. A governance doc asserting the
+    opposite of its own implementation is the exact defect S-IN1b existed to catch,
+    so it is pinned here rather than left to be noticed by a reader who trusts it.
+    """
+    from praxis.connectors.sources import SOURCES
+    from praxis.eval.corpus_shape import CALIBRATED_SOURCES
+
+    assert CALIBRATED_SOURCES < set(SOURCES), "detection is no longer source-scoped"
+    adr = (Path(__file__).parent.parent / "docs" / "adr"
+           / "ADR-0025-icp-structured-governance-prose.md").read_text(encoding="utf-8")
+    assert "irrespective of which connector" not in adr, (
+        "ADR-0025 still claims connector-independence while the code scopes "
+        "detection to one connector")
+    assert "medium" in adr.lower(), "the amendment naming medium is missing"
+
+
 # ── Gate clause 4 — a hypothesis, never an accuracy ───────────────────────────
 
 def test_material_states_hypothesis_and_quotes_no_accuracy() -> None:
