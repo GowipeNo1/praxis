@@ -8,9 +8,21 @@ as a single command). Drop a file in commands/ — no registration list.
 from __future__ import annotations
 
 import importlib
+import sys
 from pathlib import Path
 
 import typer
+
+# Every command's output routes through here, so the encoding guard belongs here
+# rather than in each of them. `build`, `update`, `verify` and `precheck` all print
+# ✓ / ⚠ / → / …, none of which exist in cp1252: on a legacy Windows console that is
+# a UnicodeEncodeError traceback and a non-zero exit, i.e. a command that did its
+# work and then reported failure. errors="replace" means a console that genuinely
+# cannot render a glyph degrades to "?" instead of crashing — load-bearing for
+# `precheck`, where a crash would turn ADR-0025 §4's warning into a refusal.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
 
 app = typer.Typer(
     name="praxis",

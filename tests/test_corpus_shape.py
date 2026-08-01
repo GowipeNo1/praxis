@@ -1,0 +1,151 @@
+"""S-ICP1 — the onboarding corpus-shape pre-check (ADR-0025 §3).
+
+PRE-REGISTRATION. Everything below the horizontal rule was written and committed
+to before the candidate signal was computed on any corpus even once. The standing
+anti-eval-gaming rule says a mechanism must be justifiable without reference to the
+three labeled corpora; selecting a winner from several candidates *after* seeing
+three data points would be tuning by selection, so exactly one signal is
+pre-registered and whatever it measures is the result.
+
+────────────────────────────────────────────────────────────────────────────────
+
+THE CANDIDATE SIGNAL: normative-rationale density.
+
+    The fraction of authored turns in a corpus that contain at least one sentence
+    carrying BOTH a deontic marker AND a rationale connective.
+
+Justification, from the definition of the register and not from the corpora.
+ADR-0025 fixed the ICP as corpora whose governance knowledge is written as
+*structured normative rationale* — the ADR/RFC shape: context, decision,
+consequence. That shape is a standing rule joined to the reason for it. A rule
+with no reason is a bare assertion; a reason with no rule is narration. Both
+ingredients occur separately and abundantly in casual discussion, which is
+precisely why span-level lexical rules cannot separate the two registers (S-R11,
+A2: the residual false positives are linguistically identical to real
+conventions). The *conjunction*, within a single sentence, is a different axis
+from anything the extractor scores: `providers/conversation.py` scores marker
+words, process verbs and team subjects, and imposes no rationale requirement
+anywhere. So this is a new measurement, not the failed filter re-run at corpus
+scale.
+
+Observable before extraction runs: yes. It reads ingested chunk text only — no
+claims, no judge, no LLM, no network.
+
+Already-falsified alternative, not re-proposed: "does the repo have a `docs/`
+directory" passes all three corpora and predicts nothing (ADR-0025).
+
+THE GATE THIS FILE ENFORCES (docs/SPRINTS.md S-ICP1):
+  1. the signal is specified, justified corpus-independently, baselined RED  — this docstring + RED run
+  2. it ranks ruff above flask and express                                   — test_ranks_*
+  3. onboarding warns, it does not refuse                                    — test_warns_*
+  4. no separation figure is quoted as an accuracy; three points is a
+     hypothesis, not a proven predictor                                      — test_material_*
+
+VALIDATION SET, stated in full so nothing is a silent cap: the three cached
+corpora in `data/cache/` — every thread of each, nothing sampled and nothing
+dropped. ruff 40 threads, express 40, flask 8. The flask cache is a fifth the
+size of the other two; that asymmetry is a real limit on this evidence and is
+recorded rather than smoothed over.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+from typer.testing import CliRunner
+
+from praxis.connectors import github_threads
+from praxis.eval.corpus_shape import assess, render
+
+_CACHE = Path(__file__).parent.parent / "data" / "cache"
+_REPOS = {
+    "ruff": "astral-sh/ruff",
+    "flask": "pallets/flask",
+    "express": "expressjs/express",
+}
+
+
+def _score(name: str) -> float:
+    """Density over every cached thread of one corpus. No sampling."""
+    cache = _CACHE / name
+    if not (cache / "threads").exists():
+        pytest.skip(f"corpus cache {cache} not present")
+    _, chunks = github_threads.ingest(cache, "ws", _REPOS[name])
+    return assess(chunks).density
+
+
+# ── Gate clause 2 — the ranking, which is the whole probe ─────────────────────
+
+def test_ranks_ruff_above_flask() -> None:
+    ruff, flask = _score("ruff"), _score("flask")
+    assert ruff > flask, f"ruff {ruff:.4f} !> flask {flask:.4f}"
+
+
+def test_ranks_ruff_above_express() -> None:
+    ruff, express = _score("ruff"), _score("express")
+    assert ruff > express, f"ruff {ruff:.4f} !> express {express:.4f}"
+
+
+# ── The coupling rule itself: rule AND reason, not either alone ───────────────
+
+def test_rule_with_reason_counts() -> None:
+    assert assess(["We always squash before merging, because the history stays bisectable."]).coupled == 1
+
+
+def test_rule_without_reason_does_not_count() -> None:
+    assert assess(["We always squash before merging."]).coupled == 0
+
+
+def test_reason_without_rule_does_not_count() -> None:
+    assert assess(["The build broke because the lockfile was stale."]).coupled == 0
+
+
+def test_rule_and_reason_in_different_sentences_do_not_count() -> None:
+    """Sentence-scoped on purpose: adjacency is not justification."""
+    text = "We always squash before merging. The release broke because CI was red."
+    assert assess([text]).coupled == 0
+
+
+# ── The limit that came with the result, pinned so it cannot be overclaimed ───
+
+def test_signal_does_not_order_the_out_of_region_corpora_by_precision() -> None:
+    """express measured 0.0 extraction precision and flask 0.058, yet express
+    scores HIGHER on this signal. The gate asks for in-ICP above out-of-ICP, which
+    holds; it does not ask for — and this does not deliver — a ranking that tracks
+    precision. Density is not a proxy for precision. If this ever flips, read this
+    docstring before claiming the signal got better."""
+    assert _score("express") > _score("flask")
+
+
+# ── Gate clause 3 — warn, never refuse (ADR-0025 §4) ──────────────────────────
+
+def test_assessment_of_an_out_of_region_corpus_warns() -> None:
+    a = assess(["The build broke because the lockfile was stale."] * 10)
+    assert not a.in_measured_good_region
+    assert "warn" in render(a).lower()
+
+
+def test_precheck_exits_zero_on_an_out_of_region_corpus(tmp_path: Path) -> None:
+    """A partner may knowingly proceed. A non-zero exit would be a refusal."""
+    from praxis.app import app
+
+    cache = tmp_path / "threads"
+    cache.mkdir(parents=True)
+    (tmp_path / "threads" / "1.json").write_text(
+        '{"issue": {"number": 1, "title": "t", "html_url": "https://x/1",'
+        ' "user": {"login": "u"}, "created_at": "", "state": "open",'
+        ' "body": "The build broke because the lockfile was stale."}, "comments": []}',
+        encoding="utf-8",
+    )
+    result = CliRunner().invoke(app, ["precheck", str(tmp_path)])
+    assert result.exit_code == 0, result.output
+    assert "warn" in result.output.lower()
+
+
+# ── Gate clause 4 — a hypothesis, never an accuracy ───────────────────────────
+
+def test_material_states_hypothesis_and_quotes_no_accuracy() -> None:
+    text = render(assess(["We always squash before merging, because history stays bisectable."]))
+    assert "hypothesis" in text.lower()
+    for banned in ("accuracy", "accurate", "% accurate", "predicts correctly"):
+        assert banned not in text.lower(), f"pre-check output claims {banned!r}"
