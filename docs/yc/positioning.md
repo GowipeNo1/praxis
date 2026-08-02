@@ -399,7 +399,7 @@ on it.
 **"Founder risk?"**
 Two co-founders as of 2026-08-02: Prabhakaran S., technical — B.Tech CSE with an
 AI/ML specialization, full-time, and every line of production code to date is his
-own; and Athithya, CBO, holding equity. **Athithya is part-time, alongside other
+own; and Athithya S A, CBO, holding equity. **Athithya S A is part-time, alongside other
 work** — say that before anyone asks, because "we added a CBO" without it invites
 the assumption of two full-time founders. The engineering side is covered and
 demonstrated; **the go-to-market gap is now owned rather than closed** — a named

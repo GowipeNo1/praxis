@@ -178,8 +178,8 @@ a growth-VC reader (different from the YC deck's emphasis order):
    never evidence for Eldrion's technology; don't let either drift into the Stage B
    technology section. State the part-time commitment rather than letting "two
    co-founders" imply two full-time people; a panel that finds it later reads it as
-   concealment. **[TODO — founder]:** Athithya's legal name spelling for incorporation
-   (IEEE has "Athithya S A"; the contact record differs) and his join date.
+   concealment. Legal name confirmed 2026-08-03: **Athithya S A**, matching the IEEE author
+   record. **[TODO — founder]:** his join date.
    Prior peer-reviewed research: "Building Tracking Resilience in ADAS: A
    Memory-Based Approach using LC-YOLO and Temporal Buffers" (Prabhakaran S. et
    al.) — accepted for publication, SCITEPRESS, camera-ready submitted. A

@@ -1,0 +1,55 @@
+# Customise this file — no code changes needed
+
+# Startup India public search API (https://api.startupindia.gov.in/sih/api/noauth/search/profiles)
+# filtered to sector IDs that correspond to deep-tech domains. Add/remove names to retune scope —
+# see scraper/sources/startupindia.py:DEEPTECH_SECTORS for the name -> id map.
+deeptech_sectors:
+  - "Machine Learning"
+  - "Data Science"
+  - "Big Data"
+  - "NLP"
+  - "Natural Language Processing"
+  - "Robotics"
+  - "Robotics Technology"
+  - "Robotics Application"
+  - "Space Technology"
+  - "Semiconductor"
+  - "Biotechnology"
+  - "Drones"
+  - "3d printing"
+  - "Electronics / Instrumentation"
+  - "Embedded"
+  - "Cyber Security"
+  - "Bitcoin and Blockchain"
+  - "Assistance Technology"
+
+# Filters
+filters:
+  required_keywords: []      # item must contain at least one (checked against name)
+  blocked_keywords: []       # item must not contain any
+
+# Your priorities — AI uses these for scoring
+priorities:
+  - "genuine deep-tech IP (hardware, novel algorithms, core research) over a thin software wrapper"
+  - "DPIIT-recognised (dippCertified) status is a positive signal"
+  - "later-stage validation/scaling over pure ideation, when comparable"
+
+# Storage
+storage:
+  provider: "notion"         # notion | sheets | supabase | sqlite
+
+# Feedback learning
+feedback:
+  positive_statuses: ["Saved", "Interesting", "Shortlisted"]
+  negative_statuses: ["Skip", "Not relevant"]
+
+# AI settings
+ai:
+  enabled: true
+  model: "gemini-2.5-flash"
+  min_score: 0                # filter out items below this score
+  rate_limit_seconds: 7
+  batch_size: 5
+
+# Pagination cap per sector per run (API returns 20/page) — keeps a single run bounded.
+max_pages_per_sector: 3

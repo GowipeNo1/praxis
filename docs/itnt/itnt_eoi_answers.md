@@ -4,10 +4,9 @@
 `docs/itnt/registration_answers.md`: every value is either verified in this repo or
 flagged **[TODO — founder input]**. Paste these yourself.*
 
-**The one blocker: Q11 wants a pitch deck and no deck exists.** Only an outline does
-(`docs/itnt/plan.md`, "Pitch deck outline", 8–10 slides ordered for a deep-tech reader).
-Everything else below is answerable today. **Do not submit until the deck is built** —
-Q11 is the only field with an upload that cannot be faked or deferred.
+**The deck blocker is cleared (2026-08-03).** `docs/itnt/pitch_deck.html` (print to PDF)
+and `docs/itnt/pitch_deck.pptx` are built — 11 slides, every figure traceable.
+**Nothing now blocks submission except the founder's own contact fields.**
 
 **Good news that changes the sequence:** Q1 explicitly accepts **"Individual Innovator"**
 if you are not registered yet, and Q5 asks *whether* you are a private limited rather
@@ -24,7 +23,7 @@ lands.
 
 | Option | Stated bar | Fit |
 |---|---|---|
-| **BEACON — Bootcamp** | *"define, validate, and refine the participants business concepts"*, nominal fee | **No.** This is for a concept still being defined. The pipeline is built, deployed and tested (596 tests, `tests/test_conversation_faithfulness.py`). Applying here would undersell badly |
+| **BEACON — Bootcamp** | *"define, validate, and refine the participants business concepts"*, nominal fee | **No.** This is for a concept still being defined. The pipeline is built, deployed and tested (597 tests, `tests/test_conversation_faithfulness.py`). Applying here would undersell badly |
 | **PATHFINDER — Incubation** | 12–18 months; commercialisation of developed technology, *"assistance to incubatees in finance, clearances and legal help"*, prototype development, scaling. **Equity-based** | **Best fit.** Matches the separately published bar of *"TRL 3 and above"* with a *"working prototype / MVP"*, and its legal/clearances help lands exactly on what is pending — incorporation, DPIIT recognition, the provisional filing |
 | **iAccelerate — Acceleration** | 3–4 months; *"Post MVP stage or advanced product stage and Pre-revenue stage with scalability potential"*; refine the business model and the **investment proposition**. Program cost + success fee | **Closest on paper, wrong on timing.** Post-MVP and pre-revenue describes us exactly, and it takes no equity. But its output is investor-readiness, and with **zero confirmed users** the honest gap is a first user, not a sharper pitch |
 
@@ -69,12 +68,13 @@ interest, not a term sheet, so it is reversible — but decide it deliberately.
 
 **3. Website or LinkedIn profile link**
 
-> **[TODO — founder input]**
+> **https://www.eldrion.in/**
 
-*No marketing website exists. The deployed gateway is infrastructure, not a company
-page, and linking it invites questions about a health endpoint rather than the product.
-**Your personal LinkedIn is the honest answer here** unless you want to stand up a
-one-page site first.*
+*Verified live 2026-08-03 (HTTP 200). `docs/itnt/registration_answers.md` already
+carried this domain but flagged it unconfirmed — it resolves. **Founder: confirm it
+actually describes the product**, not a placeholder landing page, before you link it;
+a panel that clicks through to a coming-soon page is worse off than one that clicks a
+LinkedIn profile.*
 
 **4. Sector**
 
@@ -98,7 +98,7 @@ this form that would be unrecoverable.*
 > Co-Founder
 
 *Not "CEO" or "Director" — there is no company to be a director of yet, and Q5 already
-says so. **"Co-Founder", not "Founder", since 2026-08-02:** Athithya joined as CBO and
+says so. **"Co-Founder", not "Founder", since 2026-08-02:** Athithya S A joined as CBO and
 co-founder holding equity, working part-time alongside other work. The form has only one
 contact field, so name Prabhakaran (technical, full-time) and mention the second
 co-founder in the pitch deck's team slide rather than trying to squeeze two people into
@@ -115,14 +115,13 @@ one field. `docs/itnt/registration_answers.md` carries the counts —
 
 **11. Pitch deck upload**
 
-> **[TODO — BLOCKING].** No deck exists.
+> **READY.** Upload `docs/itnt/pitch_deck.html` printed to PDF (landscape, margins
+> None, background graphics on), or `docs/itnt/pitch_deck.pptx` exported to PDF.
 
-*The outline is in `docs/itnt/plan.md` (8–10 slides: problem → what we built → evidence
-→ the open research question → team → ask). Two things must be right in it before it
-goes to a deep-tech panel, and both are already settled in this repo:*
+*11 slides, built 2026-08-02. Two things a deep-tech panel reads hardest, both settled:*
 
 - *Slide 3 (evidence) carries only measured numbers — ruff precision 1.000 / recall
-  0.778, 596 tests, the deployed gateway — and no user or customer count above zero
+  0.778, 597 tests, the deployed gateway — and no user or customer count above zero
   (`docs/itnt/dpiit_application.md` §B5).*
 - *Slide 4 (the open research question) is the deep-tech section and is stronger for
   being honest: the extraction ceiling on low-base-rate repositories (flask 0.058) that

@@ -255,7 +255,7 @@ in-sample figure.
 
 Two co-founders as of 2026-08-02: Prabhakaran S., technical — B.Tech CSE,
 specialization in AI/ML, full-time, and the author of every line of production code
-to date; and Athithya, CBO, holding equity and working **part-time alongside other
+to date; and Athithya S A, CBO, holding equity and working **part-time alongside other
 work**. Founder risk is
 pre-empted by shipped systems rather than slides: eldrion-os (111,678-claim live
 brain, CLI v1.9.x, 5 connectors, 280 commits — internal, no outside users) and the
