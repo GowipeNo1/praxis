@@ -165,11 +165,21 @@ a growth-VC reader (different from the YC deck's emphasis order):
    reason across sections while a thread joins them in one sentence (ADR-0025,
    amended 2026-08-01). This widens the open question rather than narrowing it —
    which is the honest deep-tech position, not a weaker one.
-5. **Team** — two co-founders. Prabhakaran S., technical, 3 months full-time since
-   May 2026, B.Tech CS/AI-ML; Athithya, CBO, holds equity, **part-time alongside other
-   work** (recorded 2026-08-02 — join date and full legal name **[TODO — founder]**).
-   State the part-time commitment rather than letting "two co-founders" imply two
-   full-time people; a panel that finds it later reads it as concealment.
+5. **Team** — two co-founders, **both with peer-reviewed research output**, which is the
+   part a TRL/novelty panel actually weighs when the company itself is months old.
+   Prabhakaran S., technical, 3 months full-time since May 2026, B.Tech CS/AI-ML; prior
+   paper *Building Tracking Resilience in ADAS…* (SCITEPRESS, accepted, camera-ready
+   submitted). Athithya S A, CBO, holds equity, **part-time — final-year student at SRM
+   Institute of Science & Technology, Chennai**; co-author (third of six) on *Real-Time
+   Detection of DDoS Detection and Mitigation by Hybrid Particle Swarm Optimization with
+   CNN and LSTM*, IEEE, ICCECE 2026, DOI `10.1109/ICCECE69715.2026.11492794` — verified
+   against Crossref 2026-08-02, title quoted exactly as published.
+   **Both papers are in other domains** — evidence of research-execution capability,
+   never evidence for Eldrion's technology; don't let either drift into the Stage B
+   technology section. State the part-time commitment rather than letting "two
+   co-founders" imply two full-time people; a panel that finds it later reads it as
+   concealment. **[TODO — founder]:** Athithya's legal name spelling for incorporation
+   (IEEE has "Athithya S A"; the contact record differs) and his join date.
    Prior peer-reviewed research: "Building Tracking Resilience in ADAS: A
    Memory-Based Approach using LC-YOLO and Temporal Buffers" (Prabhakaran S. et
    al.) — accepted for publication, SCITEPRESS, camera-ready submitted. A

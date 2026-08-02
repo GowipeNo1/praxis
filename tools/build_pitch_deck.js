@@ -1,3 +1,13 @@
+// Generates docs/itnt/pitch_deck.pptx — the same 11 slides as docs/itnt/pitch_deck.html.
+// Edit BOTH when a figure changes; the .html is the readable source, this is the editable
+// deliverable. Every number here is traceable to a file or test in this repo.
+//
+//   npm install pptxgenjs
+//   node tools/build_pitch_deck.js docs/itnt/pitch_deck.pptx
+//
+// If pptxgenjs sits in another directory's node_modules, point NODE_PATH at it:
+//   NODE_PATH=<dir>/node_modules node tools/build_pitch_deck.js <out.pptx>
+
 const pptxgen = require("pptxgenjs");
 
 const INK="111418", MID="4A5560", DIM="7B8794", LINE="DFE4E9",
@@ -249,19 +259,25 @@ function card(s, x, y, w, h, fill){
 {
   const s = slide();
   kicker(s,"Team");
-  title(s,"Two co-founders.",null,0.92,32);
+  title(s,"Two co-founders, both with peer-reviewed research output.",null,0.92,26);
   body(s,"Prabhakaran S. — technical co-founder, full-time. B.Tech CSE with an AI/ML specialisation. Three months full-time since May 2026. Every line of production code to date is his own.",
-    { x:M, y:2.5, w:5.7, h:1.2 });
-  body(s,"Prior peer-reviewed research: Building Tracking Resilience in ADAS — A Memory-Based Approach using LC-YOLO and Temporal Buffers. Accepted for publication, SCITEPRESS, camera-ready submitted. A different domain (computer vision / ADAS), included as evidence of research-execution capability, not as evidence for Eldrion's technology.",
-    { x:M, y:3.8, w:5.7, h:1.8 });
-  body(s,"Athithya — Chief Business Officer, co-founder, part-time alongside other work. Owns the go-to-market side.",
-    { x:6.9, y:2.5, w:5.78, h:0.8 });
-  card(s, 6.9, 3.45, 5.78, 1.0, "FDF6EC");
-  s.addText([{ text:"Stated rather than left to be discovered: ", options:{ bold:true, color:INK }},
-             { text:"one co-founder is part-time, and the go-to-market gap is now owned, not closed. A named part-time co-founder is not proven distribution.", options:{ color:MID }}],
-    { x:7.15, y:3.62, w:5.3, h:0.75, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
-  body(s,"Status, plainly: the company is not yet incorporated — Chennai registration is in progress. There is no DPIIT recognition, no filed patent, and zero paying customers and zero confirmed users. Everything on slide 4 is built; none of it is sold.",
-    { x:6.9, y:4.65, w:5.78, h:1.4 });
+    { x:M, y:2.25, w:5.7, h:1.1 });
+  s.addText([{ text:"Building Tracking Resilience in ADAS: A Memory-Based Approach using LC-YOLO and Temporal Buffers", options:{ italic:true, color:INK }},
+             { text:" — accepted for publication, SCITEPRESS, camera-ready submitted.", options:{ color:MID }},
+             { text:"\ncomputer vision / ADAS", options:{ color:DIM, fontFace:MONO, fontSize:8.5 }}],
+    { x:M, y:3.45, w:5.7, h:1.2, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
+  body(s,"Athithya S A — Chief Business Officer, co-founder, part-time. Final-year student, SRM Institute of Science & Technology, Chennai. Owns the go-to-market side.",
+    { x:6.9, y:2.25, w:5.78, h:1.1 });
+  s.addText([{ text:"Real-Time Detection of DDoS Detection and Mitigation by Hybrid Particle Swarm Optimization with CNN and LSTM", options:{ italic:true, color:INK }},
+             { text:" — IEEE, ICCECE 2026, 6 February 2026; third of six authors.", options:{ color:MID }},
+             { text:"\nDOI 10.1109/ICCECE69715.2026.11492794 · network-security ML", options:{ color:DIM, fontFace:MONO, fontSize:8.5 }}],
+    { x:6.9, y:3.45, w:5.78, h:1.2, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
+  card(s, M, 4.75, CW, 0.75, "FDF6EC");
+  s.addText([{ text:"Both papers are in other domains ", options:{ bold:true, color:INK }},
+             { text:"— included as evidence of research-execution capability, not as evidence for Eldrion's technology. Titles are quoted exactly as published.", options:{ color:MID }}],
+    { x:M+0.3, y:4.92, w:CW-0.6, h:0.5, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
+  body(s,"Status, plainly: one co-founder is part-time and finishing his degree, so the go-to-market gap is now owned, not closed — a named part-time co-founder is not proven distribution. The company is not yet incorporated (Chennai registration in progress). There is no DPIIT recognition, no filed patent, and zero paying customers and zero confirmed users. Everything on slide 4 is built; none of it is sold.",
+    { x:M, y:5.65, w:CW, h:1.0, fontSize:11 });
 }
 
 /* 10 ─ the ask (dark) */
