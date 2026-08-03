@@ -1,0 +1,1202 @@
+[
+ {
+  "url": "CLA.md#L9-L10",
+  "span": "This policy does not apply to [third_party](https://git.k8s.io/kubernetes/third_party)",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "fragment: 'this policy' unresolved without the surrounding section",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/automation.md#L45-L49",
+  "span": "PRs should only need to be manually re-tested if you believe there was a flake",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing PR workflow rule",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/development.md#L82",
+  "span": "These issues should always be submitted with (in decreasing order of value):",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "list-header fragment; the rule is in the list that follows",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/development.md#L312-L313",
+  "span": "**Note:** If you are running macOS, you may need to use the `pip3`",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "environment-specific tooling how-to",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/development.md#L494-L497",
+  "span": "This file defines what version of `go` should be used",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "describes what a file contains, not a rule",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/running-locally.md#L138-L140",
+  "span": "To verify that nginx is running, you need to run `curl` within the Docker container (try `docker exec`).",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "generic tooling how-to",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-api-machinery/controllers.md#L59",
+  "span": "This is good for cases where you may need to take additional action on the object, but sometimes you know there won't be more work to do.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "explanatory prose",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-api-machinery/generating-clientset.md#L25-L26",
+  "span": "- `// +groupName=policy.authorization.k8s.io` \u2013 used in the fake client as the full group name (defaults to the package name),",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "code-annotation reference example",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-api-machinery/strategic-merge-patch.md#L17-L19",
+  "span": "In the standard JSON merge patch, JSON objects are always merged but lists are",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "explanatory, and truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-api-machinery/strategic-merge-patch.md#L171",
+  "span": "`deleteFromPrimitiveList` directive indicates that the elements in this list should be deleted from the original primitive list.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "describes API semantics, not a team convention",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L212-L213",
+  "span": "should be used for distinguishing sub-categories within objects or subobjects.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated at the start; subject of 'should be used' is lost",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L365-L368",
+  "span": "This collection should be treated as a map with a key of `type`.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "API convention: how a collection must be treated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L522-L528",
+  "span": "[resource usage](https://git.k8s.io/design-proposals-archive/scheduling/resources.md#usage-data), should be put into separate",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L614-L623",
+  "span": "as a constant the proper name should be represented in consistent casing -",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L690-L714",
+  "span": "constant time, and the resource should be bounded in size.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L851-L854",
+  "span": "tag, and is not explicitly marked as `+required`, will be considered to be optional.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L1024-L1027",
+  "span": "Static defaults are the best choice for values which are logically required,",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated advisory prose",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L1169-L1178",
+  "span": "Clients should not assume that the resource version has meaning",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing API convention for clients",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L1270",
+  "span": "The name of the reference field should be of the format \"{field}Ref\", with \"Ref\" always included in the suffix.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "naming convention, fully specified and certifiable",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L1380",
+  "span": "Although not always necessary to help a controller identify a resource type, \u201cgroup\u201d is included to avoid ambiguity when the resource exists in multiple groups.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "rationale prose explaining a choice",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L1779-L1784",
+  "span": "* API calls that return MethodNotAllowed can never succeed.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "statement of behaviour, not a team rule",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L1885-L1892",
+  "span": "We could/should provide a verification tool",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "speculation/aspiration ('could/should provide')",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L2025-L2026",
+  "span": "All fields should be declared optional or required, and validation should",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "API convention: fields declared optional or required; end-truncated but the rule is complete",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L2051-L2052",
+  "span": "size, that should also be checked.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L2071-L2090",
+  "span": "assertion is optional, and must be avoided.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api-conventions.md#L2223-L2225",
+  "span": "When using this pattern, you must account for lifecycle of the allocated",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L74-L81",
+  "span": "operates on the internal structures, they are always converted to a versioned",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "descriptive, truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L485-L491",
+  "span": "* Changing any validation rules always has the potential of breaking some client, since it changes the",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "rationale prose, truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L518-L522",
+  "span": "next release by labeling the PR with the \"release-note-action-required\" github label.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "actionable release-note labelling rule; start-truncated but the action is fully specified",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L587-L588",
+  "span": "Of course, since you have added code, you have to add a test:",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing rule: code changes come with a test",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L637-L644",
+  "span": "first opportunities we have to make a great user experience - good error",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated prose",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L754-L756",
+  "span": "- no prefix \u2014 always enforced.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "table/list fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L852-L853",
+  "span": "For any core API object, we also need to generate the Protobuf IDL and marshallers.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing rule for core API objects",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L944-L957",
+  "span": "* You must add the new version to",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L965-L981",
+  "span": "* To write integration tests for beta APIs you will need to selectively enable the resources you need.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "actionable rule for integration tests on beta APIs",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L1040-L1043",
+  "span": "The first thing you should do is try not to do that.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "advisory, no specific action",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L1092-L1167",
+  "span": "- Object Versioning: no convention",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "table fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L1374-L1383",
+  "span": "the validation check, but new resources must adhere to stricter validation rules",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "validation rule for new resources; start-truncated but legible",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/api_changes.md#L1463-L1468",
+  "span": "When validating the object, determine whether the new enum value should be allowed.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "actionable validation rule",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/component-config-conventions.md#L85-L86",
+  "span": "These don't need to be implemented immediately but are good to keep in mind.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "advisory prose",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-architecture/component-config-conventions.md#L156-L160",
+  "span": "We should avoid passing around full configuration options to deeply constructed",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "design convention against passing full config objects",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/component-config-conventions.md#L210-L221",
+  "span": "**This document takes intentionally a very zealous stance against configuration.** Often configuration alternatives are not possible in Kubernetes as they are in proprietary software because Kubernetes has to run in diverse environments, with diverse users, managed by diverse operators.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "document meta-commentary about its own stance",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/conformance-tests.md#L34-L61",
+  "span": "- it works without access to the public internet (short of whatever is required",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated criterion",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/conformance-tests.md#L128-L147",
+  "span": "Instead, they should be adding to or using existing images from [tests/utils/image/manifest.go](https://github.com/kubernetes/kubernetes/blob/master/test/utils/image/manifest.go).",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "actionable convention: reuse existing test images",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/conformance-tests.md#L168-L170",
+  "span": "with the following versions must pass conformance tests built from the",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-architecture/conformance-tests.md#L364-L373",
+  "span": "[kubernetes versioning policy]: https://git.k8s.io/design-proposals-archive/release/versioning.md#supported-releases-and-component-skew",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "link reference definition",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/feature-gates.md#L55-L65",
+  "span": "- The effects of toggling a feature gate should be limited to the scope of the",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "design rule scoping feature-gate effects",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/feature-gates.md#L168-L169",
+  "span": "Alpha features are never enabled by default, but users may switch them on",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing policy on alpha feature defaults",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/feature-gates.md#L280-L284",
+  "span": "always something that has no actual impact or which is truly a bug).",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/feature-gates.md#L363-L368",
+  "span": "object must be checked.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-architecture/feature-gates.md#L458-L460",
+  "span": "Unlike new fields, which can be removed entirely, we almost never want to",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/feature-gates.md#L519-L523",
+  "span": "By default, declarative validation should be gate-agnostic for new fields.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing convention: gate-agnostic declarative validation",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/go-version-adoption-policy.md#L20-L22",
+  "span": "We should hint at changes like this in",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/go_api_changes.md#L151-L156",
+  "span": "In key Go modules, breaking Go API changes must be documented in a",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing rule: breaking Go API changes must be documented",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-architecture/vendor.md#L108-L111",
+  "span": "use of a given dependency, you only need to run `hack/update-vendor.sh`, and the",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "tooling how-to",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-architecture/vendor.md#L177-L181",
+  "span": "All new dependency licenses should be reviewed by @kubernetes/dep-approvers to ensure that they",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing policy: dependency licences reviewed by dep-approvers",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-cli/kubectl-conventions.md#L51-L52",
+  "span": "* Remaining non-trivial functionality remaining in kubectl should be made available to other clients via libraries",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "design convention for kubectl functionality",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-cli/kubectl-conventions.md#L184",
+  "span": "* Only errors should be directed to stderr",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "clear stream convention: errors to stderr",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-cli/kubectl-conventions.md#L226-L230",
+  "span": "Lastly `<unknown>` should be used where unrecognized field type was",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "convention for unknown field types",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/event-style-guide.md#L15-L24",
+  "span": "Those are not hard-and-fast rules, but should be considered by all contributors adding new Events and members doing reviews.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "meta-commentary about whether the rules are binding",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/event-style-guide.md#L44-L50",
+  "span": "its value has to be determined at compile time) that explains what happened with `Regarding`/what action did the `ReportingController` take in `Regarding`'s name.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "explanatory, truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/logging.md#L87-L107",
+  "span": "`InfoS` should be used for routine logging.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "clear logging convention",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/logging.md#L172-L176",
+  "span": "* msg - message (required, string)",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "field-spec table row",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/metric-instrumentation.md#L135",
+  "span": "The metric must meet all of the requirements for Beta graduation.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing requirement for Beta graduation",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/metric-instrumentation.md#L321",
+  "span": "When deprecating a metric, one must set the deprecated version for a version which is in the future from which point that metric will be considered deprecated.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "actionable metric-deprecation rule",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/migration-to-structured-logging.md#L116-L124",
+  "span": "// The key/value pairs would be join by \"=\" ; a newline is always appended.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "quoted code comment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/migration-to-structured-logging.md#L249",
+  "span": "Optional: find code locations that need to be changed:",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "step header",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/migration-to-structured-logging.md#L312",
+  "span": "When migrating, please use an exit code of 1 and include an \"ACTION REQUIRED:\" release note.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "actionable migration rule: exit code and ACTION REQUIRED note",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/migration-to-structured-logging.md#L361-L372",
+  "span": "should be changed to",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/migration-to-structured-logging.md#L413-L422",
+  "span": "about kind we should add separate `apiVersion` and `kind` fields.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "convention: separate apiVersion and kind fields",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-instrumentation/migration-to-structured-logging.md#L550-L555",
+  "span": "We should ensure that during migration we",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-node/cherry-picks.md#L37-L38",
+  "span": "Patches should be merged",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated; merged where/how is lost",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-node/cri-testing-policy.md#L5-L9",
+  "span": "This document describes testing policy and process for runtimes implementing the",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "describes what the document covers",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-node/e2e-node-tests.md#L393",
+  "span": "Re-run `make test-e2e-node` and the feature gate error should be gone.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "troubleshooting step",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-node/test-suite.md#L44-L46",
+  "span": "The first step to run the test in a local machine it should be:",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "how-to step header",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-node/triage.md#L85-L94",
+  "span": "- **priority/important-soon:** Needs to be completed this release.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "triage label semantics \u2014 a standing convention",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-node/triage.md#L215",
+  "span": "TODO: We should archive this column per release.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "TODO / one-off",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-release/cherry-picks.md#L147-L148",
+  "span": "- Have one additional level of review in that they must be approved",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "review process rule; end-truncated but legible",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-release/release.md#L33-L38",
+  "span": "the Release Team will be in contact with you if updates are required, but",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated procedural prose",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-release/release.md#L305-L307",
+  "span": "release should be blocked on the resolution of the issue.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing rule: release blocked on issue resolution",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-scalability/kubemark-guide.md#L148-L155",
+  "span": "flag that enables you to avoid namespace deletion: `--delete-namespace=false`.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "tooling how-to",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-scalability/kubemark-guide.md#L225-L230",
+  "span": "On GCE you just need to execute `test/kubemark/stop-kubemark.sh` script, which",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "tooling how-to",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-scheduling/scheduler_benchmarking.md#L39-L45",
+  "span": "must be created and scheduled as the actual part of benchmarking.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-scheduling/scheduling_code_hierarchy_overview.md#L235-L239",
+  "span": "[from a policy file](https://github.com/kubernetes/kubernetes/blob/a651804427dd9a15bb91e1c4fb7a79994e4817a2/pkg/scheduler/factory.go#L213).",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "link fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/e2e-tests-kubetest2.md#L162-L163",
+  "span": "at once, while skipping any that must be run serially:",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-testing/e2e-tests.md#L315-L383",
+  "span": "200:         ginkgo.It(\"should provision storage with snapshot data source [Feature:VolumeSnapshotDataSource]\", func() {",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "quoted code",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/e2e-tests.md#L554-L560",
+  "span": "used very sparingly, and should be accompanied with a reference to the issue for",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated at both ends",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/e2e-tests.md#L604-L609",
+  "span": "When using Windows nodes, this tag should be added to the",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/e2e-tests.md#L736",
+  "span": "This ensures that the namespace returned by `f.Namespace.Name` includes the configured pod security policy level.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "explanatory",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/e2e-tests.md#L825-L831",
+  "span": "*should* block PR merges and releases.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-testing/flaky-tests.md#L13-L16",
+  "span": "Test jobs must not automatically retry on test failures.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "clear standing rule: no automatic retry on test failure",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/flaky-tests.md#L117-L127",
+  "span": "If you make a new issue, you should title it with the test name, prefixed by",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "issue-titling convention; end-truncated but legible",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/flaky-tests.md#L268-L271",
+  "span": "You should already have `etcd` installed if you have",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "prerequisite prose",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/monitoring.md#L70",
+  "span": "Additionally, you should check:",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "list header",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/testing-strategy.md#L41-L45",
+  "span": "impossible to list everything that might cause a need to run tests",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "prose",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-testing/testing-strategy.md#L89",
+  "span": "Presubmit blocking jobs are much more expensive to run than release blocking jobs because they must run on every pushed PR, not just merged code, and issues with them disrupt ALL contributors, so we do not add presubmit blocking jobs lightly.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "rationale prose",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/testing.md#L93-L95",
+  "span": "regular expression for the name of the test that should be run.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "descriptive",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/verify-tests.md#L66-L69",
+  "span": "However, we know from the datapolicy field tags that the spec could contain one or more credentials and should not be logged.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "security convention: datapolicy-tagged fields must not be logged",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/writing-good-conformance-tests.md#L48-L55",
+  "span": "New tests must go through the standard process for e2e tests even when",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing process rule for new e2e tests",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/writing-good-e2e-tests.md#L151-L160",
+  "span": "All tests should ensure that a cluster is restored to the state that it was in",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing test-hygiene convention: restore cluster state",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/devel/sig-testing/writing-good-e2e-tests.md#L370-L395",
+  "span": "you should avoid making any assumption (implicit or explicit) that",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated; the assumption is not named",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/writing-good-e2e-tests.md#L399-L429",
+  "span": "pods never become ready (e.g.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/devel/sig-testing/writing-good-e2e-tests.md#L544-L545",
+  "span": "When writing tests, resources used in the tests should be chosen specifically and sanely quanified.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing convention on test resource sizing",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/contributing.md#L20-L23",
+  "span": "In order to avoid forcing people to be \"at work\" effectively 24/7, we want to establish some semi-formal protocols around development.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "preamble/rationale",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/contributor-cheatsheet/README.md#L156-L157",
+  "span": "Should you encounter any problems signing the CLA, follow the [CLA",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "support pointer",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/guide/expectations.md#L56-L58",
+  "span": "and do not need rebase to be merged.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/github-workflow.md#L98-L99",
+  "span": "`git config branch.autoSetupRebase always` to change the behavior of `git pull`, or another non-merge option such as `git pull --rebase`.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "tooling how-to",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/help-wanted.md#L75-L77",
+  "span": "If background knowledge is required, this should be explicitly mentioned and a",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "help-wanted issue convention; end-truncated but legible",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/issue-triage.md#L234-L244",
+  "span": "* If you feel an issue should warrant a notification, ping a team with an `@` mention, in this format: `@kubernetes/sig-<group-name>-<group-suffix>`.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "actionable notification convention with the exact format",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/owners.md#L309",
+  "span": "We should strive to:",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "list header",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/guide/pull-requests.md#L124",
+  "span": "If it's the last few weeks of a milestone, we need to reduce churn and stabilize.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing milestone-stabilisation policy",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/pull-requests.md#L230-L234",
+  "span": "(Do not link pull requests by `#` in a commit description, because GitHub creates lots of spam.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "clear rule with its reason \u2014 textbook certifiable",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/pull-requests.md#L408-L415",
+  "span": "- [Do not end the commit message subject with a period](#do-not-end-the-commit-message-subject-with-a-period)",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "commit-message rule, fully stated (appears as a TOC entry)",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/pull-requests.md#L585",
+  "span": "Each incoming Pull Request needs to be reviewed, checked, and then merged.",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "standing PR process rule",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/pull-requests.md#L688-L694",
+  "span": "enforces some opinion or policy, then this is not necessarily something that",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ },
+ {
+  "url": "contributors/guide/README.md#L66",
+  "span": "Before you get started, you will need to [sign up](http://github.com/signup) for a GitHub user account.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "generic onboarding step",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/release-notes.md#L100-L103",
+  "span": "For pull requests that don't need to be mentioned at release time, use the",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "release-note convention; end-truncated but legible",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/review-guidelines.md#L39-L41",
+  "span": "If for an extended period of time, or if you need to focus on other areas,",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "truncated",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/scalability-good-practices.md#L63-L65",
+  "span": "but the work never ends.",
+  "label": 0,
+  "split": "k8s-kept",
+  "reason": "fragment",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": false
+ },
+ {
+  "url": "contributors/guide/scalability-good-practices.md#L175-L182",
+  "span": "whenever you add a new API server request you should do quick estimation of QPS",
+  "label": 1,
+  "split": "k8s-kept",
+  "reason": "actionable convention: estimate QPS for new API server requests",
+  "label_provenance": "agent-assigned, one pass, re-checkable from this file",
+  "corpus_commit": "e6d1cbd0ca50e350877253d1564bbefffc2fad66",
+  "holdout": true
+ }
+]

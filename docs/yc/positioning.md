@@ -70,10 +70,12 @@ scoped to the medium it was validated on** — forge threads. On any other sourc
 that it did not run and why, because we measured it giving a false warning on an ADR-shaped
 corpus, and a false alarm on the best possible input is worse than none: it teaches a partner
 the warning means nothing. And **every precision figure on this page comes from forge
-threads.** We have not measured extraction precision on a document corpus. The document half
-of this ICP rests on one qualitative success — the founder-as-first-client run on a real ADR
-repository — not on a number, and we will not quote one until a labelled document holdout
-exists.
+threads** — with one exception, added the day it was measured. **The document half of this
+ICP now rests on a number: 0.358** on `kubernetes/community`, a public repository of
+contributor guides and development conventions we had never tuned against (43 real
+conventions among 120 kept claims, same extractor, same rubric as the thread corpora). That
+is ~6x flask and about half of ruff. It replaces what used to be one qualitative success —
+the founder-as-first-client run on a real ADR repository — with a measurement.
 
 ## What we actually built (verified 2026-07-26, not aspirational)
 
@@ -373,9 +375,10 @@ those, and a partner outside them is now told by a mechanism rather than by our 
 *certification* defect. There isn't one: served ⇔ certified ⇔ hashed, enforced mechanically.
 
 Be precise about what "which corpora" means, because we tightened it after measuring: the
-boundary is a **(register, medium) pair**, not register alone, and all three of those figures
-come from forge threads. We have not measured precision on a document corpus, and we do not
-quote one.
+boundary is a **(register, medium) pair**, not register alone, and those three figures all
+come from forge threads. The document medium has now been measured once — **0.358 on
+`kubernetes/community`**, held out and never tuned against — so we quote that, and only that,
+for documents. One document corpus is one data point, not a medium-wide claim.
 
 We also know what *won't* fix it, because we tried. Lexical reject rules move flask
 0.045 → 0.058 and stop; the residual false positives use the same markers as real

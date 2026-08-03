@@ -194,7 +194,7 @@ function card(s, x, y, w, h, fill){
     { x:M, y:4.35, w:5.7, h:1.5 });
   body(s,"The boundary has two dimensions, and we were wrong about it before we measured. We first wrote that the precondition was how a team writes, and that the medium was immaterial. It is both.",
     { x:6.9, y:2.55, w:5.78, h:1.1 });
-  body(s,"A thread comment says “we should X because Y” in one breath. A design document splits the rule under Decision from the reason under Context — which is what makes it a good document. Our own decision-record corpus, the most on-target prose we have, scores lowest of everything measured on a shape detector built for threads: 0.0119.",
+  body(s,"A thread comment says “we should X because Y” in one breath. A design document splits the rule under Decision from the reason under Context — which is what makes it a good document. Our own decision-record corpus, the most on-target prose we have, scores lowest of everything measured on a shape detector built for threads: 0.0119. Confirmed externally 2026-08-03: kubernetes/community measures precision 0.358 — second best of four — on density 0.0164, second worst.",
     { x:6.9, y:3.7, w:5.78, h:1.6 });
   card(s, 6.9, 5.35, 5.78, 1.1, "FDF6EC");
   s.addText([{ text:"Proven: ", options:{ bold:true, color:INK }},
@@ -289,7 +289,7 @@ function card(s, x, y, w, h, fill){
     { x:M, y:2.7, w:6.6, h:0.9, color:"D6E0EC" });
   bullets(s,[
     "Run the span-selection ranker experiment — expand labels beyond the three corpora we hold, train, and benchmark leave-one-repository-out. This is the TRL 1–3 work that turns slide 6 from a measured problem into a measured result.",
-    "Label a document-corpus holdout. Every precision number we own comes from a single medium; nothing else converts that gap into a measurement.",
+    "Extend the document measurement past one corpus. As of 2026-08-03 we hold exactly one document-medium figure (0.358, kubernetes/community). One corpus is a data point; three would be a claim.",
     "Clearances and legal help — incorporation, DPIIT recognition and the provisional filing are all pending and all on the critical path.",
     "First real users. The product is built and unsold; that is the gap incubation is actually for."],
     { x:M, y:3.7, w:6.6, h:2.5, color:"BFCDDD", fontSize:11 });
@@ -317,7 +317,7 @@ function card(s, x, y, w, h, fill){
     "Three of four research probes failed their own gates — slide 7 — and each ships wired into nothing. There is no policy gateway and no zero-knowledge-verified compilation in the product."],
     { x:M, y:2.4, w:5.7, h:3.2 });
   bullets(s,[
-    "Every precision figure we hold is single-medium (forge threads). We have never measured precision on a document corpus and will not quote one until a labelled holdout exists.",
+    "The document medium rests on exactly one corpus: 0.358 on kubernetes/community, measured 2026-08-03 and held out. The three thread figures are still the bulk of what we know.",
     "Two connectors are implemented and tested against documented payload shapes but never exercised against a live workspace (Confluence, Jira, Slack fetch).",
     "Certification identity is local today: the approval chain proves self-consistency, not authorship, until hardware key signing binds it."],
     { x:6.9, y:2.4, w:5.78, h:3.0 });

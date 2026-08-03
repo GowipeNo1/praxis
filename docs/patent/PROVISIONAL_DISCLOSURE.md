@@ -251,10 +251,18 @@ it is the compile step only; it is not offered here as a system-level figure.
    the faithfulness invariant is unaffected by it — a low-precision claim is still verbatim
    and still cited; it is merely less likely to be a real convention.
 
-   **1a. Every precision figure in this disclosure was measured on a single medium.** All
-   three labelled corpora (0.750 / 0.058 / 0.0) are GitHub issue and pull-request threads.
-   Extraction precision on a document corpus — wiki pages, ADR files, a handbook — **has
-   never been measured**, and no figure here should be read as covering one. This matters to
+   **1a. The single-medium limitation is now measured, and it is LIFTED rather than
+   merely acknowledged (S-R12, 2026-08-03).** Until this measurement, all three labelled
+   corpora (0.750 / 0.058 / 0.0) were GitHub issue and pull-request threads, and extraction
+   precision on a document corpus had never been measured. It has now: on
+   `kubernetes/community` at commit `e6d1cbd`, a public repository of contributor guides and
+   development conventions **never tuned against**, the same extractor and the same labelling
+   rubric measure **precision 0.358** (43 real conventions among 120 kept claims;
+   `evals/document_precision_k8s_holdout.json`, `tests/test_document_precision.py`). That is
+   roughly **six times the weakest thread corpus** and about **half the tuned-on corpus**, so
+   the document medium is neither equivalent to threads nor the failure case that could not
+   previously be excluded. Labels are agent-assigned in one pass with a reason code per row,
+   the same standing as the ADR-0016 and ADR-0017 label sets. This matters to
    scope: the corpus-genre limitation above is stated in terms of *register* (normative
    rationale vs casual discussion), and S-ICP1 measured that register alone is not the whole
    variable. The medium co-determines how the register appears on the surface — a thread
