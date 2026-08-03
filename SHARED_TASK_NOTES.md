@@ -4,6 +4,20 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 ## Active sprint
 
+**[2026-08-03] HARD-WRAP EXTRACTION FIX — document precision 0.3583 → 0.5250 (`c178572`), and the diagnosis corrected my own first answer.** Founder asked to fix this before the ranker; it was the right call — a **+47% relative gain on the document medium from a 20-line change**, where the ranker is an unbuilt research programme.
+
+**I had the root cause wrong, and checking first is why it did not ship wrong.** S-R12's write-up (and my summary) blamed *paragraph chunking*. It was not: the chunk held the whole sentence — `'The term "kind" is reserved … The term "type"
+should be used for distinguishing sub-categories…'` — and `_extract_spans` iterated `text.splitlines()`, emitting only the subject-less second half. **It is a *medium* bug, not a document bug:** markdown prose is conventionally hard-wrapped at ~80 columns and GitHub comments are not, which is exactly why three thread corpora never surfaced it in a year of evals.
+
+**The constraint that shaped the fix, and it is the interesting part.** ADR-0001 requires a claim's object to be a **verbatim substring** of its chunk — so wrapped lines may **not** be joined into a new string, because the joined text does not occur in the chunk. `_prose_blocks` therefore groups consecutive prose lines and returns each block's **offset**, and the caller **slices the original text**, so a span crossing a wrap keeps its `
+` and stays a substring. Faithfulness held 38/38 at every step.
+
+**The eval caught a real regression in my first attempt — this is the eval-first discipline paying rent.** Block-grouping merged consecutive markdown **list items**, which frequently carry no terminal period, so `_SENT_SPLIT` never split them, the merged unit blew past `MAX_LEN`, and **ruff recall fell 1.000 → 0.889** (the ADR target-version checklist item). Fixed by treating a list-item opener as a block boundary — a list item is its own statement, not a continuation. **All three thread corpora green; no pinned thread figure moved.**
+
+**Re-measured, and re-pinned with the reason.** Same corpus, same rubric, same stride rule, **freshly labelled sample**: **0.3583 → 0.5250** (63 real / 120 kept) — ~9× flask, ~0.7× ruff. `PRE_HARDWRAP_FIX_PRECISION = 0.3583` is kept in the test so the gain is **auditable rather than asserted**. **Not a tuning loop:** the fix was motivated by a labelled defect class, not by searching for a higher number, and the thread corpora were held green throughout. Carried into the disclosure, `positioning.md`, `plan.md` and deck slides 6/10/11. Suite **610 pass / 5 skip**.
+
+**What this means for S-N1.** The cheapest precision lever was a boundary bug, not a learned model — and it is now spent. The ranker's value proposition is unchanged but its baseline moved: **it must beat 0.525 on documents and 0.750 on ruff**, not the older, softer numbers. Worth re-checking whether other cheap structural defects remain before committing to the ranker; the abbreviation false-split (`"(e.g."` ending a span) is a visible candidate, un-scoped.
+
 **S-R12 COMPLETE — the document medium is measured; Gate MET on all five clauses (2026-08-03, `/sprint S-R12`, `2e709ee`).** Gate restated verbatim first. **Eval-first:** `tests/test_document_precision.py` baselined **RED — 6 failing** — before the holdout existed → **8/8**; suite **605 pass / 5 skip**; faithcheck **38/38, zero skips, `test_invariant_holds_on_real_ruff_data` RUN**. *(Third sprint this session, on explicit founder instruction — the one-sprint rule was flagged and overridden, not forgotten.)*
 
 **The measurement, taken once on the pre-registered corpus:**
