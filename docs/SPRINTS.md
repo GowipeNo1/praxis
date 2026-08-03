@@ -40,7 +40,10 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 21. **S-ZK1 / S-NS1 / S-DORA1** — gated builds. **S-ZK1: CLOSED by founder call 2026-07-31** — asked to open it, presented with the two conflicting re-scopes (SPRINTS.md's "ZK design scoped to the class the filter missed" vs ADR-0016's Gate result "classification by meaning first"), the founder chose to keep it closed rather than pick either. Not a probe result; a scope decision. Reopening requires a fresh founder call that also picks the scope. **S-NS1** stays closed on S-IN3c's result. **S-DORA1** still opens only on its own Phase 0
 22. ~~**S-IN2**~~ — DONE 2026-08-01 (`dc882af`); gate MET — `docs/itnt/dpiit_application.md` drafts both halves against **G.S.R. 108(E) of 4 February 2026** (the notification that superseded the 2019 rules and defined a Deep Tech Startup for the first time), and `tests/test_dpiit_traceability.py` enforces the Gate's own words: every quoted figure must occur verbatim in the file named as its source. **The honest finding is that deep-tech attribute (iv) does not hold** — para 1(n) is conjunctive, and while its technical-uncertainty limb is this project's strongest evidence (three of four probes failed their own gates), its *"high capital and infrastructure requirements"* limb is false for a single-founder software project whose heaviest run fit on a 12-core workstation. **Recommendation recorded, not a status: file Part A (ordinary recognition) now** — met today, and the prerequisite for the patent startup fee schedule and the iTNT track — **and Part B once a held-out ranker result exists.** (i)/(ii)/(iii) are **Partially holds**; (ii) because revenue and funding are both ₹0, so the R&D percentage is undefined rather than high. **Second limit:** DPIIT has published no deep-tech determination framework or portal document list (both deferred by the notification's own provisos), so Part B is drafted to the notified attributes and says to re-check before submitting
 23. ~~**S-IN4**~~ — DONE 2026-08-01 (`a3e7bb7`); gate MET — `docs/itnt/grant_eligibility.md` carries a per-target checklist, each criterion read from the program's own page with the date checked, enforced by `tests/test_grant_eligibility_traceability.py`. **The Gate's warning about the source report was correct: four of the five targets listed here were described wrongly.** The iTNT FOUNDATION Fund is **CCPS/direct equity**, not non-dilutive, and takes **no separate application** (PATHFINDER/iAccelerate only); **TANSEED** is an **equity-linked grant taking 3%**, its ₹15L band is Green Tech/Rural Impact/Women-led only (ours is ₹10L), and its window **closed 30 Jan 2026**; **EDII IVP is ₹3L/₹7L, not ₹5L**, and **nothing on EDII's page supports the patent-filing claim** — do not plan the attorney spend against it; **IITMIC is not DPIIT-gated** by any published criterion; and **the R2S Grant could not be verified to exist at all** (recorded **Unverified**, pinned by its own test). **Exactly one target is actionable today: iTNT PATHFINDER** (published bar TRL 3+ with a working MVP — met), which is also the only route to the FOUNDATION Fund. **No applications drafted** — correctly, since the one we qualify for takes a web form. **Method limit:** TANSEED and TECHPIONEER criteria come from aggregator listings and the TANSEED guidelines PDF, not a live cohort page (neither has one open); re-read at the next window
-24. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure
+24. **S-R12** — **labelled document-corpus holdout. NEXT (founder call, 2026-08-03).** The first measured extraction precision on a document corpus. One missing measurement is behind three separately-recorded gaps — ADR-0025 clause 3, the patent disclosure's single-medium limitation, and `positioning.md`'s "rests on one qualitative success, not a number" — and **we cannot currently quote any document-corpus precision at all**. Also produces the labelled data the ranker needs, which is why it runs first
+25. **S-N1** — **span-selection ranker.** The research programme itself, and what **DPIIT deep-tech Part B and TNDTSP Stage B are both waiting on**. Scope it only once S-R12 lands, so its training set is known rather than assumed
+26. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure. **Premature while confirmed users are zero:** there is nothing to bill, and adoption is the measured constraint, not payment rails
+27. **S-X6** — needs a **re-scope before it can run**: its stated precondition was S-IN3c's AST probe, which failed clause 3, so it must first pick a fingerprinting approach that does not rest on that result
 
 **Founder-gated — only open if a partner actually asks (scope-honesty gate already recorded in each sprint):** S-K6 (Drive/Gmail), S-M3 (live co-presence).
 
@@ -314,6 +317,53 @@ An audit of the whole track at S-R8 close found items that **no sprint owned**. 
 - **Work:** `praxis connect` (and `--remote`) wired into a real client; verify the served brain answers with citations through the agent; confirm the **skill-read counter** increments per read — the "executions/week" number the partner kit tells partners to measure, currently the only claimed metric with no verified source; check MCP protocol compliance and behaviour when the brain is absent, stale, or unreachable.
 - **Guardrail:** **never touch** `PROTOCOL_VERSION` / `BRAIN_FORMAT_VERSION` / `BRAIN_SCHEMA_VERSION` — compatibility contracts (per S-A).
 - **Gate:** a real agent answers a question from a certified skill with a working permalink; the counter increments and is readable; disconnect / stale-brain / no-brain paths degrade with a clear message rather than a traceback.
+
+## S-R12 — labelled document-corpus holdout (SCOPED 2026-08-03, not started)
+
+**Why this and not the ranker.** Three separate recorded gaps are the *same* missing
+measurement: ADR-0025's clause-3 open item ("a labelled document-corpus holdout — a
+labelling effort, not a computation"), the patent disclosure's §7 limitation 1a (every
+precision figure is single-medium), and `positioning.md`'s admission that the document
+half of the ICP "rests on one qualitative success — not on a number." **We currently
+cannot quote any document-corpus precision figure at all.** This sprint produces the
+first one. It is also the cheapest way to create labelled document data the
+span-selection ranker will need, which is why it runs before that and not after.
+
+- **Goal:** the first *measured* extraction precision on a **document** corpus, plus a
+  second data point for S-ICP1's inversion finding.
+- **Corpus:** a **public** repository with a real ADR/RFC/CONTRIBUTING-shaped `docs/`
+  tree, **never tuned against** and **not praxis's own** (`docs/adr` is in-sample and
+  already measured for density). Pick it and freeze it **before** any number is
+  computed; record why it was picked. Public data only — the deterministic path takes no
+  LLM call regardless (`CLAUDE.md` invariant 6).
+- **Probe before scale:** label a bounded **20-span** sample first to validate the
+  rubric, then the full set. Log what was sampled and what was dropped; no silent caps.
+- **Labels:** agent-assigned in one pass with a **reason code per label**, the same
+  standing as the ADR-0016 base-rate audit and the ADR-0017 convention labels —
+  re-checkable by a human from the eval file alone, and **recorded as agent-assigned**
+  rather than presented as a hand key.
+- **Gate — five clauses:**
+  1. The corpus, the labelling rubric and the sample plan are **written down before**
+     any precision number is computed on that corpus even once (the S-ICP1
+     pre-registration discipline — selecting a winner after seeing the data is tuning).
+  2. **≥100 labelled spans** from that corpus checked in under `evals/`, each with its
+     reason code, and an eval baselined RED before the measurement code exists.
+  3. Extraction precision is measured **once** and recorded **whatever it says.** A low
+     figure is a result, not a failure — it is the same shape as S-R11's ceiling.
+  4. The consequence is carried into the filing-bound docs either way: the single-medium
+     limitation is **lifted with a number** or **confirmed with a number**. No outcome
+     leaves those docs unchanged.
+  5. The corpus-shape density is computed on the same corpus, giving S-ICP1's inversion
+     a **second** data point — one measurement is an anecdote.
+- **Then:** `/faithcheck` green, commit, push.
+- **Explicitly out of scope:** the span-selection ranker itself, and any change to the
+  frozen extraction path. This sprint measures; it does not tune.
+
+**What it unblocks, in order:** ADR-0025 clause 3 → the patent disclosure's §7 breadth
+argument → a defensible document-corpus claim in `positioning.md` and deck slide 6 →
+labelled data for the ranker (**S-N1**, which should be scoped only once this lands, so
+its training set is known rather than assumed).
+
 
 ## S-ICP1 — onboarding corpus-shape pre-check — COMPLETE (2026-08-01), Gate MET
 
