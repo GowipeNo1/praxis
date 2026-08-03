@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import os
 import re
-from typing import FrozenSet, List, Tuple
+from typing import FrozenSet, Iterator, List, Tuple
 
 from praxis.contracts.chunk_contract import ChunkContract
 from praxis.contracts.entity_contract import EntityContract
@@ -202,6 +202,8 @@ _SUBJECT = re.compile(
 )
 
 _SENT_SPLIT = re.compile(r"(?<=[.!])\s+")
+# Bullet / numbered list opener — a boundary, not a hard wrap (see _prose_blocks).
+_LIST_ITEM = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s)")
 
 _LLM_BACKUP = os.environ.get("PRAXIS_LLM_BACKUP") == "1"
 _LLM_JUDGE = os.environ.get("PRAXIS_LLM_JUDGE") == "1"
@@ -255,20 +257,69 @@ def _looks_promising(text: str) -> bool:
     return bool(_MARKER.search(text) and _PROCESS_VERB.search(text))
 
 
+def _prose_blocks(text: str) -> Iterator[Tuple[str, int]]:
+    """Runs of consecutive prose lines, each with its offset into `text`.
+
+    A hard wrap inside a paragraph is NOT a boundary — markdown prose is conventionally
+    wrapped at ~80 columns, and treating each wrapped line as its own unit truncates
+    rules mid-sentence (found by S-R12 on `kubernetes/community`; see
+    `tests/test_span_hardwrap.py`). A blank line, heading, quote, fence, table row or
+    indented code line IS a boundary.
+
+    The offset is returned so the caller slices `text` itself rather than a rejoined
+    copy: a span crossing a wrap then keeps its newline and stays a verbatim substring
+    of the chunk, which ADR-0001 requires.
+    """
+    pos, start, end = 0, None, 0
+    for line in text.splitlines(keepends=True):
+        ln_start, ln_end = pos, pos + len(line)
+        pos = ln_end
+        stripped = line.strip()
+        # quotes, code fences, headings, tables, indented code — not decisions
+        if (not stripped or stripped.startswith((">", "```", "#", "|"))
+                or line.startswith("    ")):
+            if start is not None:
+                yield text[start:end], start
+                start = None
+        else:
+            # A list item is its own statement, not a continuation of the line above.
+            # Checklist items frequently carry no terminal period, so merging them
+            # would produce one over-long unit and drop every rule in the list
+            # (caught by test_model_free_precision_and_recall_gate[ruff] on the ADR
+            # target-version item). An unbulleted following line still continues the
+            # item, which is how a wrapped list entry is written.
+            if start is not None and _LIST_ITEM.match(line):
+                yield text[start:end], start
+                start = None
+            if start is None:
+                start = ln_start
+            end = ln_end
+    if start is not None:
+        yield text[start:end], start
+
+
 def _extract_spans(text: str) -> List[str]:
     """Verbatim decision spans, in order, deduped, scored ≥ ACCEPT_SCORE.
 
     Deterministic — no LLM. Single swap/escalation point for the backup tier."""
     spans: List[str] = []
     seen = set()
-    for line in text.splitlines():
-        stripped = line.strip()
-        if not stripped or stripped.startswith((">", "```", "#", "|")):
-            continue  # quotes, code fences, headings, tables — not decisions
-        if line.startswith("    "):
-            continue  # indented code block
-        for sent in _SENT_SPLIT.split(stripped):
-            sent = sent.strip()
+    for block, base in _prose_blocks(text):
+        # Sentence-split the block, but slice the ORIGINAL text so a span that spans a
+        # hard wrap keeps its newline and stays a verbatim substring (ADR-0001).
+        start = 0
+        pieces: List[Tuple[int, int]] = []
+        for m in _SENT_SPLIT.finditer(block):
+            pieces.append((start, m.start()))
+            start = m.end()
+        pieces.append((start, len(block)))
+        for lo, hi in pieces:
+            # trim surrounding whitespace without losing the offset into `text`
+            while lo < hi and block[lo].isspace():
+                lo += 1
+            while hi > lo and block[hi - 1].isspace():
+                hi -= 1
+            sent = text[base + lo : base + hi]
             if not (MIN_LEN <= len(sent) <= MAX_LEN):
                 continue
             if "?" in sent:

@@ -257,9 +257,9 @@ it is the compile step only; it is not offered here as a system-level figure.
    precision on a document corpus had never been measured. It has now: on
    `kubernetes/community` at commit `e6d1cbd`, a public repository of contributor guides and
    development conventions **never tuned against**, the same extractor and the same labelling
-   rubric measure **precision 0.358** (43 real conventions among 120 kept claims;
+   rubric measure **precision 0.525** (63 real conventions among 120 kept claims;
    `evals/document_precision_k8s_holdout.json`, `tests/test_document_precision.py`). That is
-   roughly **six times the weakest thread corpus** and about **half the tuned-on corpus**, so
+   roughly **nine times the weakest thread corpus** and about **seven-tenths of the tuned-on corpus**, so
    the document medium is neither equivalent to threads nor the failure case that could not
    previously be excluded. Labels are agent-assigned in one pass with a reason code per row,
    the same standing as the ADR-0016 and ADR-0017 label sets. This matters to

@@ -159,7 +159,7 @@ a growth-VC reader (different from the YC deck's emphasis order):
    **Two scope facts belong in the same breath, or a panel will find them for us.**
    The ceiling is measured on **one medium** — every labelled corpus is a GitHub
    issue/PR thread — **except one, measured 2026-08-03: `kubernetes/community` scores
-   precision 0.358, ~6x flask and about half of ruff**, so the document medium is measured
+   precision 0.525, ~9x flask and about seven-tenths of ruff**, so the document medium is measured
    now rather than assumed, on one corpus. And
    the corpus boundary is a **(register, medium) pair**, not register alone: S-ICP1
    measured our own ADR corpus scoring *below* both casual-discussion corpora on a

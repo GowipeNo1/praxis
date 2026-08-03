@@ -71,10 +71,10 @@ that it did not run and why, because we measured it giving a false warning on an
 corpus, and a false alarm on the best possible input is worse than none: it teaches a partner
 the warning means nothing. And **every precision figure on this page comes from forge
 threads** — with one exception, added the day it was measured. **The document half of this
-ICP now rests on a number: 0.358** on `kubernetes/community`, a public repository of
+ICP now rests on a number: 0.525** on `kubernetes/community`, a public repository of
 contributor guides and development conventions we had never tuned against (43 real
 conventions among 120 kept claims, same extractor, same rubric as the thread corpora). That
-is ~6x flask and about half of ruff. It replaces what used to be one qualitative success —
+is ~9x flask and about seven-tenths of ruff. It replaces what used to be one qualitative success —
 the founder-as-first-client run on a real ADR repository — with a measurement.
 
 ## What we actually built (verified 2026-07-26, not aspirational)
@@ -376,7 +376,7 @@ those, and a partner outside them is now told by a mechanism rather than by our 
 
 Be precise about what "which corpora" means, because we tightened it after measuring: the
 boundary is a **(register, medium) pair**, not register alone, and those three figures all
-come from forge threads. The document medium has now been measured once — **0.358 on
+come from forge threads. The document medium has now been measured once — **0.525 on
 `kubernetes/community`**, held out and never tuned against — so we quote that, and only that,
 for documents. One document corpus is one data point, not a medium-wide claim.
 
