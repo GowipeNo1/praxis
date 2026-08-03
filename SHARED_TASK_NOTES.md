@@ -4,6 +4,29 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 ## Active sprint
 
+**S-R12 COMPLETE — the document medium is measured; Gate MET on all five clauses (2026-08-03, `/sprint S-R12`, `2e709ee`).** Gate restated verbatim first. **Eval-first:** `tests/test_document_precision.py` baselined **RED — 6 failing** — before the holdout existed → **8/8**; suite **605 pass / 5 skip**; faithcheck **38/38, zero skips, `test_invariant_holds_on_real_ruff_data` RUN**. *(Third sprint this session, on explicit founder instruction — the one-sprint rule was flagged and overridden, not forgotten.)*
+
+**The measurement, taken once on the pre-registered corpus:**
+
+| Corpus | Medium | Precision | Density |
+|---|---|---|---|
+| `astral-sh/ruff` (tuned on) | threads | 0.750 | 0.0806 |
+| **`kubernetes/community` (held out)** | **documents** | **0.3583** | **0.0164** |
+| `pallets/flask` (held out) | threads | 0.058 | 0.0345 |
+| `expressjs/express` (held out) | threads | 0.0 | 0.0533 |
+
+**Pre-registration was the whole discipline.** Corpus, rubric and sample plan were written into the test docstring **before precision was computed on that corpus even once** — picking any of the three after seeing data is tuning by selection. The rubric is **copied verbatim** from `tests/test_conversation_precision.py`; changing it would have made the comparison to flask 0.058 meaningless, which was the entire point. Corpus: `kubernetes/community` at `e6d1cbd` (contributor guides, development conventions, SIG governance — 120 files, 1.46 MB), public, **never tuned against**, and **not ours** (`docs/adr` is in-sample). **ERPNext was raised and withdrawn by the founder mid-sprint; recorded in the docstring so the choice cannot read as post-hoc.**
+
+**The result: documents are not the weak medium we could not previously rule out.** 940 claims kept from 6,586 chunks; 120 stride-sampled and labelled; **43 real**. 0.358 is ~6× the weakest thread corpus and about half the tuned-on one. **The single-medium limitation is LIFTED with a number rather than acknowledged as a gap** — carried into disclosure §7 limitation 1a, `positioning.md` (×2), `plan.md` item 4, and deck slides 6/10/11. **Slide 10 had been asking iTNT to fund exactly this work**, so that ask is replaced rather than left stale — worth noting as a general hazard: a deck that lists open work goes stale the moment the work lands.
+
+**The sharper finding, and it is stronger evidence than S-ICP1 could produce.** The corpus with the **second-highest precision** (0.358) has the **second-lowest density** (0.0164) — *below* flask (0.0345 / 0.058) and express (0.0533 / 0.0), both of which it beats by a wide margin on the thing that matters. S-ICP1 showed density is not a precision proxy on a narrow express-vs-flask gap; this shows it **across media, with a wide gap**, and confirms the inversion on an **external** corpus rather than only our own ADRs. Pinned as `test_density_ranks_this_corpus_below_every_thread_corpus_it_outperforms`.
+
+**Four limits travel with it.** (1) **One document corpus is a data point, not a medium** — no medium-wide claim, and the deck now says so where it used to promise a future measurement. (2) The stride sample **concentrates on two dense files** (`api-conventions.md` 16 rows, `api_changes.md` 13 of 120) — not a uniform sample. (3) Labels are **agent-assigned**, one pass, reason code per row, ADR-0016/0017 standing, re-checkable from `evals/document_precision_k8s_holdout.json` alone. (4) **A real extraction weakness the figure already absorbs:** many kept spans are **truncated mid-rule** by paragraph chunking (`"should be used for distinguishing…"` with the subject lost), and those were labelled 0 when the rule was unrecoverable from the span alone. That is a concrete, addressable defect on the document path and arguably the cheapest precision win available — chunk boundaries, not the ranker.
+
+**Founder-gated, not done:** **ADR-0025's clause-3 open item is now answerable** ("a labelled document-corpus holdout — a labelling effort, not a computation" — it exists now), but **amending an accepted ADR stays a founder call**, per the S-IN1b precedent with ADR-0017.
+
+**Next:** **S-N1 (span-selection ranker)** is now scopeable with a known training set — and note limit (4) may be the cheaper lever to try first. Otherwise **S9** (premature while confirmed users are zero) or **S-X6** (needs re-scoping). **Untouched loose ends, unchanged:** `.gitignore`, `PONYTAIL-DEBT.md`, `docs/{SESSION_NOTES_2026-07-29,STRATEGY_5Y}.md`, `docs/itnt/research_{statement,strategy}.md`, `tools/startupindia-deeptech-agent/`.
+
 **[2026-08-02] THE TEAM IS TWO PEOPLE — Athithya joined as CBO and co-founder, holding equity, working part-time alongside other work.** Founder-reported, not derived. **Fourteen statements across the filing and YC docs asserted the opposite**, including `docs/yc/positioning.md`'s prepared answer, which read *"There is no cofounder and no CBO; a friend has expressed interest in joining later but has contributed nothing and is not a founder."* That is the **S-IN1b defect class exactly** — an outward-facing document denying something now true of the company — and two of the fourteen were **government-form drafts**.
 
 **Pinned before fixing, per the house pattern.** `test_no_filing_document_still_claims_a_solo_founder` in `tests/test_disclosure_traceability.py` reuses the existing `FILING_DOCS` scan (`docs/patent`, `docs/itnt`, `docs/yc`) and was **baselined RED listing all fourteen offenders** before a single doc was edited. It matches founder claims only — `solo founder` / `solo technical founder` / `single-founder` / `one-person company` / `no cofounder` / `team size 1` — and deliberately **does not** match `solo user` or `solo developer`, which are about customers and are correct.
