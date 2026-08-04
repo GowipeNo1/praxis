@@ -40,9 +40,10 @@
   .num{position:absolute;right:13mm;bottom:7mm;font:500 9.5pt var(--mono);color:var(--dim)}
   .dark .num{color:#5b6b7d}
   /* emblem */
-  .mark{position:absolute;top:13mm;right:16mm;width:13mm;color:#dfe4e9}
-  .dark .mark{color:#2a3a4c}
-  .mark.big{position:static;width:38mm;color:var(--accent);margin-bottom:8mm}
+  .mark{position:absolute;top:13mm;right:16mm;width:13mm;display:block;
+        filter:invert(1) brightness(.92);opacity:.30}
+  .dark .mark{filter:none;opacity:.22}
+  .lockup{display:block;width:96mm;margin:0 0 9mm;filter:none;opacity:1}
   .wordmark{font-family:"Eldrion",var(--display);letter-spacing:.06em}
 
   .kicker{font:700 9.5pt var(--sans);letter-spacing:.15em;text-transform:uppercase;
@@ -99,18 +100,13 @@
   }
 </style>
 
-<!-- reusable emblem -->
-<svg style="display:none"><symbol id="emb" viewBox="0 0 1800 1428">
-  <polygon fill="currentColor" points="650 628 100 1128 100 728 650 178 650 628"/>
-  <polygon fill="currentColor" points="1100 778 203 778 700 178 1650 178 1100 778"/>
-  <polygon fill="currentColor" points="1050 1428 0 1428 600 828 1600 828 1050 1428"/>
-</symbol></svg>
+<!-- Emblem: the actual vector file, base64-embedded verbatim from
+     F:/Documents/Eldrion/Design/SVG/Emblem.svg — not redrawn. -->
 
 <!-- 1 ─── title ─────────────────────────────────────────────── -->
 <section class="slide dark">
-  <svg class="mark big"><use href="#emb"/></svg>
-  <div class="kicker" style="margin-bottom:3mm"><span class="wordmark" style="font-size:14pt">ELDRION</span>
-    &nbsp;&nbsp;Chennai, Tamil Nadu</div>
+  <img class="lockup" alt="Eldrion" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgMTQ3Mi41IDI2OS41MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgbGV0dGVyLXNwYWNpbmc6IC0uMDNlbTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBmaWxsOiBub25lOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGxldHRlci1zcGFjaW5nOiAwZW07CiAgICAgIH0KCiAgICAgIC5jbHMtNCB7CiAgICAgICAgZm9udC1mYW1pbHk6IEVsZHJpb24sIEVsZHJpb247CiAgICAgICAgZm9udC1zaXplOiAxNDguMzVweDsKICAgICAgfQoKICAgICAgLmNscy00LCAuY2xzLTUgewogICAgICAgIGZpbGw6ICNmZmY7CiAgICAgIH0KCiAgICAgIC5jbHMtNSB7CiAgICAgICAgZm9udC1mYW1pbHk6IFRlc3RTb2huZUJyZWl0LUtyYWZ0aWcsICdUZXN0IFPDtmhuZSBCcmVpdCc7CiAgICAgICAgZm9udC1zaXplOiA1NXB4OwogICAgICB9CgogICAgICAuY2xzLTYgewogICAgICAgIGNsaXAtcGF0aDogdXJsKCNjbGlwcGF0aCk7CiAgICAgIH0KCiAgICAgIC5jbHMtNyB7CiAgICAgICAgZmlsbDogI2U2ZTdlODsKICAgICAgfQoKICAgICAgLmNscy04IHsKICAgICAgICBsZXR0ZXItc3BhY2luZzogLS4wMmVtOwogICAgICB9CgogICAgICAuY2xzLTkgewogICAgICAgIGxldHRlci1zcGFjaW5nOiAwZW07CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0yIiB4PSIzMC40NiIgeT0iMTYuMiIgd2lkdGg9IjMwNC42MyIgaGVpZ2h0PSI5NS42NiIvPgogICAgPC9jbGlwUGF0aD4KICA8L2RlZnM+CiAgPGcgaWQ9IkxvZ29fd2l0aF9zaWRlX3RleHQiIGRhdGEtbmFtZT0iTG9nbyB3aXRoIHNpZGUgdGV4dCI+CiAgICA8dGV4dCBjbGFzcz0iY2xzLTUiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQwMC4wOCAyNTguNDUpIj48dHNwYW4gY2xhc3M9ImNscy0zIiB4PSIwIiB5PSIwIj5SPC90c3Bhbj48dHNwYW4gY2xhc3M9ImNscy05IiB4PSI0My41NiIgeT0iMCI+ZXM8L3RzcGFuPjx0c3BhbiB4PSIxMTAuNjYiIHk9IjAiPmVhPC90c3Bhbj48dHNwYW4gY2xhc3M9ImNscy04IiB4PSIxODEuNTUiIHk9IjAiPnI8L3RzcGFuPjx0c3BhbiB4PSIyMDUuNDIiIHk9IjAiPmNoLiBFbmdpbjwvdHNwYW4+PHRzcGFuIGNsYXNzPSJjbHMtOSIgeD0iNDY4LjA0IiB5PSIwIj5lPC90c3Bhbj48dHNwYW4geD0iNTAzLjI5IiB5PSIwIj5lcmluZy4gRGVwbDwvdHNwYW4+PHRzcGFuIGNsYXNzPSJjbHMtMSIgeD0iODEwLjE5IiB5PSIwIj5vPC90c3Bhbj48dHNwYW4geD0iODQ0LjA3IiB5PSIwIj55bWU8L3RzcGFuPjx0c3BhbiBjbGFzcz0iY2xzLTMiIHg9Ijk3Mi4zMyIgeT0iMCI+bjwvdHNwYW4+PHRzcGFuIHg9IjEwMDcuNzUiIHk9IjAiPnQ8L3RzcGFuPjwvdGV4dD4KICAgIDx0ZXh0IGNsYXNzPSJjbHMtNCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMzgzLjkgMTMzLjUxKSI+PHRzcGFuIHg9IjAiIHk9IjAiPkVMRFJJT048L3RzcGFuPjwvdGV4dD4KICAgIDxnPgogICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTciIHBvaW50cz0iMjE5LjgxIDI2MC4yMiAwIDI2MC4yMiAxMjUuNiAxMzUuMDUgMzM0Ljk0IDEzNS4wNSAyMTkuODEgMjYwLjIyIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtNyIgcG9pbnRzPSIxMjEuODUgMTA3LjgyIDMwLjQ2IDE5OC45IDMwLjQ2IDEwNy44MiAxMjEuODUgMTYuNzUgMTIxLjg1IDEwNy44MiIvPgogICAgICAgIDxnIGNsYXNzPSJjbHMtNiI+CiAgICAgICAgICA8cG9seWdvbiBjbGFzcz0iY2xzLTciIHBvaW50cz0iMjEzLjI0IDEzOC4xOCAwIDEzOC4xOCAxMjEuODUgMTYuNzUgMzM1LjEgMTYuNzUgMjEzLjI0IDEzOC4xOCIvPgogICAgICAgIDwvZz4KICAgICAgPC9nPgogICAgPC9nPgogIDwvZz4KPC9zdmc+">
+  <div class="kicker">Chennai, Tamil Nadu</div>
   <h1>Your AI agents are writing<br>production code.<br>Prove they followed the rules.</h1>
   <p class="lead">Engineering teams have approved standards. Their AI coding agents ignore
   them, and nobody can show otherwise afterwards.</p>
@@ -127,7 +123,7 @@
 
 <!-- 2 ─── problem ──────────────────────────────────────────── -->
 <section class="slide">
-  <svg class="mark"><use href="#emb"/></svg>
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">The problem</div>
   <h2>Agents got write access before anyone<br>worked out how to govern them.</h2>
   <div class="cols">
@@ -160,7 +156,7 @@
 
 <!-- 3 ─── the measured insight ─────────────────────────────── -->
 <section class="slide">
-  <svg class="mark"><use href="#emb"/></svg>
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">What we measured, and what it forced us to change</div>
   <h2>We know exactly which teams this works for,<br>because we measured where it fails.</h2>
   <svg viewBox="0 0 900 150" style="width:100%;height:36mm;margin-bottom:2mm">
@@ -214,7 +210,7 @@
 
 <!-- 4 ─── architecture ─────────────────────────────────────── -->
 <section class="slide">
-  <svg class="mark"><use href="#emb"/></svg>
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">What we built — deployed, not designed</div>
   <h2>A compiler with a certification gate.</h2>
   <svg viewBox="0 0 900 210" style="width:100%;height:52mm;margin:1mm 0 4mm">
@@ -291,7 +287,7 @@
 
 <!-- 5 ─── evidence ─────────────────────────────────────────── -->
 <section class="slide">
-  <svg class="mark"><use href="#emb"/></svg>
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">Evidence — measured on messy public data, not on a demo</div>
   <h2>What is actually running.</h2>
   <div class="cols" style="flex:0 0 auto;gap:14mm;margin-bottom:7mm">
@@ -325,7 +321,7 @@
 
 <!-- 6 ─── research question ────────────────────────────────── -->
 <section class="slide">
-  <svg class="mark"><use href="#emb"/></svg>
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">The open research question — the deep-tech core</div>
   <h2>Extraction does not generalise yet.<br>We measured that rather than assuming it.</h2>
   <div class="cols">
@@ -336,7 +332,7 @@
         <line x1="46" y1="16" x2="46" y2="204" class="ax"/>
         <text x="46" y="228" class="axl">0</text>
         <text x="215" y="228" class="axl" text-anchor="middle">shape-detector density →</text>
-        <text x="392" y="228" class="axl" text-anchor="end">0.09</text>
+        <text x="392" y="228" class="axl" text-anchor="end">0.10</text>
         <text x="40" y="204" class="axl" text-anchor="end">0</text>
         <text x="40" y="20" class="axl" text-anchor="end">0.80</text>
         <text x="14" y="110" class="axl" text-anchor="middle" transform="rotate(-90 14 110)">measured precision →</text>
@@ -344,16 +340,16 @@
         <line x1="46" y1="110" x2="392" y2="110" stroke="#f1f4f7"/>
         <line x1="219" y1="16" x2="219" y2="204" stroke="#f1f4f7"/>
         <!-- points -->
-        <circle cx="351" cy="35" r="6" fill="#0a6b3d"/>
-        <text x="345" y="26" class="lblb" text-anchor="end">ruff</text>
-        <circle cx="108" cy="86" r="6" fill="#0a6b3d"/>
-        <text x="118" y="83" class="lblb">kubernetes/community</text>
-        <circle cx="176" cy="190" r="6" fill="#94590a"/>
-        <text x="186" y="187" class="lblb">flask</text>
-        <circle cx="247" cy="204" r="6" fill="#94590a"/>
-        <text x="257" y="201" class="lblb">express</text>
-        <circle cx="91" cy="204" r="5" fill="none" stroke="#7d8894" stroke-dasharray="2 2"/>
-        <text x="99" y="216" class="lbl" style="font-size:8px">our own ADRs (precision unmeasured)</text>
+        <circle cx="325" cy="35" r="6" fill="#0a6b3d"/>
+        <text x="319" y="26" class="lblb" text-anchor="end">ruff</text>
+        <circle cx="103" cy="86" r="6" fill="#0a6b3d"/>
+        <text x="113" y="83" class="lblb">kubernetes/community</text>
+        <circle cx="165" cy="190" r="6" fill="#94590a"/>
+        <text x="175" y="187" class="lblb">flask</text>
+        <circle cx="230" cy="204" r="6" fill="#94590a"/>
+        <text x="240" y="201" class="lblb">express</text>
+        <circle cx="87" cy="204" r="5" fill="none" stroke="#7d8894" stroke-dasharray="2 2"/>
+        <text x="95" y="216" class="lbl" style="font-size:8px">our own ADRs (precision unmeasured)</text>
       </svg>
       <p style="margin-top:3mm;font-size:11.5pt"><strong>The detector our onboarding check uses
       does not predict precision.</strong> The corpus with the <em>second-highest</em> precision
@@ -389,7 +385,7 @@
 
 <!-- 7 ─── probes ───────────────────────────────────────────── -->
 <section class="slide">
-  <svg class="mark"><use href="#emb"/></svg>
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">How we do research — the part most decks leave out</div>
   <h2>Four bounded probes, gates fixed in advance.<br>Three failed. All four are in the record.</h2>
   <table>
@@ -424,7 +420,7 @@
 
 <!-- 8 ─── market & model ───────────────────────────────────── -->
 <section class="slide">
-  <svg class="mark"><use href="#emb"/></svg>
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">Who buys it, and how it earns</div>
   <h2>Sold to the people accountable for standards<br>they cannot enforce.</h2>
   <div class="cols">
@@ -463,7 +459,7 @@
 
 <!-- 9 ─── team ─────────────────────────────────────────────── -->
 <section class="slide">
-  <svg class="mark"><use href="#emb"/></svg>
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">Team</div>
   <h2>Two co-founders, both with peer-reviewed research output.</h2>
   <div class="cols" style="flex:0 0 auto">
@@ -500,7 +496,7 @@
 
 <!-- 10 ─── the ask ─────────────────────────────────────────── -->
 <section class="slide dark">
-  <svg class="mark"><use href="#emb"/></svg>
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">The ask</div>
   <h2>A PATHFINDER seat, and the 12-18 months<br>to answer slide 6 and slide 8.</h2>
   <div class="cols">
@@ -542,7 +538,7 @@
 
 <!-- 11 ─── appendix ────────────────────────────────────────── -->
 <section class="slide">
-  <svg class="mark"><use href="#emb"/></svg>
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">Appendix · what is not done</div>
   <h2>The list we keep so a reviewer does not have to find it.</h2>
   <div class="cols">

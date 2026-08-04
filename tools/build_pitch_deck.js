@@ -25,12 +25,13 @@ const INK="0E1116", MID="47535F", DIM="7D8894", LINE="E0E5EA",
 // bracket or dash.
 const SANS="Calibri", MONO="Courier New";
 const DISP="Test Söhne Breit Halbfett", WORD="Eldrion";
-const EMBLEM="F:/Documents/Eldrion/Design/Emblem.png";
+const EMBLEM="F:/Documents/Eldrion/Design/SVG/Emblem.svg".replace(/svg$/, "svg");
+const EMBLEM_PNG="F:/Documents/Eldrion/Design/Emblem.png";
 const fs=require("fs");
-const hasEmblem=fs.existsSync(EMBLEM);
+const hasEmblem=fs.existsSync(EMBLEM_PNG);
 function emblem(s, dark){
   if(!hasEmblem) return;
-  if(dark) s.addImage({ path:EMBLEM, x:W-1.45, y:0.42, w:0.85, h:0.62 });
+  if(dark) s.addImage({ path:EMBLEM_PNG, x:W-1.45, y:0.42, w:0.85, h:0.62 });
 }
 const W=13.3, H=7.5, M=0.62, CW=W-M*2;
 
