@@ -13,7 +13,7 @@ from this repository; everything else is [TODO — founder] and must not be gues
 
 | Item | Value | Status |
 |---|---|---|
-| Proposed company name (2 options, in order) | **[TODO — founder]** | Must clear the MCA name database **and** a trademark search. "Eldrion" is the working company name; check it is free before assuming it |
+| Proposed company name (2 options, in order) | **1. Eldrion Labs Private Limited**<br>**2. Eldrion Tech Private Limited** | Founder choice, 2026-08-04. Both end in "Private Limited" as s.4(1)(a) requires. **[TODO — founder]:** confirm whether these have already been checked against the MCA name database and a trademark search (classes 9 and 42), or whether the CA still needs to run both |
 | Entity type | **Private Limited Company** | Founder decision, already the intent |
 | Registered office (Chennai) | **[TODO — founder]** | Needs proof: utility bill ≤ 2 months old, rent agreement, and NOC from the owner |
 | Authorised / paid-up capital | **[TODO — founder]** | Keep paid-up small; authorised capital drives stamp duty |
@@ -22,6 +22,14 @@ from this repository; everything else is [TODO — founder] and must not be gues
 | Number of directors | **2** — Prabhakaran S., Athithya S A | Meets the Pvt Ltd minimum of 2 exactly. There is no slack: if one cannot be a director, the filing stalls |
 | Number of shareholders | **2** | Minimum 2, maximum 200 |
 | Financial year end | **31 March** | Standard |
+
+**One limitation of this pair, recorded rather than argued.** Both options differ only by
+a generic word, and Rule 8A treats "Labs" and "Tech" as non-distinguishing. So if a
+company named "Eldrion" already exists, **both slots are rejected together** and the
+filing has to be resubmitted with a fresh name. The pair is legal and may well be
+approved — it simply carries no fallback. If the CA's MCA check comes back clean on
+"Eldrion", this never matters; if it comes back blocked, have a genuinely different third
+name ready (`Praxeon` and `Veldrion` were the shortlisted alternatives).
 
 **Per director / shareholder, for both of you:** DIN (applied within SPICe+ if not held),
 DSC (mandatory, get this first — it gates everything), PAN, Aadhaar, passport-size photo,
