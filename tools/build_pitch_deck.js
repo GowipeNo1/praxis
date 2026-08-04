@@ -114,13 +114,15 @@ function card(s,x,y,w,h,fill,rule){
              { text:"Can you prove afterwards that it did, to someone who does not trust you?", options:{ color:MID }}],
     { x:7.15, y:2.95, w:5.25, h:1.6, fontSize:11.5, fontFace:SANS, margin:0, lineSpacing:16 });
   body(s,"Every AI coding tool today is single-player — its context is your context. Nobody ships the multiplayer act: a rule your teammate approved, steering your agent.",
-    { x:6.85, y:4.95, w:5.83, h:1.0 });
+    { x:6.85, y:4.95, w:5.83, h:0.75 });
   body(s,"That is a governance problem before it is a retrieval problem.",
-    { x:6.85, y:5.88, w:5.83, h:0.4 });
-  card(s, 6.85, 6.28, 5.83, 0.82, PAPER, "DDD9D2");
+    { x:6.85, y:5.75, w:5.83, h:0.35 });
+  // card bottom must clear y=7.0: the slide number occupies 12.08-12.68 x 7.0-7.3,
+  // and this card runs to x=12.68, so a taller card puts the number on its corner.
+  card(s, 6.85, 6.10, 5.83, 0.78, PAPER, "DDD9D2");
   s.addText([{ text:"The overhang: ", options:{ bold:true, color:INK }},
              { text:"models crossed the line into writing production code autonomously in the last eighteen months. Nothing crossed the line into governing what they may assert. That gap did not exist two years ago.", options:{ color:MID }}],
-    { x:7.1, y:6.42, w:5.33, h:0.62, fontSize:9.5, fontFace:SANS, margin:0, lineSpacing:12 });
+    { x:7.1, y:6.24, w:5.33, h:0.6, fontSize:9.5, fontFace:SANS, margin:0, lineSpacing:12 });
 }
 
 /* 3 ─ the measured insight */
@@ -324,7 +326,7 @@ function card(s,x,y,w,h,fill,rule){
              { text:"— included as evidence of research-execution capability, not as evidence for Eldrion's technology. Titles are quoted exactly as published.", options:{ color:MID }}],
     { x:M+0.28, y:5.43, w:CW-0.56, h:0.45, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
   body(s,"Status, plainly: one co-founder is part-time and finishing his degree, so the go-to-market gap is owned, not closed — a named part-time co-founder is not proven distribution. The company is not yet incorporated (Chennai registration in progress). There is no DPIIT recognition, no filed patent, and zero paying customers and zero confirmed users. Everything on slide 5 is built; none of it is sold.",
-    { x:M, y:6.05, w:CW, h:0.95, fontSize:10.5 });
+    { x:M, y:6.05, w:CW, h:0.8, fontSize:10.5 });
 }
 
 /* 10 ─ the ask */
