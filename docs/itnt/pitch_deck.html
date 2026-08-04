@@ -174,9 +174,9 @@
       <p>A team's real standards — the migration convention, the banned pattern, the reason
       this database and not that one — exist. They are written in ADRs, contributing guides
       and design docs.</p>
-      <p><strong>The agent does not follow them.</strong> It follows the internet's average of
-      how such code is usually written, because that is what it was trained on. When the guess
-      is wrong the cost lands downstream: the wrong migration, the reverted PR, the 3am page.</p>
+          <p><strong>The agent does not follow them.</strong> It follows the internet's average,
+    because that is what it was trained on. When the guess is wrong the cost lands downstream:
+    the wrong migration, the reverted PR, the 3am page.</p>
       <p>And when someone asks <em>"was this change compliant with our standard?"</em> — there
       is no answer that isn't somebody's recollection.</p>
     </div>
@@ -195,8 +195,8 @@
       <div class="card" style="padding:4mm;margin-top:1mm">
         <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>The overhang:</strong>
         models crossed the line into writing production code autonomously in the last eighteen
-        months. <strong>Nothing crossed the line into governing what they may assert.</strong>
-        That gap did not exist two years ago. It is what we are building into.</p>
+              months. <strong>Nothing crossed the line into governing what they may assert.</strong>
+      That gap is what we are building into.</p>
       </div>
     </div>
   </div>
@@ -442,15 +442,15 @@
       an accuracy.</p>
     </div>
     <div class="col">
-      <p>On a repository whose maintainers argue conventions out in casual threads, precision
-      collapses to <strong>0.058</strong> — hand-labelled, 2 real conventions among 34 kept
-      spans. <strong>The weak-supervision label model built to close that gap did not close
-      it.</strong> The ceiling is a measured property of lexical methods on low-base-rate
-      corpora, not a tuning failure.</p>
-      <p><strong>The boundary has two dimensions, and we were wrong before we measured.</strong>
-      It is not only how a team writes but the <em>medium</em>: a thread says "we should X
-      because Y" in one breath, while a document splits the rule under <em>Decision</em> from
-      the reason under <em>Context</em> — which is what makes it a good document.</p>
+            <p>Where conventions are argued out in casual threads, precision collapses to
+      <strong>0.058</strong> — hand-labelled, 2 real conventions among 34 kept spans.
+      <strong>The weak-supervision label model built to close that gap did not.</strong> The
+      ceiling is a measured property of lexical methods on low-base-rate corpora, not a tuning
+      failure.</p>
+            <p><strong>The boundary has two dimensions, and we were wrong before we measured.</strong>
+      Not only how a team writes but the <em>medium</em>: a thread says "we should X because Y"
+      in one breath, while a good document splits the rule under <em>Decision</em> from the
+      reason under <em>Context</em>.</p>
       <div class="card g" style="padding:2.9mm">
         <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>One structural fix already
         paid.</strong> Rules hard-wrapped across two source lines were emitted as subject-less
@@ -554,12 +554,12 @@
   <div class="cols">
     <div class="col">
       <p><strong>ICP:</strong> a <strong>50–500 person engineering organisation</strong> that has
-      rolled out AI coding agents in the last 12 months <em>and</em> has written standards.
-      Economic buyer: VP Engineering or Head of Platform. Champion: the architect watching
-      agents ignore the standards they wrote.</p>
-      <p><strong>Qualifying question, answerable in one command:</strong> <em>do you have your
-      conventions written down?</em> Our own pre-check scores a corpus before onboarding, so
-      slide 3's boundary is a sales asset, not a hidden risk.</p>
+          rolled out AI coding agents in the last 12 months <em>and</em> has written standards.
+    Buyer: VP Engineering or Head of Platform. Champion: the architect watching agents ignore
+    the standards they wrote.</p>
+          <p><strong>Qualifying question, answerable by our pre-check in one command:</strong>
+    <em>do you have your conventions written down?</em> That makes the extraction boundary a
+    sales asset, not a hidden risk.</p>
       <p><strong>Model:</strong> per-seat B2B; free for individual developers; hosted serving is
       the margin. <strong>Value compounds with team size, not usage</strong> — every
       certification by anyone upgrades everyone's agent.</p>
@@ -572,9 +572,8 @@
         yet.</strong></p>
       </div>
       <div class="card w" style="padding:2.9mm;margin-top:2.2mm">
-        <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>So here is only the
-        arithmetic we can defend.</strong> No customer has been quoted a price; every input below
-        is an assumption and is labelled one.</p>
+              <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>No customer has been
+      quoted a price.</strong> Every input below is an assumption, and is labelled one.</p>
       </div>
       <table style="margin-top:3mm">
         <tr><td>Price / seat / month</td><td><strong>$25</strong> <span class="tag no">UNTESTED</span></td></tr>
@@ -583,9 +582,9 @@
         <tr><td>Customers → $250k ARR</td><td><strong>≈10</strong></td></tr>
         <tr><td>Customers → $1M ARR</td><td>≈42</td></tr>
       </table>
-      <p style="margin-top:3mm;margin-bottom:0"><strong>Ten customers is a credible seed business and a
-      plausible 18-month target.</strong> Turning those two assumptions into numbers requires
-      customer conversations — the first thing incubation buys us.</p>
+          <p style="margin-top:3mm;margin-bottom:0"><strong>Ten customers is a credible seed
+    business and a plausible 18-month target.</strong> Turning those assumptions into numbers
+    takes customer conversations — the first thing incubation buys.</p>
     </div>
   </div>
   <div class="num">09</div>
@@ -598,10 +597,8 @@
   <h2>Judge us on what we shipped, not on our resumes.</h2>
   <div class="card a" style="padding:3.5mm;margin-bottom:2.8mm">
     <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>One engineer. Three months.
-    Nothing to a deployed system:</strong> the full compile → certify → seal → serve loop,
-    <strong>610 tests</strong>, a hosted gateway with per-user auth serving live over MCP, and a
-    69-agent adversarial self-audit whose <strong>46 findings were all closed and
-    published</strong>. That is what we would have you look at first.</p>
+        Nothing to a deployed system:</strong> the whole compile → certify → seal → serve loop,
+    tested, sealed, and serving live. That is what we would have you look at first.</p>
   </div>
   <div class="cols" style="flex:0 0 auto;font-size:11.5pt">
     <div class="col">
@@ -620,16 +617,15 @@
     </div>
   </div>
   <div class="card w" style="margin-top:2.5mm;padding:3.2mm">
-    <p style="margin:0;color:var(--ink);font-size:10.8pt"><strong>Both papers are in other domains</strong> —
-    included as evidence of <strong>research-execution capability, not as evidence for
-    Eldrion's technology.</strong> Titles are quoted exactly as published.</p>
+      <p style="margin:0;color:var(--ink);font-size:10.8pt"><strong>Both papers are in other
+  domains</strong> — evidence of <strong>research execution, not of Eldrion's
+  technology.</strong> Titles quoted exactly as published.</p>
   </div>
   <p style="margin-top:2.5mm;margin-bottom:0;font-size:10.8pt"><strong>Status, plainly:</strong> one co-founder is part-time and
-  finishing his degree, so <strong>the go-to-market gap is owned, not closed</strong> — a named
-  part-time co-founder is not proven distribution. The company is <strong>not yet
-  incorporated</strong> (Chennai registration in progress). There is <strong>no DPIIT
-  recognition, no filed patent, and zero paying customers and zero confirmed users.</strong>
-  Everything on slide 5 is built; none of it is sold.</p>
+  finishing his degree, so <strong>the go-to-market gap is owned, not closed.</strong> The
+company is <strong>not yet incorporated</strong> (Chennai registration in progress). There is
+<strong>no DPIIT recognition, no filed patent, and zero paying customers and zero confirmed
+users.</strong> All of it is built; none of it is sold.</p>
   <div class="num">10</div>
 </section>
 

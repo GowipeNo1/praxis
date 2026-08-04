@@ -107,7 +107,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   title(s,"Agents got write access before anyone\nworked out how to govern them.");
   body(s,"A team's real standards — the migration convention, the banned pattern, the reason this database and not that one — exist. They are written in ADRs, contributing guides and design docs.",
     { x:M, y:2.7, w:5.6, h:1.1 });
-  body(s,"The agent does not follow them. It follows the internet's average of how such code is usually written, because that is what it was trained on. When the guess is wrong the cost lands downstream: the wrong migration, the reverted PR, the 3am page.",
+  body(s,"The agent does not follow them. It follows the internet's average, because that is what it was trained on. When the guess is wrong the cost lands downstream: the wrong migration, the reverted PR, the 3am page.",
     { x:M, y:3.9, w:5.6, h:1.5 });
   body(s,"And when someone asks “was this change compliant with our standard?” — there is no answer that isn't somebody's recollection.",
     { x:M, y:5.5, w:5.6, h:0.9 });
@@ -126,7 +126,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   // and this card runs to x=12.68, so a taller card puts the number on its corner.
   card(s, 6.85, 6.10, 5.83, 0.78, PAPER, LINE);
   s.addText([{ text:"The overhang: ", options:{ bold:true, color:INK }},
-             { text:"models crossed the line into writing production code autonomously in the last eighteen months. Nothing crossed the line into governing what they may assert. That gap did not exist two years ago.", options:{ color:MID }}],
+             { text:"models crossed the line into writing production code autonomously in the last eighteen months. Nothing crossed the line into governing what they may assert. That gap is what we are building into.", options:{ color:MID }}],
     { x:7.1, y:6.24, w:5.33, h:0.6, fontSize:9.5, fontFace:SANS, margin:0, lineSpacing:12 });
 }
 
@@ -229,7 +229,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   const s = slide();
   kicker(s,"The open research question — the deep-tech core");
   title(s,"Extraction does not generalise yet.\nWe measured that rather than assuming it.",null,0.86,24);
-  body(s,"On a repository whose maintainers argue conventions out in casual threads, precision collapses to 0.058 — hand-labelled, 2 real conventions among 34 kept spans. The weak-supervision label model built specifically to close that gap did not close it.",
+  body(s,"Where conventions are argued out in casual threads, precision collapses to 0.058 — hand-labelled, 2 real conventions among 34 kept spans. The weak-supervision label model built to close that gap did not.",
     { x:M, y:2.55, w:5.6, h:1.3 });
   body(s,"The ceiling is a measured property of lexical methods on corpora with a low base rate of stated conventions — not a tuning failure.",
     { x:M, y:3.9, w:5.6, h:0.7 });
@@ -313,9 +313,9 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   const s = slide();
   kicker(s,"Who buys it, and how it earns");
   title(s,"Sold to the people accountable for standards\nthey cannot enforce.",null,0.86,24);
-  body(s,"ICP: a 50–500 person engineering organisation that has rolled out AI coding agents in the last 12 months AND has written standards. Economic buyer: VP Engineering or Head of Platform. Champion: the architect watching agents ignore the standards they wrote.",
+  body(s,"ICP: a 50–500 person engineering organisation that has rolled out AI coding agents in the last 12 months AND has written standards. Buyer: VP Engineering or Head of Platform. Champion: the architect watching agents ignore the standards they wrote.",
     { x:M, y:2.5, w:5.6, h:1.4 });
-  body(s,"Qualifying question, answerable in one command: do you have your conventions written down? Our own pre-check scores a corpus before onboarding, so slide 3's boundary is a sales asset, not a hidden risk.",
+  body(s,"Qualifying question, answerable by our pre-check in one command: do you have your conventions written down? That makes the extraction boundary a sales asset, not a hidden risk.",
     { x:M, y:3.95, w:5.6, h:1.1 });
   body(s,"Model: per-seat B2B; free for individual developers; hosted serving is the margin — our cloud runs no inference, so gross margin is hosting, not GPU. Every certification by anyone upgrades everyone's agent, so value grows with team size, not usage.",
     { x:M, y:5.1, w:5.6, h:1.3 });
@@ -324,8 +324,8 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
              { text:"-- every organisation deploying agents at scale would need one. We cannot prove that yet.", options:{ color:MID }}],
     { x:7.1, y:2.58, w:5.33, h:0.75, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
   card(s, 6.85, 3.48, 5.83, 0.66, WARNS, WARNL);
-  s.addText([{ text:"So here is only the arithmetic we can defend. ", options:{ bold:true, color:INK }},
-             { text:"No customer has been quoted a price; every input below is an assumption.", options:{ color:MID }}],
+  s.addText([{ text:"No customer has been quoted a price. ", options:{ bold:true, color:INK }},
+             { text:"Every input below is an assumption, and is labelled one.", options:{ color:MID }}],
     { x:7.1, y:3.6, w:5.33, h:0.5, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
   s.addTable([
     [{ text:"Price / seat / month", options:{ bold:true, color:INK }},{ text:"$25   UNTESTED", options:{ color:WARN }}],
@@ -335,7 +335,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     [{ text:"Customers → $1M ARR", options:{ bold:true, color:INK }},{ text:"≈42", options:{ color:MID }}]],
     { x:6.85, y:4.28, w:5.83, colW:[3.0,2.83], fontSize:10, fontFace:SANS,
       border:{ type:"solid", color:LINE, pt:0.75 }, rowH:0.33, valign:"middle" });
-  body(s,"Ten customers is a credible seed business and a plausible 18-month target. Turning those two assumptions into numbers requires customer conversations — which is the first thing incubation buys us.",
+  body(s,"Ten customers is a credible seed business and a plausible 18-month target. Turning those assumptions into numbers takes customer conversations — the first thing incubation buys.",
     { x:6.85, y:5.95, w:5.83, h:0.9, color:INK, fontSize:11 });
 }
 
@@ -346,7 +346,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   title(s,"Judge us on what we shipped, not on our resumes.",null,0.88,24);
   card(s, M, 2.12, CW, 0.98, ACCS, ACCL);
   s.addText([{ text:"One engineer. Three months. Nothing to a deployed system: ", options:{ bold:true, color:INK }},
-             { text:"the full compile-certify-seal-serve loop, 610 tests, a hosted gateway with per-user auth serving live over MCP, and a 69-agent adversarial self-audit whose 46 findings were all closed and published. That is what we would have you look at first.", options:{ color:MID }}],
+             { text:"the whole compile-certify-seal-serve loop, tested, sealed, and serving live. That is what we would have you look at first.", options:{ color:MID }}],
     { x:M+0.28, y:2.26, w:CW-0.56, h:0.75, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
   body(s,"Prabhakaran S. — technical co-founder, full-time. B.Tech CSE with an AI/ML specialisation. Three months full-time since May 2026. Every line of production code to date is his own.",
     { x:M, y:3.3, w:5.6, h:0.75 });
@@ -362,9 +362,9 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:6.85, y:4.1, w:5.83, h:1.1, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
   card(s, M, 5.32, CW, 0.62, WARNS, WARNL);
   s.addText([{ text:"Both papers are in other domains ", options:{ bold:true, color:INK }},
-             { text:"— included as evidence of research-execution capability, not as evidence for Eldrion's technology. Titles are quoted exactly as published.", options:{ color:MID }}],
+             { text:"— evidence of research execution, not of Eldrion's technology. Titles quoted exactly as published.", options:{ color:MID }}],
     { x:M+0.28, y:5.43, w:CW-0.56, h:0.45, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
-  body(s,"Status, plainly: one co-founder is part-time and finishing his degree, so the go-to-market gap is owned, not closed — a named part-time co-founder is not proven distribution. The company is not yet incorporated (Chennai registration in progress). There is no DPIIT recognition, no filed patent, and zero paying customers and zero confirmed users. Everything on slide 5 is built; none of it is sold.",
+  body(s,"Status, plainly: one co-founder is part-time and finishing his degree, so the go-to-market gap is owned, not closed. The company is not yet incorporated (Chennai registration in progress). There is no DPIIT recognition, no filed patent, and zero paying customers and zero confirmed users. All of it is built; none of it is sold.",
     { x:M, y:6.05, w:CW, h:0.8, fontSize:10.5 });
 }
 
