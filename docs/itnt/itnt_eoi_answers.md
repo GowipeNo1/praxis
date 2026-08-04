@@ -38,6 +38,28 @@ iAccelerate acceleration programs"* — so this choice does not gate the ₹40 l
 **This is a founder call with a dilution consequence.** An EOI is an expression of
 interest, not a term sheet, so it is reversible — but decide it deliberately.
 
+**Re-checked 2026-08-04 against `docs/BUSINESS_PLAN.md`, and the answer holds — with one
+uncomfortable point worth stating.** The plan concludes our real weakness is *commercial*,
+not technical: no validated ICP, no tested price, zero users. **That is
+concept-validation-shaped, which is literally what BEACON is for** — *"define, validate,
+and refine the participants business concepts."* So the bootcamp is aimed at our actual
+gap, and dismissing it as "for people without a product" is too glib.
+
+**It is still the wrong vehicle, for three concrete reasons:** (1) a workshop series
+pitched at pre-product founders would spend most of its time on material we are past,
+(2) it does **not** route to the iTNT FOUNDATION Fund — only PATHFINDER and iAccelerate
+do, and (3) PATHFINDER covers the same ground more deeply and for 12–18 months instead of
+a few weeks, since its own description includes *"help in preparing a business plan,
+mentoring and consultancy"* and *"link innovators with … managerial experts."*
+
+**And the decisive point against iAccelerate, restated with the plan's numbers:** its
+output is an investment proposition, but `docs/BUSINESS_PLAN.md` §6 puts "1 paying
+customer and a repeatable demo" at roughly **day 120** — *after* a 3–4 month accelerator
+would have finished. Running it now produces a polished pitch for a hypothesis. **The
+12–18 month PATHFINDER window spans Phase 0, Phase 1 and into Phase 2**, and its
+"finance, clearances and legal help" lands precisely on incorporation, DPIIT recognition
+and the provisional filing — all three of which are on the critical path today.
+
 ---
 
 ## Answers
