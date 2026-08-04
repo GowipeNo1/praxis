@@ -321,7 +321,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:5.1, w:5.6, h:1.3 });
   card(s, 6.85, 2.45, 5.83, 0.95, ACCS, ACCL);
   s.addText([{ text:"If agent governance becomes a required control the way SOC 2 did, this is a category and not a niche ", options:{ bold:true, color:INK }},
-             { text:"-- every organisation deploying agents at scale would need one. We cannot prove that yet.", options:{ color:MID }}],
+             { text:"-- every organisation deploying agents at scale would need one. We cannot prove that yet. What would: one organisation paying for the audit trail rather than the token saving — a question ten customer conversations answer and no spreadsheet can.", options:{ color:MID }}],
     { x:7.1, y:2.58, w:5.33, h:0.75, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
   card(s, 6.85, 3.48, 5.83, 0.66, WARNS, WARNL);
   s.addText([{ text:"No customer has been quoted a price. ", options:{ bold:true, color:INK }},
@@ -335,7 +335,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     [{ text:"Customers → $1M ARR", options:{ bold:true, color:INK }},{ text:"≈42", options:{ color:MID }}]],
     { x:6.85, y:4.28, w:5.83, colW:[3.0,2.83], fontSize:10, fontFace:SANS,
       border:{ type:"solid", color:LINE, pt:0.75 }, rowH:0.33, valign:"middle" });
-  body(s,"Ten customers is a credible seed business and a plausible 18-month target. Turning those assumptions into numbers takes customer conversations — the first thing incubation buys.",
+  body(s,"Ten customers is a credible seed business and a plausible 18-month target.",
     { x:6.85, y:5.95, w:5.83, h:0.9, color:INK, fontSize:11 });
 }
 
@@ -374,7 +374,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   emblem(s,true);
   kicker(s,"The ask",true);
   title(s,"A PATHFINDER seat — and the 12–18 months\nto answer the two questions we cannot.",true,0.88,26);
-  body(s,"We meet PATHFINDER's published bar today: TRL 3 and above, with a working prototype well past MVP.",
+  body(s,"We meet PATHFINDER's published bar today: TRL 3 and above, with a working prototype well past MVP. What we do not have is a market answer — which is the correct thing to be missing at this stage, and the one thing that cannot be built alone.",
     { x:M, y:2.75, w:6.5, h:0.7, color:"E2E9F0" });
   bullets(s,[
     "First real users. The product is built and unsold. That is the gap, and it is the one incubation exists to close.",
@@ -399,22 +399,22 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
 /* 12 ─ appendix */
 {
   const s = slide();
-  kicker(s,"Appendix · what is not done");
+  kicker(s,"Appendix · what is not done, and how each gets answered");
   title(s,"The list we keep so a reviewer does not have to find it.",null,0.88,24);
   bullets(s,[
-    "No user has been confirmed. The product was sent to one prospective design partner on 2026-07-28; installation and usage were never verified. The honest external-user count is zero.",
+    "No user has been confirmed. The product was sent to one prospective design partner on 2026-07-28; installation and usage were never verified. The honest external-user count is zero. Closing it is Phase 0, and the first thing incubation buys.",
     "Extraction does not generalise yet — slide 6. The ranker that might fix it is designed, not run.",
-    "Three of four research probes failed their own gates — slide 7 — and each ships wired into nothing. There is no policy gateway and no zero-knowledge-verified compilation in the product.",
-    "The document medium rests on one corpus. 0.525 on kubernetes/community is a single data point, not a medium-wide claim."],
+    "Three of four research probes failed their own gates — slide 7 — and each ships wired into nothing. There is no policy gateway and no zero-knowledge-verified compilation in the product. Each kill criterion is on the record, so a failed probe cannot quietly return as a claim we did not earn.",
+    "The document medium rests on one corpus. 0.525 on kubernetes/community is a single data point, not a medium-wide claim. A second document corpus needs no new method — it is the smallest experiment that settles it."],
     { x:M, y:2.3, w:5.6, h:3.4 });
   bullets(s,[
-    "Two connectors are implemented and tested against documented payload shapes but never exercised against a live workspace (Confluence, Jira).",
+    "Two connectors are implemented and tested against documented payload shapes but never exercised against a live workspace (Confluence, Jira). Both unblock with the first partner workspace.",
     "Certification identity is local today. The approval chain proves self-consistency, not authorship, until hardware key signing binds it.",
     "Deep-tech attribute (iv) does not hold. The TNDTSP notification asks for high capital and infrastructure requirements; we are a two-person software project. PATHFINDER is what we qualify for today — not the deep-tech grant track."],
     { x:6.85, y:2.3, w:5.83, h:3.0 });
   card(s, 6.85, 5.5, 5.83, 0.85, ACCS, ACCL);
   s.addText([{ text:"Why this slide exists: ", options:{ bold:true, color:INK }},
-             { text:"the product is an argument that claims should carry their evidence. A deck that did not hold itself to that would be arguing against its own thesis.", options:{ color:MID }}],
+             { text:"the product argues that claims should carry their evidence; a deck that did not hold itself to that would argue against its own thesis. Every item above has a known way to be answered — that is the difference between a list of doubts and a list of work, and it is what the twelve to eighteen months are for.", options:{ color:MID }}],
     { x:7.13, y:5.67, w:5.28, h:0.6, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
 }
 
