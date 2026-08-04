@@ -95,6 +95,10 @@
   .metric.hero{font-size:38pt}
   .metric.g{color:var(--good)} .metric.w{color:var(--warn)}
   .mlabel{font-size:10pt;color:var(--mid);line-height:1.38;margin-top:1.8mm}
+  /* unit sits UNDER its figure — inline units wrap and orphan at hero size */
+  .munit{font:700 9.5pt var(--sans);letter-spacing:.14em;text-transform:uppercase;
+         color:var(--dim);margin-top:2.2mm}
+  .mpair{display:flex;gap:13mm}
   .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8mm 6mm}
   .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:7mm}
   /* Cards annotate rather than box: a coloured left rule, no outline. */
@@ -324,14 +328,17 @@
   <div class="cols" style="flex:0 0 auto;gap:14mm;margin-bottom:7mm">
     <div class="col">
       <div class="metric hero g">38 of 38</div>
-      <div class="mlabel" style="font-size:11pt">Faithfulness suite green, with the
-      <strong>real-data invariant running, not skipped.</strong> A commit hook blocks any commit
+      <div class="munit">faithfulness suite</div>
+      <div class="mlabel" style="font-size:11pt">Green, with the <strong>real-data invariant
+      running, not skipped.</strong> A commit hook blocks any commit
       while it is red. This is the gate the whole product rests on.
       <span class="src">test_invariant_holds_on_real_ruff_data</span></div>
     </div>
     <div class="col">
-      <div class="metric hero">1.000 <span style="font-size:20pt;color:var(--dim)">precision</span>
-        <span style="color:var(--dim)">·</span> 0.778 <span style="font-size:20pt;color:var(--dim)">recall</span></div>
+      <div class="mpair">
+        <div><div class="metric hero">1.000</div><div class="munit">precision</div></div>
+        <div><div class="metric hero">0.778</div><div class="munit">recall</div></div>
+      </div>
       <div class="mlabel" style="font-size:11pt">Judge tier on a 24-span hand-labelled holdout.
       992 turns from 40 <em>astral-sh/ruff</em> threads → 342 evidence-cited claims across 38
       topics, each with a permalink to the exact comment.

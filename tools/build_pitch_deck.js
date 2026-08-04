@@ -189,14 +189,21 @@ function card(s,x,y,w,h,fill,rule){
   const s = slide();
   kicker(s,"Evidence — measured on messy public data, not on a demo");
   title(s,"What is actually running.",null,0.88,26);
-  s.addText("38 of 38",{ x:M, y:2.0, w:5.6, h:0.75, fontSize:40, bold:true, color:GOOD, fontFace:DISP, margin:0 });
-  s.addText([{ text:"Faithfulness suite green, with the real-data invariant running, not skipped. ", options:{ bold:true, color:INK }},
+  // Units sit UNDER their figure. Inline ("1.000 precision · 0.778 recall") overruns
+  // the column at hero size and orphans the last unit onto its own line.
+  const munit=(t,x,y)=>s.addText(t.toUpperCase(),{ x, y, w:2.3, h:0.22, fontSize:9.5,
+    bold:true, charSpacing:1.4, color:DIM, fontFace:SANS, margin:0 });
+  const fig=(t,x,col)=>s.addText(t,{ x, y:2.0, w:2.3, h:0.55, fontSize:34, bold:true,
+    color:col||INK, fontFace:DISP, margin:0 });
+  fig("38 of 38",M,GOOD); munit("faithfulness suite",M,2.56);
+  s.addText([{ text:"Green, with the real-data invariant running, not skipped. ", options:{ bold:true, color:INK }},
              { text:"A commit hook blocks any commit while it is red. This is the gate the whole product rests on.", options:{ color:MID }}],
-    { x:M, y:2.8, w:5.6, h:1.0, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
-  s.addText("1.000 precision . 0.778 recall",{ x:6.85, y:2.0, w:5.83, h:0.7, fontSize:23, bold:true, color:INK, fontFace:DISP, margin:0 });
-  s.addText([{ text:"Judge-tier precision / recall ", options:{ bold:true, color:INK }},
-             { text:"on a 24-span hand-labelled holdout — 992 turns from 40 astral-sh/ruff threads → 342 evidence-cited claims across 38 topics, each with a permalink to the exact comment.", options:{ color:MID }}],
-    { x:6.85, y:2.8, w:5.83, h:1.0, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
+    { x:M, y:2.92, w:5.6, h:1.0, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
+  fig("1.000",6.85); munit("precision",6.85,2.56);
+  fig("0.778",9.2);  munit("recall",9.2,2.56);
+  s.addText([{ text:"Judge tier on a 24-span hand-labelled holdout. ", options:{ bold:true, color:INK }},
+             { text:"992 turns from 40 astral-sh/ruff threads → 342 evidence-cited claims across 38 topics, each with a permalink to the exact comment.", options:{ color:MID }}],
+    { x:6.85, y:2.92, w:5.83, h:1.0, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
   const stats=[["610 and 1,217","tests passing — compiler and client repositories, both re-run 2026-08-04"],
     ["403","hosted gateway live on Cloud Run, per-user GitHub auth; cross-tenant access returns 403, IDOR-tested"],
     ["25","architecture decision records govern the frozen invariants"],
