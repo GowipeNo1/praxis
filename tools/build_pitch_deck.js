@@ -97,7 +97,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:3.35, w:9.4, h:0.7, fontSize:14, color:"E2E9F0" });
   body(s,"Eldrion compiles a team's approved rules into certified skills that agents execute — every rule a verbatim quote from its source, every approval carrying a named human, the whole artifact sealed so tampering is detectable.",
     { x:M, y:4.2, w:9.4, h:1.2, fontSize:14, color:"E2E9F0", bold:true });
-  foot(s,"Two co-founders · pre-revenue · bootstrapped · incorporation in progress · eldrion.in\nApplying to iTNT PATHFINDER. Every figure in this deck is measured in our own repository; its source is printed beside it.",true);
+  foot(s,"Two co-founders · pre-revenue · bootstrapped · incorporation in progress · eldrion.in\nApplying to iTNT PATHFINDER. Every figure in this deck is measured in our own repository; its source is printed beside it. Compiled 2026-08-04.",true);
 }
 
 /* 2 ─ problem */
@@ -186,7 +186,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     s.addText(d,{ x, y:3.78, w:cw3-0.35, h:1.4, fontSize:10.5, color:MID, fontFace:SANS, margin:0, lineSpacing:14, valign:"top" });
   });
   s.addText([{ text:"The determinism is a constraint we chose, not a limitation we settled for. ", options:{ bold:true, color:INK }},
-             { text:"A governance record has to be reproducible by whoever audits it, and partner source cannot be sent to a third-party model. The repository never leaves the machine; what crosses is the sealed artifact — each rule a quoted sentence, its permalink, and its approver.", options:{ color:MID }}],
+             { text:"Serving runs over MCP, the Model Context Protocol, which the engineer's agent already speaks, so there is no new tool to adopt. A governance record has to be reproducible by whoever audits it, and partner source cannot be sent to a third-party model. The repository never leaves the machine; what crosses is the sealed artifact — each rule a quoted sentence, its permalink, and its approver.", options:{ color:MID }}],
     { x:M, y:5.35, w:CW, h:0.9, fontSize:11.5, fontFace:SANS, margin:0, lineSpacing:16 });
   foot(s,"src/praxis/compiler · src/praxis/brain/{merkle,attestation,governance}.py · tests/test_conversation_faithfulness.py");
 }
