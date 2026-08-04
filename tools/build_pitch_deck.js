@@ -14,9 +14,15 @@
 
 const pptxgen = require("pptxgenjs");
 
-const INK="0E1116", MID="47535F", DIM="7D8894", LINE="E0E5EA",
-      ACC="1543CF", ACCS="EEF2FE", WARN="94590A", WARNS="FDF5E8",
-      GOOD="0A6B3D", GOODS="E9F5EE", DARK="0C1219", DMID="C3D0DD", DDIM="7B8B9C";
+// Palette — mirrors the :root block in docs/itnt/pitch_deck.html. The emblem is
+// neutral, so the deck is achromatic apart from TWO signal hues:
+//   teal 0E5C68 = measured / verified / ours     rust 9A4A1C = unproven / failed
+// GOOD is deliberately the same teal as ACC: two states, not a stoplight.
+const INK="14171B", MID="4B5560", DIM="828C96", LINE="E3E1DC",
+      ACC="0E5C68", ACCS="EAF3F4", ACCL="BCD9DD",
+      WARN="9A4A1C", WARNS="FBF2EC",
+      GOOD="0E5C68", GOODS="EAF3F4",
+      DARK="0B1417", DMID="B7C6CA", DDIM="6E8288", PAPER="F5F3EF";
 // Brand faces. Verified installed on the build machine (System.Drawing enumeration):
 // "Test Söhne Breit Halbfett", "Test Söhne Breit Kräftig", "Eldrion". PowerPoint on a
 // machine without them substitutes — the PDF exported from pitch_deck.html is the safe
@@ -43,13 +49,21 @@ let n = 0;
 function slide(dark){
   n++;
   const s = p.addSlide();
-  if (dark) s.background = { color: DARK };
+  s.background = { color: dark ? DARK : "FCFBF9" };
+  // corner tab — mirrors .slide::before in the HTML (36mm of 338mm wide, 1.5mm tall)
+  s.addShape(p.ShapeType.rect, { x:0, y:0, w:1.42, h:0.06,
+    fill:{ color: dark?"2F7F8B":ACC }, line:{ type:'none' } });
   s.addText(String(n).padStart(2,"0"), { x:W-M-0.6, y:H-0.5, w:0.6, h:0.3, align:"right",
-    fontSize:9, color: dark?"5B6B7D":DIM, fontFace:MONO, margin:0 });
+    fontSize:9, color: dark?"51646A":DIM, fontFace:MONO, margin:0 });
   return s;
 }
-const kicker = (s,t,d) => s.addText(t.toUpperCase(), { x:M, y:0.45, w:CW, h:0.3, fontSize:10,
-  bold:true, charSpacing:1.7, color: d?"7BA0F5":ACC, fontFace:SANS, margin:0 });
+// kicker carries a short leading rule, as it does in the HTML
+function kicker(s,t,d){
+  s.addShape(p.ShapeType.rect, { x:M, y:0.585, w:0.28, h:0.015,
+    fill:{ color: d?"6FBFC9":ACC }, line:{ type:'none' } });
+  s.addText(t.toUpperCase(), { x:M+0.4, y:0.45, w:CW-0.4, h:0.3, fontSize:10,
+    bold:true, charSpacing:1.7, color: d?"6FBFC9":ACC, fontFace:SANS, margin:0 });
+}
 const title = (s,t,d,y,sz) => s.addText(t, { x:M, y:y||0.88, w:CW, h:(sz||26)>=34?1.7:1.15,
   fontSize:sz||26, bold:true, color: d?"FFFFFF":INK, fontFace:DISP, margin:0,
   lineSpacing:(sz||26)*1.12 });
@@ -63,8 +77,10 @@ function bullets(s, items, o){
 }
 const foot = (s,t,d) => s.addText(t, { x:M, y:H-0.84, w:CW-0.75, h:0.55, fontSize:8.5,
   color: d?DDIM:DIM, fontFace:MONO, margin:0, lineSpacing:12, valign:"top" });
-const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
-  fill:{ color: fill||"F8FAFC" }, line:{ color: line||LINE, width:0.75 } });
+function card(s,x,y,w,h,fill,rule){
+  s.addShape(p.ShapeType.rect, { x, y, w, h, fill:{ color: fill||PAPER }, line:{ type:'none' } });
+  s.addShape(p.ShapeType.rect, { x, y, w:0.035, h, fill:{ color: rule||"DDD9D2" }, line:{ type:'none' } });
+}
 
 /* 1 ─ title */
 {
@@ -90,7 +106,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:3.9, w:5.6, h:1.5 });
   body(s,"And when someone asks “was this change compliant with our standard?” — there is no answer that isn't somebody's recollection.",
     { x:M, y:5.5, w:5.6, h:0.9 });
-  card(s, 6.85, 2.7, 5.83, 2.0, ACCS, "C9D7FA");
+  card(s, 6.85, 2.7, 5.83, 2.0, ACCS, ACC);
   s.addText([{ text:"Two questions no tool answers today:\n", options:{ bold:true, color:INK }},
              { text:"1. ", options:{ bold:true, color:INK }},
              { text:"Can you make every engineer's agent obey a rule your architect approved?\n", options:{ color:MID }},
@@ -101,7 +117,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:6.85, y:4.95, w:5.83, h:1.0 });
   body(s,"That is a governance problem before it is a retrieval problem.",
     { x:6.85, y:5.88, w:5.83, h:0.4 });
-  card(s, 6.85, 6.28, 5.83, 0.82, "F8FAFC", LINE);
+  card(s, 6.85, 6.28, 5.83, 0.82, PAPER, "DDD9D2");
   s.addText([{ text:"The overhang: ", options:{ bold:true, color:INK }},
              { text:"models crossed the line into writing production code autonomously in the last eighteen months. Nothing crossed the line into governing what they may assert. That gap did not exist two years ago.", options:{ color:MID }}],
     { x:7.1, y:6.42, w:5.33, h:0.62, fontSize:9.5, fontFace:SANS, margin:0, lineSpacing:12 });
@@ -115,23 +131,23 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   const bars = [["astral-sh/ruff   threads, tuned on",0.750,GOOD],
                 ["kubernetes/community   documents, held out",0.525,GOOD],
                 ["pallets/flask   threads, held out",0.058,WARN],
-                ["expressjs/express   threads, held out",0.0,"D9DFE5"]];
+                ["expressjs/express   threads, held out",0.0,"D6D2CB"]];
   const bx=5.15, bw=5.6;
   bars.forEach(([nm,v,col],i)=>{
     const y = 2.45 + i*0.46;
     s.addText(nm,{ x:M, y, w:4.4, h:0.3, fontSize:10.5, color:INK, bold:true, fontFace:SANS, margin:0 });
-    s.addShape(p.ShapeType.rect,{ x:bx, y:y+0.03, w:bw, h:0.26, fill:{color:"F1F4F7"}, line:{color:"F1F4F7",width:0} });
+    s.addShape(p.ShapeType.rect,{ x:bx, y:y+0.03, w:bw, h:0.26, fill:{color:"EFECE7"}, line:{color:"EFECE7",width:0} });
     if (v>0) s.addShape(p.ShapeType.rect,{ x:bx, y:y+0.03, w:Math.max(bw*v,0.05), h:0.26, fill:{color:col}, line:{color:col,width:0} });
     s.addText(v.toFixed(3),{ x:bx+bw+0.15, y, w:0.9, h:0.3, fontSize:12, bold:true,
       color: v>=0.5?GOOD:WARN, fontFace:DISP, margin:0 });
   });
   body(s,"Extraction precision, same extractor, same labelling rubric. We built the retrieval product first and then measured it, which is how we found out. The split is not random: the top two are teams that write their conventions down as structured prose. The bottom two argue them out in casual discussion.",
     { x:M, y:4.45, w:5.6, h:1.2 });
-  card(s, 6.85, 4.4, 5.83, 1.3, WARNS, "F0E0C4");
+  card(s, 6.85, 4.4, 5.83, 1.3, WARNS, WARN);
   s.addText([{ text:"The uncomfortable consequence we did not dodge: ", options:{ bold:true, color:INK }},
              { text:"a team disciplined enough to keep good ADRs is the team that LEAST feels the pain of lost knowledge. So “we find your team's knowledge” sells a painkiller to people who are not in pain.", options:{ color:MID }}],
     { x:7.15, y:4.6, w:5.25, h:1.0, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
-  card(s, M, 5.85, CW, 0.95, ACCS, "C9D7FA");
+  card(s, M, 5.85, CW, 0.95, ACCS, ACC);
   s.addText([{ text:"So we stopped selling extraction and started selling enforcement. ", options:{ bold:true, color:INK }},
              { text:"For a team that has already written its rules down, the unsolved problem is not finding them — it is making agents obey them and proving it. Nobody builds a Merkle-sealed certification chain to solve search.", options:{ color:MID }}],
     { x:M+0.28, y:6.02, w:CW-0.56, h:0.7, fontSize:11.5, fontFace:SANS, margin:0, lineSpacing:15 });
@@ -149,7 +165,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   steps.forEach(([t,d,g],i)=>{
     const x=M+i*sw;
     s.addShape(p.ShapeType.rect,{ x, y:2.05, w:sw, h:1.15, fill:{color:g?ACCS:"FFFFFF"},
-      line:{color:g?"C3D2F8":LINE,width:0.75} });
+      line:{color:g?ACCL:LINE,width:0.75} });
     s.addText(t,{ x, y:2.16, w:sw, h:0.28, align:"center", fontSize:10.5, bold:true, color:INK, fontFace:SANS, margin:0 });
     s.addText(d,{ x, y:2.46, w:sw, h:0.65, align:"center", fontSize:8, color:DIM, fontFace:SANS, margin:0, lineSpacing:10 });
   });
@@ -203,7 +219,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:2.55, w:5.6, h:1.3 });
   body(s,"The ceiling is a measured property of lexical methods on corpora with a low base rate of stated conventions — not a tuning failure.",
     { x:M, y:3.9, w:5.6, h:0.7 });
-  card(s, M, 4.75, 5.6, 1.35, GOODS, "C8E4D4");
+  card(s, M, 4.75, 5.6, 1.35, GOODS, GOOD);
   s.addText([{ text:"One structural fix already paid. ", options:{ bold:true, color:INK }},
              { text:"Rules hard-wrapped across two source lines were being emitted as subject-less fragments. Fixing the span boundary took document precision 0.358 → 0.525 with no regression on any thread corpus.", options:{ color:MID }}],
     { x:M+0.28, y:4.95, w:5.05, h:1.05, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
@@ -211,7 +227,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:6.85, y:2.55, w:5.83, h:1.7 });
   body(s,"Our own ADR corpus scores lowest of everything we have measured (0.0119) on a shape detector built for threads, while the external document corpus that scores second-highest on precision (0.525) scores second-lowest on density (0.0164).",
     { x:6.85, y:4.3, w:5.83, h:1.2 });
-  card(s, 6.85, 5.6, 5.83, 1.15, WARNS, "F0E0C4");
+  card(s, 6.85, 5.6, 5.83, 1.15, WARNS, WARN);
   s.addText([{ text:"Proven: ", options:{ bold:true, color:INK }},
              { text:"the ceiling exists and is register-and-medium dependent. ", options:{ color:MID }},
              { text:"Hypothesised: ", options:{ bold:true, color:INK }},
@@ -255,11 +271,11 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:3.95, w:5.6, h:1.1 });
   body(s,"Model: per-seat B2B; free for individual developers; hosted serving is the margin — our cloud runs no inference, so gross margin is hosting, not GPU. Every certification by anyone upgrades everyone's agent, so value grows with team size, not usage.",
     { x:M, y:5.1, w:5.6, h:1.3 });
-  card(s, 6.85, 2.45, 5.83, 0.95, ACCS, "C9D7FA");
+  card(s, 6.85, 2.45, 5.83, 0.95, ACCS, ACC);
   s.addText([{ text:"If agent governance becomes a required control the way SOC 2 did, this is a category and not a niche ", options:{ bold:true, color:INK }},
              { text:"-- every organisation deploying agents at scale would need one. We cannot prove that yet.", options:{ color:MID }}],
     { x:7.1, y:2.58, w:5.33, h:0.75, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
-  card(s, 6.85, 3.48, 5.83, 0.66, WARNS, "F0E0C4");
+  card(s, 6.85, 3.48, 5.83, 0.66, WARNS, WARN);
   s.addText([{ text:"So here is only the arithmetic we can defend. ", options:{ bold:true, color:INK }},
              { text:"No customer has been quoted a price; every input below is an assumption.", options:{ color:MID }}],
     { x:7.1, y:3.6, w:5.33, h:0.5, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
@@ -280,7 +296,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   const s = slide();
   kicker(s,"Team");
   title(s,"Judge us on what we shipped, not on our resumes.",null,0.88,24);
-  card(s, M, 2.12, CW, 0.98, ACCS, "C9D7FA");
+  card(s, M, 2.12, CW, 0.98, ACCS, ACC);
   s.addText([{ text:"One engineer. Three months. Nothing to a deployed system: ", options:{ bold:true, color:INK }},
              { text:"the full compile-certify-seal-serve loop, 610 tests, a hosted gateway with per-user auth serving live over MCP, and a 69-agent adversarial self-audit whose 46 findings were all closed and published. That is what we would have you look at first.", options:{ color:MID }}],
     { x:M+0.28, y:2.26, w:CW-0.56, h:0.75, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
@@ -296,7 +312,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
              { text:" — IEEE, ICCECE 2026, 6 February 2026; third of six authors.", options:{ color:MID }},
              { text:"\nDOI 10.1109/ICCECE69715.2026.11492794 · network-security ML", options:{ color:DIM, fontFace:MONO, fontSize:8.5 }}],
     { x:6.85, y:4.1, w:5.83, h:1.1, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
-  card(s, M, 5.32, CW, 0.62, WARNS, "F0E0C4");
+  card(s, M, 5.32, CW, 0.62, WARNS, WARN);
   s.addText([{ text:"Both papers are in other domains ", options:{ bold:true, color:INK }},
              { text:"— included as evidence of research-execution capability, not as evidence for Eldrion's technology. Titles are quoted exactly as published.", options:{ color:MID }}],
     { x:M+0.28, y:5.43, w:CW-0.56, h:0.45, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
@@ -319,15 +335,15 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     "Managerial mentorship. Our weakness is commercial, not technical, and we would rather say so than be found out."],
     { x:M, y:3.55, w:6.5, h:2.6, color:DMID, fontSize:11 });
   s.addTable([
-    [{ text:"Working prototype / MVP", options:{ color:"FFFFFF" }},{ text:"MET — deployed, tested", options:{ color:"7FD8A6" }}],
-    [{ text:"TRL 3+", options:{ color:"FFFFFF" }},{ text:"MET", options:{ color:"7FD8A6" }}],
-    [{ text:"Deep / emerging tech", options:{ color:"FFFFFF" }},{ text:"MET", options:{ color:"7FD8A6" }}],
-    [{ text:"Incorporation", options:{ color:"FFFFFF" }},{ text:"IN PROGRESS — Chennai", options:{ color:"E8B87C" }}],
-    [{ text:"DPIIT recognition", options:{ color:"FFFFFF" }},{ text:"NOT GRANTED — drafted", options:{ color:"E8B87C" }}],
-    [{ text:"Provisional patent", options:{ color:"FFFFFF" }},{ text:"NOT FILED — drafted", options:{ color:"E8B87C" }}],
-    [{ text:"Revenue / users", options:{ color:"FFFFFF" }},{ text:"ZERO", options:{ color:"E8B87C" }}]],
+    [{ text:"Working prototype / MVP", options:{ color:"FFFFFF" }},{ text:"MET — deployed, tested", options:{ color:"5FC4CF" }}],
+    [{ text:"TRL 3+", options:{ color:"FFFFFF" }},{ text:"MET", options:{ color:"5FC4CF" }}],
+    [{ text:"Deep / emerging tech", options:{ color:"FFFFFF" }},{ text:"MET", options:{ color:"5FC4CF" }}],
+    [{ text:"Incorporation", options:{ color:"FFFFFF" }},{ text:"IN PROGRESS — Chennai", options:{ color:"E0A179" }}],
+    [{ text:"DPIIT recognition", options:{ color:"FFFFFF" }},{ text:"NOT GRANTED — drafted", options:{ color:"E0A179" }}],
+    [{ text:"Provisional patent", options:{ color:"FFFFFF" }},{ text:"NOT FILED — drafted", options:{ color:"E0A179" }}],
+    [{ text:"Revenue / users", options:{ color:"FFFFFF" }},{ text:"ZERO", options:{ color:"E0A179" }}]],
     { x:7.9, y:2.75, w:4.78, colW:[2.55,2.23], fontSize:10.5, fontFace:SANS,
-      border:{ type:"solid", color:"2C3A4E", pt:0.75 }, rowH:0.34, valign:"middle" });
+      border:{ type:"solid", color:"22383D", pt:0.75 }, rowH:0.34, valign:"middle" });
   body(s,"We have not put a rupee figure on this slide because we would rather match what iTNT actually offers at this stage than anchor on a round number.",
     { x:7.9, y:5.35, w:4.78, h:0.9, color:DMID, fontSize:10.5 });
 }
@@ -348,7 +364,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     "Certification identity is local today. The approval chain proves self-consistency, not authorship, until hardware key signing binds it.",
     "Deep-tech attribute (iv) does not hold. The TNDTSP notification asks for high capital and infrastructure requirements; we are a two-person software project. PATHFINDER is what we qualify for today — not the deep-tech grant track."],
     { x:6.85, y:2.3, w:5.83, h:3.0 });
-  card(s, 6.85, 5.5, 5.83, 0.85, ACCS, "C9D7FA");
+  card(s, 6.85, 5.5, 5.83, 0.85, ACCS, ACC);
   s.addText([{ text:"Why this slide exists: ", options:{ bold:true, color:INK }},
              { text:"the product is an argument that claims should carry their evidence. A deck that did not hold itself to that would be arguing against its own thesis.", options:{ color:MID }}],
     { x:7.13, y:5.67, w:5.28, h:0.6, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });

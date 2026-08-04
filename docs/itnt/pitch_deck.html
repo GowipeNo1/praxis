@@ -22,33 +22,51 @@
   @font-face{font-family:"Sohne Breit";font-weight:800;font-display:swap;
     src:local("Test Söhne Breit Halbfett"),url("file:///F:/Documents/Eldrion/Design/Fonts/TestSohneBreit-Extrafett-BF663d89ca5b44e.otf") format("opentype");}
 
+  /* ── Colour ──────────────────────────────────────────────────────────────
+     The emblem is neutral (#e6e7e8), so the deck is deliberately achromatic:
+     warm paper, ink text, and exactly TWO signal hues carrying all the meaning.
+
+        teal #0e5c68  = measured, verified, ours
+        rust #9a4a1c  = unproven, failed, untested
+
+     Two states, not a three-way stoplight — which is the deck's own argument
+     about itself. "Good" and "accent" are the same hue on purpose.           */
   :root{
-    --ink:#0e1116; --mid:#47535f; --dim:#7d8894; --line:#e0e5ea; --rule:#eef1f4;
-    --accent:#1543cf; --accent-soft:#eef2fe; --warn:#94590a; --warn-soft:#fdf5e8;
-    --good:#0a6b3d; --good-soft:#e9f5ee; --bg:#fff; --dark:#0c1219; --dmid:#c3d0dd;
+    --ink:#14171b; --mid:#4b5560; --dim:#828c96; --line:#e3e1dc; --rule:#f0eeea;
+    --accent:#0e5c68; --accent-soft:#eaf3f4; --accent-line:#bcd9dd;
+    --warn:#9a4a1c;  --warn-soft:#fbf2ec;   --warn-line:#ecd5c2;
+    --good:#0e5c68;  --good-soft:#eaf3f4;   --good-line:#bcd9dd;
+    --bg:#fcfbf9; --dark:#0b1417; --dmid:#b7c6ca;
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
     --sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
     --display:"Sohne Breit",var(--sans);
   }
   *{box-sizing:border-box}
-  body{margin:0;background:#e8ecf0;font-family:var(--sans);color:var(--ink);
+  body{margin:0;background:#e7e4de;font-family:var(--sans);color:var(--ink);
        -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
   .slide{width:338mm;height:190mm;background:var(--bg);margin:6mm auto;padding:14mm 17mm 11mm;
     position:relative;display:flex;flex-direction:column;overflow:hidden;
-    box-shadow:0 2px 6px rgba(10,20,40,.13)}
+    box-shadow:0 1px 2px rgba(28,22,14,.10),0 10px 26px rgba(28,22,14,.07)}
+  /* corner tab — the one piece of chrome that repeats on every slide */
+  .slide::before{content:"";position:absolute;top:0;left:0;width:36mm;height:1.5mm;
+    background:var(--accent)}
   .slide.dark{background:var(--dark);color:#fff}
+  .slide.dark::before{background:#2f7f8b}
   .num{position:absolute;right:13mm;bottom:7mm;font:500 9.5pt var(--mono);color:var(--dim)}
-  .dark .num{color:#5b6b7d}
+  .dark .num{color:#51646a}
   /* emblem */
-  .mark{position:absolute;top:13mm;right:16mm;width:13mm;display:block;
-        filter:invert(1) brightness(.92);opacity:.30}
-  .dark .mark{filter:none;opacity:.22}
+  .mark{position:absolute;top:13mm;right:16mm;width:15mm;display:block;
+        filter:invert(1) brightness(.92);opacity:.16}
+  .dark .mark{filter:none;opacity:.20}
   .lockup{display:block;width:96mm;margin:0 0 9mm;filter:none;opacity:1}
   .wordmark{font-family:"Eldrion",var(--display);letter-spacing:.06em}
 
-  .kicker{font:700 9.5pt var(--sans);letter-spacing:.15em;text-transform:uppercase;
+  .kicker{display:flex;align-items:center;gap:3mm;
+          font:700 9.5pt var(--sans);letter-spacing:.15em;text-transform:uppercase;
           color:var(--accent);margin-bottom:5mm}
-  .dark .kicker{color:#7ba0f5}
+  .kicker::before{content:"";flex:0 0 auto;width:7mm;height:1.4px;
+                  background:currentColor;opacity:.55}
+  .dark .kicker{color:#6fbfc9}
   h1{font-family:var(--display);font-size:38pt;line-height:1.06;margin:0 0 7mm;
      letter-spacing:-.02em;font-weight:700}
   h2{font-family:var(--display);font-size:23pt;line-height:1.14;margin:0 0 6mm;
@@ -79,19 +97,20 @@
   .mlabel{font-size:10pt;color:var(--mid);line-height:1.38;margin-top:1.8mm}
   .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8mm 6mm}
   .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:7mm}
-  .card{background:#f8fafc;border:1px solid var(--line);padding:5mm}
-  .card.a{background:var(--accent-soft);border-color:#c9d7fa}
-  .card.w{background:var(--warn-soft);border-color:#f0e0c4}
-  .card.g{background:var(--good-soft);border-color:#c8e4d4}
-  .tag{display:inline-block;font:700 8pt var(--mono);padding:.9mm 2.2mm;border-radius:2px;
-       background:#eef1f5;color:var(--mid);margin-right:1.5mm}
-  .tag.no{background:var(--warn-soft);color:var(--warn)}
-  .tag.yes{background:var(--good-soft);color:var(--good)}
-  svg .lbl{font:600 9px var(--sans);fill:#47535f}
-  svg .lblb{font:700 10px var(--sans);fill:#0e1116}
+  /* Cards annotate rather than box: a coloured left rule, no outline. */
+  .card{background:#f5f3ef;border:0;border-left:2.4px solid #ddd9d2;padding:5mm}
+  .card.a{background:var(--accent-soft);border-left-color:var(--accent)}
+  .card.w{background:var(--warn-soft);border-left-color:var(--warn)}
+  .card.g{background:var(--good-soft);border-left-color:var(--good)}
+  .tag{display:inline-block;font:700 8pt var(--mono);padding:.8mm 2.2mm;border-radius:2px;
+       background:#fff;border:1px solid var(--line);color:var(--mid);margin-right:1.5mm}
+  .tag.no{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn)}
+  .tag.yes{background:var(--good-soft);border-color:var(--good-line);color:var(--good)}
+  svg .lbl{font:600 9px var(--sans);fill:#4b5560}
+  svg .lblb{font:700 10px var(--sans);fill:#14171b}
   svg .val{font-family:"Sohne Breit",sans-serif;font-weight:800;font-size:12px}
-  svg .ax{stroke:#dfe4e9;stroke-width:1}
-  svg .axl{font:500 8px ui-monospace,monospace;fill:#7d8894}
+  svg .ax{stroke:#ddd9d2;stroke-width:1}
+  svg .axl{font:500 8px ui-monospace,monospace;fill:#828c96}
   @media print{
     body{background:#fff}
     .slide{margin:0;box-shadow:none;page-break-after:always;break-after:page}
@@ -168,24 +187,24 @@
   <svg viewBox="0 0 900 150" style="width:100%;height:36mm;margin-bottom:2mm">
     <g class="lbl">
       <text x="0" y="20" class="lblb">astral-sh/ruff</text><text x="112" y="20">threads, tuned on</text>
-      <rect x="245" y="8" width="520" height="16" fill="#f1f4f7"/>
-      <rect x="245" y="8" width="390" height="16" fill="#0a6b3d"/>
-      <text x="782" y="21" class="val" fill="#0a6b3d">0.750</text>
+      <rect x="245" y="8" width="520" height="16" fill="#efece7"/>
+      <rect x="245" y="8" width="390" height="16" fill="#0e5c68"/>
+      <text x="782" y="21" class="val" fill="#0e5c68">0.750</text>
 
       <text x="0" y="55" class="lblb">kubernetes/community</text><text x="172" y="55">documents, held out</text>
-      <rect x="245" y="43" width="520" height="16" fill="#f1f4f7"/>
-      <rect x="245" y="43" width="273" height="16" fill="#0a6b3d"/>
-      <text x="782" y="56" class="val" fill="#0a6b3d">0.525</text>
+      <rect x="245" y="43" width="520" height="16" fill="#efece7"/>
+      <rect x="245" y="43" width="273" height="16" fill="#0e5c68"/>
+      <text x="782" y="56" class="val" fill="#0e5c68">0.525</text>
 
       <text x="0" y="90" class="lblb">pallets/flask</text><text x="104" y="90">threads, held out</text>
-      <rect x="245" y="78" width="520" height="16" fill="#f1f4f7"/>
-      <rect x="245" y="78" width="30" height="16" fill="#94590a"/>
-      <text x="782" y="91" class="val" fill="#94590a">0.058</text>
+      <rect x="245" y="78" width="520" height="16" fill="#efece7"/>
+      <rect x="245" y="78" width="30" height="16" fill="#9a4a1c"/>
+      <text x="782" y="91" class="val" fill="#9a4a1c">0.058</text>
 
       <text x="0" y="125" class="lblb">expressjs/express</text><text x="136" y="125">threads, held out</text>
-      <rect x="245" y="113" width="520" height="16" fill="#f1f4f7"/>
-      <rect x="245" y="113" width="3" height="16" fill="#c8ced5"/>
-      <text x="782" y="126" class="val" fill="#94590a">0.0</text>
+      <rect x="245" y="113" width="520" height="16" fill="#efece7"/>
+      <rect x="245" y="113" width="3" height="16" fill="#d6d2cb"/>
+      <text x="782" y="126" class="val" fill="#9a4a1c">0.0</text>
     </g>
   </svg>
   <div class="cols" style="flex:0 0 auto">
@@ -222,59 +241,59 @@
   <h2>A compiler with a certification gate.</h2>
   <svg viewBox="0 0 900 210" style="width:100%;height:52mm;margin:1mm 0 4mm">
     <!-- zone labels -->
-    <text x="8" y="12" class="axl" style="font-weight:700;fill:#0e1116">CUSTOMER MACHINE</text>
-    <text x="497" y="12" class="axl" style="font-weight:700;fill:#0e1116">ELDRION CLOUD</text>
-    <text x="762" y="12" class="axl" style="font-weight:700;fill:#0e1116">THE AGENT</text>
+    <text x="8" y="12" class="axl" style="font-weight:700;fill:#14171b">CUSTOMER MACHINE</text>
+    <text x="497" y="12" class="axl" style="font-weight:700;fill:#14171b">ELDRION CLOUD</text>
+    <text x="762" y="12" class="axl" style="font-weight:700;fill:#14171b">THE AGENT</text>
     <!-- trust boundary -->
-    <line x1="480" y1="20" x2="480" y2="196" stroke="#94590a" stroke-width="1.5" stroke-dasharray="5 4"/>
-    <text x="472" y="192" class="axl" text-anchor="end" style="fill:#94590a;font-weight:700">trust boundary</text>
+    <line x1="480" y1="20" x2="480" y2="196" stroke="#9a4a1c" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="472" y="192" class="axl" text-anchor="end" style="fill:#9a4a1c;font-weight:700">trust boundary</text>
     <!-- pipeline boxes -->
     <g>
-      <rect x="8" y="26" width="88" height="46" fill="#fff" stroke="#e0e5ea"/>
+      <rect x="8" y="26" width="88" height="46" fill="#fff" stroke="#e3e1dc"/>
       <text x="52" y="45" class="lblb" text-anchor="middle">Extract</text>
       <text x="52" y="60" class="lbl" text-anchor="middle" style="font-size:8px">threads, docs, code</text>
 
-      <rect x="104" y="26" width="96" height="46" fill="#eef2fe" stroke="#c3d2f8"/>
+      <rect x="104" y="26" width="96" height="46" fill="#eaf3f4" stroke="#bcd9dd"/>
       <text x="152" y="45" class="lblb" text-anchor="middle">Verbatim gate</text>
       <text x="152" y="60" class="lbl" text-anchor="middle" style="font-size:8px">fails closed</text>
 
-      <rect x="208" y="26" width="80" height="46" fill="#fff" stroke="#e0e5ea"/>
+      <rect x="208" y="26" width="80" height="46" fill="#fff" stroke="#e3e1dc"/>
       <text x="248" y="45" class="lblb" text-anchor="middle">Judge</text>
       <text x="248" y="60" class="lbl" text-anchor="middle" style="font-size:8px">precision pass</text>
 
-      <rect x="296" y="26" width="80" height="46" fill="#fff" stroke="#e0e5ea"/>
+      <rect x="296" y="26" width="80" height="46" fill="#fff" stroke="#e3e1dc"/>
       <text x="336" y="45" class="lblb" text-anchor="middle">Distill</text>
       <text x="336" y="60" class="lbl" text-anchor="middle" style="font-size:8px">cited steps</text>
 
-      <rect x="384" y="26" width="88" height="46" fill="#eef2fe" stroke="#c3d2f8"/>
+      <rect x="384" y="26" width="88" height="46" fill="#eaf3f4" stroke="#bcd9dd"/>
       <text x="428" y="45" class="lblb" text-anchor="middle">Certify</text>
       <text x="428" y="60" class="lbl" text-anchor="middle" style="font-size:8px">a named human</text>
 
-      <rect x="497" y="26" width="104" height="46" fill="#e9f5ee" stroke="#c8e4d4"/>
-      <text x="549" y="45" class="lblb" text-anchor="middle">Verify seal</text>
-      <text x="549" y="60" class="lbl" text-anchor="middle" style="font-size:8px">recompute on load</text>
+      <rect x="497" y="26" width="104" height="46" fill="#0e5c68"/>
+      <text x="549" y="45" class="lblb" text-anchor="middle" style="fill:#fff">Verify seal</text>
+      <text x="549" y="60" class="lbl" text-anchor="middle" style="font-size:8px;fill:#bcd9dd">recompute on load</text>
 
-      <rect x="609" y="26" width="96" height="46" fill="#fff" stroke="#e0e5ea"/>
+      <rect x="609" y="26" width="96" height="46" fill="#fff" stroke="#e3e1dc"/>
       <text x="657" y="45" class="lblb" text-anchor="middle">Serve</text>
       <text x="657" y="60" class="lbl" text-anchor="middle" style="font-size:8px">over MCP</text>
 
-      <rect x="740" y="26" width="152" height="46" fill="#0c1219"/>
+      <rect x="740" y="26" width="152" height="46" fill="#0b1417"/>
       <text x="816" y="45" class="lblb" text-anchor="middle" style="fill:#fff">Certified skill</text>
-      <text x="816" y="60" class="lbl" text-anchor="middle" style="font-size:8px;fill:#c3d0dd">executed, with its citation</text>
+      <text x="816" y="60" class="lbl" text-anchor="middle" style="font-size:8px;fill:#b7c6ca">executed, with its citation</text>
     </g>
     <!-- arrows -->
-    <g stroke="#7d8894" stroke-width="1.2" fill="none">
+    <g stroke="#828c96" stroke-width="1.2" fill="none">
       <path d="M96 49 h6"/><path d="M200 49 h6"/><path d="M288 49 h6"/><path d="M376 49 h6"/>
       <path d="M601 49 h6"/><path d="M705 49 h32"/>
     </g>
     <!-- the sealed artifact crossing the boundary -->
-    <path d="M472 49 h22" stroke="#94590a" stroke-width="1.6" fill="none"/>
-    <text x="484" y="88" class="lbl" style="fill:#94590a;font-weight:700">sealed artifact only</text>
+    <path d="M472 49 h22" stroke="#9a4a1c" stroke-width="1.6" fill="none"/>
+    <text x="484" y="88" class="lbl" style="fill:#9a4a1c;font-weight:700">sealed artifact only</text>
     <!-- annotations -->
-    <text x="8" y="112" class="lbl" style="font-weight:700;fill:#0e1116">Deterministic. Zero model calls on customer data.</text>
+    <text x="8" y="112" class="lbl" style="font-weight:700;fill:#14171b">Deterministic. Zero model calls on customer data.</text>
     <text x="8" y="128" class="lbl">The raw repository never leaves the machine, so there is no</text>
     <text x="8" y="142" class="lbl">third party to trust with it and nothing to leak.</text>
-    <text x="497" y="112" class="lbl" style="font-weight:700;fill:#0e1116">Our cloud runs no inference.</text>
+    <text x="497" y="112" class="lbl" style="font-weight:700;fill:#14171b">Our cloud runs no inference.</text>
     <text x="497" y="128" class="lbl">It verifies a hash and serves. Gross margin is</text>
     <text x="497" y="142" class="lbl">hosting, not GPU — and there is no model to leak into.</text>
   </svg>
@@ -349,18 +368,18 @@
         <text x="40" y="20" class="axl" text-anchor="end">0.80</text>
         <text x="14" y="110" class="axl" text-anchor="middle" transform="rotate(-90 14 110)">measured precision →</text>
         <!-- gridlines -->
-        <line x1="46" y1="110" x2="392" y2="110" stroke="#f1f4f7"/>
-        <line x1="219" y1="16" x2="219" y2="204" stroke="#f1f4f7"/>
+        <line x1="46" y1="110" x2="392" y2="110" stroke="#f0eeea"/>
+        <line x1="219" y1="16" x2="219" y2="204" stroke="#f0eeea"/>
         <!-- points -->
-        <circle cx="325" cy="35" r="6" fill="#0a6b3d"/>
+        <circle cx="325" cy="35" r="6" fill="#0e5c68"/>
         <text x="319" y="26" class="lblb" text-anchor="end">ruff</text>
-        <circle cx="103" cy="86" r="6" fill="#0a6b3d"/>
+        <circle cx="103" cy="86" r="6" fill="#0e5c68"/>
         <text x="113" y="83" class="lblb">kubernetes/community</text>
-        <circle cx="165" cy="190" r="6" fill="#94590a"/>
+        <circle cx="165" cy="190" r="6" fill="#9a4a1c"/>
         <text x="175" y="187" class="lblb">flask</text>
-        <circle cx="230" cy="204" r="6" fill="#94590a"/>
+        <circle cx="230" cy="204" r="6" fill="#9a4a1c"/>
         <text x="240" y="201" class="lblb">express</text>
-        <circle cx="87" cy="204" r="5" fill="none" stroke="#7d8894" stroke-dasharray="2 2"/>
+        <circle cx="87" cy="204" r="5" fill="none" stroke="#828c96" stroke-dasharray="2 2"/>
         <text x="95" y="216" class="lbl" style="font-size:8px">our own ADRs (precision unmeasured)</text>
       </svg>
       <p style="margin-top:3mm;font-size:11.5pt"><strong>The detector our onboarding check uses
@@ -480,35 +499,35 @@
   <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">Team</div>
   <h2>Judge us on what we shipped, not on our resumes.</h2>
-  <div class="card a" style="padding:5mm;margin-bottom:5mm">
-    <p style="margin:0;color:var(--ink);font-size:13pt"><strong>One engineer. Three months.
+  <div class="card a" style="padding:3.5mm;margin-bottom:2.8mm">
+    <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>One engineer. Three months.
     Nothing to a deployed system:</strong> the full compile → certify → seal → serve loop,
     <strong>610 tests</strong>, a hosted gateway with per-user auth serving live over MCP, and a
     69-agent adversarial self-audit whose <strong>46 findings were all closed and
     published</strong>. That is what we would have you look at first.</p>
   </div>
-  <div class="cols" style="flex:0 0 auto">
+  <div class="cols" style="flex:0 0 auto;font-size:11.5pt">
     <div class="col">
-      <p><strong>Prabhakaran S. — technical co-founder, full-time.</strong> B.Tech CSE, AI/ML.
+      <p style="font-size:11.5pt"><strong>Prabhakaran S. — technical co-founder, full-time.</strong> B.Tech CSE, AI/ML.
       Author of every line of production code above.</p>
-      <p><em>Building Tracking Resilience in ADAS: A Memory-Based Approach using LC-YOLO and
+      <p style="font-size:11.5pt"><em>Building Tracking Resilience in ADAS: A Memory-Based Approach using LC-YOLO and
       Temporal Buffers</em> — accepted for publication, SCITEPRESS, camera-ready submitted.
       <span class="src">computer vision / ADAS</span></p>
     </div>
     <div class="col">
-      <p><strong>Athithya S A — CBO, co-founder, part-time.</strong> Final-year student, SRM
+      <p style="font-size:11.5pt"><strong>Athithya S A — CBO, co-founder, part-time.</strong> Final-year student, SRM
       Institute of Science &amp; Technology, Chennai. Owns go-to-market.</p>
-      <p><em>Real-Time Detection of DDoS Detection and Mitigation by Hybrid Particle Swarm
+      <p style="font-size:11.5pt"><em>Real-Time Detection of DDoS Detection and Mitigation by Hybrid Particle Swarm
       Optimization with CNN and LSTM</em> — IEEE, ICCECE 2026, 6 February 2026; third of six
       authors. <span class="src">DOI 10.1109/ICCECE69715.2026.11492794 · network-security ML</span></p>
     </div>
   </div>
-  <div class="card w" style="margin-top:3mm;padding:4mm">
-    <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>Both papers are in other domains</strong> —
+  <div class="card w" style="margin-top:2.5mm;padding:3.2mm">
+    <p style="margin:0;color:var(--ink);font-size:10.8pt"><strong>Both papers are in other domains</strong> —
     included as evidence of <strong>research-execution capability, not as evidence for
     Eldrion's technology.</strong> Titles are quoted exactly as published.</p>
   </div>
-  <p style="margin-top:3mm;font-size:11.5pt"><strong>Status, plainly:</strong> one co-founder is part-time and
+  <p style="margin-top:2.5mm;margin-bottom:0;font-size:10.8pt"><strong>Status, plainly:</strong> one co-founder is part-time and
   finishing his degree, so <strong>the go-to-market gap is owned, not closed</strong> — a named
   part-time co-founder is not proven distribution. The company is <strong>not yet
   incorporated</strong> (Chennai registration in progress). There is <strong>no DPIIT
@@ -543,13 +562,13 @@
     </div>
     <div class="col">
       <table>
-        <tr><td style="color:#fff">Working prototype / MVP</td><td style="color:#7fd8a6">MET — deployed, tested</td></tr>
-        <tr><td style="color:#fff">TRL 3+</td><td style="color:#7fd8a6">MET</td></tr>
-        <tr><td style="color:#fff">Deep / emerging tech</td><td style="color:#7fd8a6">MET</td></tr>
-        <tr><td style="color:#fff">Incorporation</td><td style="color:#e8b87c">IN PROGRESS — Chennai</td></tr>
-        <tr><td style="color:#fff">DPIIT recognition</td><td style="color:#e8b87c">NOT GRANTED — drafted</td></tr>
-        <tr><td style="color:#fff">Provisional patent</td><td style="color:#e8b87c">NOT FILED — drafted</td></tr>
-        <tr><td style="color:#fff">Revenue / users</td><td style="color:#e8b87c">ZERO</td></tr>
+        <tr><td style="color:#fff">Working prototype / MVP</td><td style="color:#5fc4cf">MET — deployed, tested</td></tr>
+        <tr><td style="color:#fff">TRL 3+</td><td style="color:#5fc4cf">MET</td></tr>
+        <tr><td style="color:#fff">Deep / emerging tech</td><td style="color:#5fc4cf">MET</td></tr>
+        <tr><td style="color:#fff">Incorporation</td><td style="color:#e0a179">IN PROGRESS — Chennai</td></tr>
+        <tr><td style="color:#fff">DPIIT recognition</td><td style="color:#e0a179">NOT GRANTED — drafted</td></tr>
+        <tr><td style="color:#fff">Provisional patent</td><td style="color:#e0a179">NOT FILED — drafted</td></tr>
+        <tr><td style="color:#fff">Revenue / users</td><td style="color:#e0a179">ZERO</td></tr>
       </table>
       <p style="margin-top:5mm;color:var(--dmid)">We have not put a rupee figure on this slide
       because we would rather match what iTNT actually offers at this stage than anchor on a
