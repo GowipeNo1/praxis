@@ -1,34 +1,60 @@
 <meta charset="utf-8">
 <title>Eldrion — iTNT Hub deck</title>
 <style>
+  /* ── Brand type ───────────────────────────────────────────────────────────
+     Söhne Breit trial faces are subset to 68 codepoints: letters, digits and
+     only . , -  — no colons, brackets, slashes, dashes, quotes or symbols.
+     So they are used for DISPLAY ONLY (headlines and metrics, written with
+     that punctuation), never for body text, which would fall back mid-word.
+     Eldrion.ttf carries A-Z only and is used solely for the wordmark.
+     Installed on this machine: Test Söhne Breit Halbfett, Test Söhne Breit Kräftig,
+     Eldrion. Other weights load from file:// paths. Fonts are referenced, not embedded,
+     so the trial binaries are not redistributed with this file. If the paths move, the fallback stack below
+     renders cleanly on its own.                                              */
+  @font-face{font-family:"Eldrion";font-display:swap;
+    src:local("Eldrion"),url("file:///F:/Documents/Eldrion/Design/Eldrion.ttf") format("truetype");}
+  @font-face{font-family:"Sohne Breit";font-weight:400;font-display:swap;
+    src:local("Test Söhne Breit Buch"),url("file:///F:/Documents/Eldrion/Design/Fonts/TestSohneBreit-Buch-BF663d89ca2ff42.otf") format("opentype");}
+  @font-face{font-family:"Sohne Breit";font-weight:600;font-display:swap;
+    src:local("Test Söhne Breit Halbfett"),url("file:///F:/Documents/Eldrion/Design/Fonts/TestSohneBreit-Halbfett-BF663d89cacf645.otf") format("opentype");}
+  @font-face{font-family:"Sohne Breit";font-weight:700;font-display:swap;
+    src:local("Test Söhne Breit Kräftig"),local("Test Söhne Breit Halbfett"),url("file:///F:/Documents/Eldrion/Design/Fonts/TestSohneBreit-Dreiviertelfett-BF663d89c955618.otf") format("opentype");}
+  @font-face{font-family:"Sohne Breit";font-weight:800;font-display:swap;
+    src:local("Test Söhne Breit Halbfett"),url("file:///F:/Documents/Eldrion/Design/Fonts/TestSohneBreit-Extrafett-BF663d89ca5b44e.otf") format("opentype");}
+
   :root{
     --ink:#0e1116; --mid:#47535f; --dim:#7d8894; --line:#e0e5ea; --rule:#eef1f4;
     --accent:#1543cf; --accent-soft:#eef2fe; --warn:#94590a; --warn-soft:#fdf5e8;
-    --good:#0a6b3d; --good-soft:#e9f5ee; --bg:#fff; --dark:#0c1219; --dark-mid:#9db0c4;
+    --good:#0a6b3d; --good-soft:#e9f5ee; --bg:#fff; --dark:#0c1219; --dmid:#c3d0dd;
     --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
     --sans:-apple-system,"Segoe UI",Inter,Helvetica,Arial,sans-serif;
+    --display:"Sohne Breit",var(--sans);
   }
   *{box-sizing:border-box}
   body{margin:0;background:#e8ecf0;font-family:var(--sans);color:var(--ink);
        -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-  .slide{
-    width:338mm;height:190mm;background:var(--bg);margin:6mm auto;padding:14mm 17mm 11mm;
+  .slide{width:338mm;height:190mm;background:var(--bg);margin:6mm auto;padding:14mm 17mm 11mm;
     position:relative;display:flex;flex-direction:column;overflow:hidden;
-    box-shadow:0 2px 6px rgba(10,20,40,.13);
-  }
+    box-shadow:0 2px 6px rgba(10,20,40,.13)}
   .slide.dark{background:var(--dark);color:#fff}
   .num{position:absolute;right:13mm;bottom:7mm;font:500 9.5pt var(--mono);color:var(--dim)}
   .dark .num{color:#5b6b7d}
+  /* emblem */
+  .mark{position:absolute;top:13mm;right:16mm;width:13mm;color:#dfe4e9}
+  .dark .mark{color:#2a3a4c}
+  .mark.big{position:static;width:38mm;color:var(--accent);margin-bottom:8mm}
+  .wordmark{font-family:"Eldrion",var(--display);letter-spacing:.06em}
+
   .kicker{font:700 9.5pt var(--sans);letter-spacing:.15em;text-transform:uppercase;
           color:var(--accent);margin-bottom:5mm}
   .dark .kicker{color:#7ba0f5}
-  h1{font-size:42pt;line-height:1.03;margin:0 0 7mm;letter-spacing:-.028em;font-weight:700}
-  h2{font-size:26pt;line-height:1.1;margin:0 0 6mm;letter-spacing:-.019em;font-weight:680}
-  h2 em{font-style:normal;color:var(--accent)}
-  .dark h2 em{color:#7ba0f5}
+  h1{font-family:var(--display);font-size:38pt;line-height:1.06;margin:0 0 7mm;
+     letter-spacing:-.02em;font-weight:700}
+  h2{font-family:var(--display);font-size:23pt;line-height:1.14;margin:0 0 6mm;
+     letter-spacing:-.012em;font-weight:700}
   p{font-size:13pt;line-height:1.52;margin:0 0 4mm;color:var(--mid);max-width:66ch}
-  .dark p{color:#c3d0dd}
-  .lead{font-size:15.5pt;line-height:1.45;color:var(--ink);max-width:72ch}
+  .dark p{color:var(--dmid)}
+  .lead{font-size:15pt;line-height:1.45;color:var(--ink);max-width:72ch}
   .dark .lead{color:#e2e9f0}
   strong{color:var(--ink);font-weight:660}
   .dark strong{color:#fff}
@@ -36,8 +62,8 @@
   .col{flex:1;min-width:0}
   ul{margin:0;padding-left:5mm}
   li{font-size:12pt;line-height:1.48;margin-bottom:2.8mm;color:var(--mid)}
-  .dark li{color:#c3d0dd}
-  .src{font:500 8pt var(--mono);color:var(--dim);letter-spacing:-.01em}
+  .dark li{color:var(--dmid)}
+  .src{font:500 8pt var(--mono);color:var(--dim)}
   .foot{margin-top:auto;font:500 8.5pt var(--mono);color:var(--dim);line-height:1.5}
   .dark .foot{color:#7b8b9c}
   table{border-collapse:collapse;width:100%;font-size:11pt}
@@ -45,18 +71,13 @@
      color:var(--dim);padding:0 0 2mm;border-bottom:1px solid var(--line)}
   td{padding:2.6mm 0;border-bottom:1px solid var(--rule);color:var(--mid);vertical-align:top}
   td:first-child{color:var(--ink);font-weight:640;width:30%}
-  .metric{font:700 27pt var(--sans);letter-spacing:-.025em;color:var(--ink);line-height:1}
-  .metric.hero{font-size:44pt}
+  .metric{font-family:var(--display);font-weight:800;font-size:26pt;letter-spacing:-.02em;
+          color:var(--ink);line-height:1}
+  .metric.hero{font-size:38pt}
   .metric.g{color:var(--good)} .metric.w{color:var(--warn)}
   .mlabel{font-size:10pt;color:var(--mid);line-height:1.38;margin-top:1.8mm}
   .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8mm 6mm}
   .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:7mm}
-  .flow{display:flex;margin:1mm 0 6mm}
-  .step{flex:1;border:1px solid var(--line);border-right:0;padding:3.5mm 2.5mm;text-align:center}
-  .step:last-child{border-right:1px solid var(--line)}
-  .step b{display:block;font-size:10.5pt;margin-bottom:1.2mm}
-  .step span{font-size:8pt;color:var(--dim);line-height:1.3;display:block}
-  .step.gate{background:var(--accent-soft);border-color:#c3d2f8}
   .card{background:#f8fafc;border:1px solid var(--line);padding:5mm}
   .card.a{background:var(--accent-soft);border-color:#c9d7fa}
   .card.w{background:var(--warn-soft);border-color:#f0e0c4}
@@ -65,16 +86,11 @@
        background:#eef1f5;color:var(--mid);margin-right:1.5mm}
   .tag.no{background:var(--warn-soft);color:var(--warn)}
   .tag.yes{background:var(--good-soft);color:var(--good)}
-  /* precision bars */
-  .bars{margin:2mm 0 0}
-  .bar{display:flex;align-items:center;gap:4mm;margin-bottom:3.2mm}
-  .bar .nm{width:52mm;font-size:10.5pt;color:var(--ink);font-weight:600;flex:none}
-  .bar .nm em{font-style:normal;font-weight:400;color:var(--dim);font-size:8.5pt}
-  .bar .track{flex:1;height:7mm;background:#f1f4f7;position:relative}
-  .bar .fill{height:100%;background:var(--good)}
-  .bar .fill.w{background:var(--warn)}
-  .bar .fill.z{background:#d9dfe5}
-  .bar .val{width:16mm;text-align:right;font:700 12pt var(--sans);flex:none}
+  svg .lbl{font:600 9px var(--sans);fill:#47535f}
+  svg .lblb{font:700 10px var(--sans);fill:#0e1116}
+  svg .val{font-family:"Sohne Breit",sans-serif;font-weight:800;font-size:12px}
+  svg .ax{stroke:#dfe4e9;stroke-width:1}
+  svg .axl{font:500 8px ui-monospace,monospace;fill:#7d8894}
   @media print{
     body{background:#fff}
     .slide{margin:0;box-shadow:none;page-break-after:always;break-after:page}
@@ -83,27 +99,37 @@
   }
 </style>
 
+<!-- reusable emblem -->
+<svg style="display:none"><symbol id="emb" viewBox="0 0 1800 1428">
+  <polygon fill="currentColor" points="650 628 100 1128 100 728 650 178 650 628"/>
+  <polygon fill="currentColor" points="1100 778 203 778 700 178 1650 178 1100 778"/>
+  <polygon fill="currentColor" points="1050 1428 0 1428 600 828 1600 828 1050 1428"/>
+</symbol></svg>
+
 <!-- 1 ─── title ─────────────────────────────────────────────── -->
 <section class="slide dark">
-  <div class="kicker">Eldrion · Chennai, Tamil Nadu</div>
+  <svg class="mark big"><use href="#emb"/></svg>
+  <div class="kicker" style="margin-bottom:3mm"><span class="wordmark" style="font-size:14pt">ELDRION</span>
+    &nbsp;&nbsp;Chennai, Tamil Nadu</div>
   <h1>Your AI agents are writing<br>production code.<br>Prove they followed the rules.</h1>
-  <p class="lead" style="margin-top:2mm">Engineering teams have approved standards. Their AI
-  coding agents ignore them, and nobody can show otherwise afterwards.</p>
+  <p class="lead">Engineering teams have approved standards. Their AI coding agents ignore
+  them, and nobody can show otherwise afterwards.</p>
   <p class="lead"><strong>Eldrion compiles a team's approved rules into certified skills that
   agents execute — every rule a verbatim quote from its source, every approval carrying a
   named human, the whole artifact sealed so tampering is detectable.</strong></p>
   <div class="foot">
     Two co-founders · pre-revenue · bootstrapped · incorporation in progress<br>
-    Applying to <strong style="color:#c3d0dd">iTNT PATHFINDER</strong>. Every figure in this
-    deck is measured in our own repository; its source is printed beside it.
+    Applying to <strong style="color:var(--dmid)">iTNT PATHFINDER</strong>. Every figure in
+    this deck is measured in our own repository; its source is printed beside it.
   </div>
   <div class="num">01</div>
 </section>
 
 <!-- 2 ─── problem ──────────────────────────────────────────── -->
 <section class="slide">
+  <svg class="mark"><use href="#emb"/></svg>
   <div class="kicker">The problem</div>
-  <h2>Agents got write access before anyone<br>worked out how to <em>govern</em> them.</h2>
+  <h2>Agents got write access before anyone<br>worked out how to govern them.</h2>
   <div class="cols">
     <div class="col">
       <p>A team's real standards — the migration convention, the banned pattern, the reason
@@ -134,27 +160,42 @@
 
 <!-- 3 ─── the measured insight ─────────────────────────────── -->
 <section class="slide">
+  <svg class="mark"><use href="#emb"/></svg>
   <div class="kicker">What we measured, and what it forced us to change</div>
-  <h2>We know exactly which teams this works for —<br>because we measured where it <em>fails</em>.</h2>
-  <div class="bars">
-    <div class="bar"><div class="nm">astral-sh/ruff <em>threads, tuned on</em></div>
-      <div class="track"><div class="fill" style="width:75%"></div></div><div class="val" style="color:var(--good)">0.750</div></div>
-    <div class="bar"><div class="nm">kubernetes/community <em>documents, held out</em></div>
-      <div class="track"><div class="fill" style="width:52.5%"></div></div><div class="val" style="color:var(--good)">0.525</div></div>
-    <div class="bar"><div class="nm">pallets/flask <em>threads, held out</em></div>
-      <div class="track"><div class="fill w" style="width:5.8%"></div></div><div class="val" style="color:var(--warn)">0.058</div></div>
-    <div class="bar"><div class="nm">expressjs/express <em>threads, held out</em></div>
-      <div class="track"><div class="fill z" style="width:0.6%"></div></div><div class="val" style="color:var(--warn)">0.0</div></div>
-  </div>
-  <div class="cols" style="margin-top:4mm">
+  <h2>We know exactly which teams this works for,<br>because we measured where it fails.</h2>
+  <svg viewBox="0 0 900 150" style="width:100%;height:36mm;margin-bottom:2mm">
+    <g class="lbl">
+      <text x="0" y="20" class="lblb">astral-sh/ruff</text><text x="112" y="20">threads, tuned on</text>
+      <rect x="245" y="8" width="520" height="16" fill="#f1f4f7"/>
+      <rect x="245" y="8" width="390" height="16" fill="#0a6b3d"/>
+      <text x="782" y="21" class="val" fill="#0a6b3d">0.750</text>
+
+      <text x="0" y="55" class="lblb">kubernetes/community</text><text x="172" y="55">documents, held out</text>
+      <rect x="245" y="43" width="520" height="16" fill="#f1f4f7"/>
+      <rect x="245" y="43" width="273" height="16" fill="#0a6b3d"/>
+      <text x="782" y="56" class="val" fill="#0a6b3d">0.525</text>
+
+      <text x="0" y="90" class="lblb">pallets/flask</text><text x="104" y="90">threads, held out</text>
+      <rect x="245" y="78" width="520" height="16" fill="#f1f4f7"/>
+      <rect x="245" y="78" width="30" height="16" fill="#94590a"/>
+      <text x="782" y="91" class="val" fill="#94590a">0.058</text>
+
+      <text x="0" y="125" class="lblb">expressjs/express</text><text x="136" y="125">threads, held out</text>
+      <rect x="245" y="113" width="520" height="16" fill="#f1f4f7"/>
+      <rect x="245" y="113" width="3" height="16" fill="#c8ced5"/>
+      <text x="782" y="126" class="val" fill="#94590a">0.0</text>
+    </g>
+  </svg>
+  <div class="cols" style="flex:0 0 auto">
     <div class="col">
-      <p><strong>Extraction precision, same extractor, same labelling rubric.</strong> The split
-      is not random: the top two are teams that <strong>write their conventions down</strong> as
-      structured prose. The bottom two argue them out in casual discussion.</p>
+      <p style="margin:0"><strong>Extraction precision — same extractor, same labelling
+      rubric.</strong> The split is not random: the top two are teams that <strong>write their
+      conventions down</strong> as structured prose. The bottom two argue them out in casual
+      discussion.</p>
     </div>
     <div class="col">
-      <div class="card w">
-        <p style="margin:0;color:var(--ink)"><strong>The uncomfortable consequence we did not
+      <div class="card w" style="padding:4mm">
+        <p style="margin:0;color:var(--ink);font-size:12pt"><strong>The consequence we did not
         dodge:</strong> a team disciplined enough to keep good ADRs is the team that
         <em>least</em> feels the pain of lost knowledge. So <strong>"we find your team's
         knowledge" sells a painkiller to people who are not in pain.</strong></p>
@@ -162,77 +203,119 @@
     </div>
   </div>
   <div class="card a" style="margin-top:4mm">
-    <p style="margin:0;color:var(--ink);font-size:13.5pt"><strong>So we stopped selling
+    <p style="margin:0;color:var(--ink);font-size:13pt"><strong>So we stopped selling
     extraction and started selling enforcement.</strong> For a team that has already written
     its rules down, the unsolved problem is not finding them — it is making agents obey them
-    and proving it. That is what our architecture was built for. <strong>Nobody builds a
-    Merkle-sealed certification chain to solve search.</strong></p>
+    and proving it. <strong>Nobody builds a Merkle-sealed certification chain to solve
+    search.</strong></p>
   </div>
   <div class="num">03</div>
 </section>
 
-<!-- 4 ─── what we built ────────────────────────────────────── -->
+<!-- 4 ─── architecture ─────────────────────────────────────── -->
 <section class="slide">
+  <svg class="mark"><use href="#emb"/></svg>
   <div class="kicker">What we built — deployed, not designed</div>
   <h2>A compiler with a certification gate.</h2>
-  <div class="flow">
-    <div class="step"><b>Extract</b><span>threads, docs, code<br>→ claims</span></div>
-    <div class="step gate"><b>Verbatim gate</b><span>claim ⊂ source,<br>or it fails closed</span></div>
-    <div class="step"><b>Judge</b><span>precision pass<br>over candidates</span></div>
-    <div class="step"><b>Distill</b><span>one skill per topic,<br>every step cited</span></div>
-    <div class="step gate"><b>Certify</b><span>a named human<br>approves</span></div>
-    <div class="step"><b>Seal</b><span>Merkle-committed<br>artifact</span></div>
-    <div class="step"><b>Serve</b><span>over MCP<br>into the agent</span></div>
-  </div>
+  <svg viewBox="0 0 900 210" style="width:100%;height:52mm;margin:1mm 0 4mm">
+    <!-- zone labels -->
+    <text x="8" y="12" class="axl" style="font-weight:700;fill:#0e1116">CUSTOMER MACHINE</text>
+    <text x="497" y="12" class="axl" style="font-weight:700;fill:#0e1116">ELDRION CLOUD</text>
+    <text x="762" y="12" class="axl" style="font-weight:700;fill:#0e1116">THE AGENT</text>
+    <!-- trust boundary -->
+    <line x1="480" y1="20" x2="480" y2="196" stroke="#94590a" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="472" y="192" class="axl" text-anchor="end" style="fill:#94590a;font-weight:700">trust boundary</text>
+    <!-- pipeline boxes -->
+    <g>
+      <rect x="8" y="26" width="88" height="46" fill="#fff" stroke="#e0e5ea"/>
+      <text x="52" y="45" class="lblb" text-anchor="middle">Extract</text>
+      <text x="52" y="60" class="lbl" text-anchor="middle" style="font-size:8px">threads, docs, code</text>
+
+      <rect x="104" y="26" width="96" height="46" fill="#eef2fe" stroke="#c3d2f8"/>
+      <text x="152" y="45" class="lblb" text-anchor="middle">Verbatim gate</text>
+      <text x="152" y="60" class="lbl" text-anchor="middle" style="font-size:8px">fails closed</text>
+
+      <rect x="208" y="26" width="80" height="46" fill="#fff" stroke="#e0e5ea"/>
+      <text x="248" y="45" class="lblb" text-anchor="middle">Judge</text>
+      <text x="248" y="60" class="lbl" text-anchor="middle" style="font-size:8px">precision pass</text>
+
+      <rect x="296" y="26" width="80" height="46" fill="#fff" stroke="#e0e5ea"/>
+      <text x="336" y="45" class="lblb" text-anchor="middle">Distill</text>
+      <text x="336" y="60" class="lbl" text-anchor="middle" style="font-size:8px">cited steps</text>
+
+      <rect x="384" y="26" width="88" height="46" fill="#eef2fe" stroke="#c3d2f8"/>
+      <text x="428" y="45" class="lblb" text-anchor="middle">Certify</text>
+      <text x="428" y="60" class="lbl" text-anchor="middle" style="font-size:8px">a named human</text>
+
+      <rect x="497" y="26" width="104" height="46" fill="#e9f5ee" stroke="#c8e4d4"/>
+      <text x="549" y="45" class="lblb" text-anchor="middle">Verify seal</text>
+      <text x="549" y="60" class="lbl" text-anchor="middle" style="font-size:8px">recompute on load</text>
+
+      <rect x="609" y="26" width="96" height="46" fill="#fff" stroke="#e0e5ea"/>
+      <text x="657" y="45" class="lblb" text-anchor="middle">Serve</text>
+      <text x="657" y="60" class="lbl" text-anchor="middle" style="font-size:8px">over MCP</text>
+
+      <rect x="740" y="26" width="152" height="46" fill="#0c1219"/>
+      <text x="816" y="45" class="lblb" text-anchor="middle" style="fill:#fff">Certified skill</text>
+      <text x="816" y="60" class="lbl" text-anchor="middle" style="font-size:8px;fill:#c3d0dd">executed, with its citation</text>
+    </g>
+    <!-- arrows -->
+    <g stroke="#7d8894" stroke-width="1.2" fill="none">
+      <path d="M96 49 h6"/><path d="M200 49 h6"/><path d="M288 49 h6"/><path d="M376 49 h6"/>
+      <path d="M601 49 h6"/><path d="M705 49 h32"/>
+    </g>
+    <!-- the sealed artifact crossing the boundary -->
+    <path d="M472 49 h22" stroke="#94590a" stroke-width="1.6" fill="none"/>
+    <text x="484" y="88" class="lbl" style="fill:#94590a;font-weight:700">sealed artifact only</text>
+    <!-- annotations -->
+    <text x="8" y="112" class="lbl" style="font-weight:700;fill:#0e1116">Deterministic. Zero model calls on customer data.</text>
+    <text x="8" y="128" class="lbl">The raw repository never leaves the machine, so there is no</text>
+    <text x="8" y="142" class="lbl">third party to trust with it and nothing to leak.</text>
+    <text x="497" y="112" class="lbl" style="font-weight:700;fill:#0e1116">Our cloud runs no inference.</text>
+    <text x="497" y="128" class="lbl">It verifies a hash and serves. Gross margin is</text>
+    <text x="497" y="142" class="lbl">hosting, not GPU — and there is no model to leak into.</text>
+  </svg>
   <div class="g3">
-    <div>
-      <p><strong>1 · Containment.</strong> A claim's assertion must occur <em>verbatim</em>
-      inside the evidence it cites. Checked on every build. <strong>Fail-closed</strong> — it
-      refuses to emit an unsupported rule rather than guessing.</p>
-    </div>
-    <div>
-      <p><strong>2 · Binding.</strong> Approved skills are sealed into a Merkle commitment.
-      Every served claim carries an inclusion proof a third party can verify with a script
-      that never imports our code.</p>
-    </div>
-    <div>
-      <p><strong>3 · Recompute.</strong> The seal is re-verified at serving time, so tampering
-      between build and serve is <em>detected</em> rather than trusted away.</p>
-    </div>
+    <div><p style="margin:0"><strong>1 · Containment.</strong> A claim's assertion must occur
+      <em>verbatim</em> inside the evidence it cites. Checked on every build.
+      <strong>Fail-closed</strong> — it refuses to emit an unsupported rule rather than guessing.</p></div>
+    <div><p style="margin:0"><strong>2 · Binding.</strong> Approved skills are sealed into a
+      Merkle commitment. Every served claim carries an inclusion proof a third party can verify
+      with a script that never imports our code.</p></div>
+    <div><p style="margin:0"><strong>3 · Recompute.</strong> The seal is re-verified at serving
+      time, so tampering between build and serve is <em>detected</em> rather than trusted away.</p></div>
   </div>
-  <p style="margin-top:5mm"><strong>Compilation runs on the customer's machine.</strong> Zero
-  model calls on their data, the raw repository never reaches us; only the sealed artifact is
-  pushed, and our cloud runs no inference. The privacy story and the reproducibility story are
-  the same mechanism.</p>
   <div class="foot">src/praxis/compiler · src/praxis/brain/{merkle,attestation,governance}.py · tests/test_conversation_faithfulness.py</div>
   <div class="num">04</div>
 </section>
 
 <!-- 5 ─── evidence ─────────────────────────────────────────── -->
 <section class="slide">
+  <svg class="mark"><use href="#emb"/></svg>
   <div class="kicker">Evidence — measured on messy public data, not on a demo</div>
   <h2>What is actually running.</h2>
   <div class="cols" style="flex:0 0 auto;gap:14mm;margin-bottom:7mm">
     <div class="col">
-      <div class="metric hero g">38 / 38</div>
+      <div class="metric hero g">38 of 38</div>
       <div class="mlabel" style="font-size:11pt">Faithfulness suite green, with the
       <strong>real-data invariant running, not skipped.</strong> A commit hook blocks any commit
       while it is red. This is the gate the whole product rests on.
       <span class="src">test_invariant_holds_on_real_ruff_data</span></div>
     </div>
     <div class="col">
-      <div class="metric hero">1.000 / 0.778</div>
-      <div class="mlabel" style="font-size:11pt">Judge-tier <strong>precision / recall</strong>
-      on a 24-span hand-labelled holdout — 992 turns from 40 <em>astral-sh/ruff</em> threads →
-      342 evidence-cited claims across 38 topics, each with a permalink to the exact comment.
+      <div class="metric hero">1.000 <span style="font-size:20pt;color:var(--dim)">precision</span>
+        <span style="color:var(--dim)">·</span> 0.778 <span style="font-size:20pt;color:var(--dim)">recall</span></div>
+      <div class="mlabel" style="font-size:11pt">Judge tier on a 24-span hand-labelled holdout.
+      992 turns from 40 <em>astral-sh/ruff</em> threads → 342 evidence-cited claims across 38
+      topics, each with a permalink to the exact comment.
       <span class="src">tests/test_conversation_precision.py</span></div>
     </div>
   </div>
   <div class="grid">
-    <div><div class="metric">610 + 1,217</div><div class="mlabel">tests passing — compiler and client repositories, both re-run 2026-08-04</div></div>
+    <div><div class="metric">610 and 1,217</div><div class="mlabel">tests passing — compiler and client repositories, both re-run 2026-08-04</div></div>
     <div><div class="metric">403</div><div class="mlabel">hosted gateway live on Cloud Run, per-user GitHub auth; cross-tenant access returns 403, IDOR-tested</div></div>
     <div><div class="metric">25</div><div class="mlabel">architecture decision records govern the frozen invariants</div></div>
-    <div><div class="metric">46 / 46</div><div class="mlabel">defects from a 69-agent adversarial self-audit — all closed, list published in-repo</div></div>
+    <div><div class="metric">46 of 46</div><div class="mlabel">defects from a 69-agent adversarial self-audit — all closed, list published in-repo</div></div>
   </div>
   <div class="foot">A real agent session queried the <strong>deployed</strong> endpoint over MCP
   and returned live governance state from a sealed brain — 1,006 claims, score 100, grade A,
@@ -240,51 +323,75 @@
   <div class="num">05</div>
 </section>
 
-<!-- 6 ─── open research question ───────────────────────────── -->
+<!-- 6 ─── research question ────────────────────────────────── -->
 <section class="slide">
+  <svg class="mark"><use href="#emb"/></svg>
   <div class="kicker">The open research question — the deep-tech core</div>
   <h2>Extraction does not generalise yet.<br>We measured that rather than assuming it.</h2>
   <div class="cols">
+    <div class="col" style="flex:0 0 47%">
+      <svg viewBox="0 0 400 235" style="width:100%;height:auto">
+        <!-- axes -->
+        <line x1="46" y1="204" x2="392" y2="204" class="ax"/>
+        <line x1="46" y1="16" x2="46" y2="204" class="ax"/>
+        <text x="46" y="228" class="axl">0</text>
+        <text x="215" y="228" class="axl" text-anchor="middle">shape-detector density →</text>
+        <text x="392" y="228" class="axl" text-anchor="end">0.09</text>
+        <text x="40" y="204" class="axl" text-anchor="end">0</text>
+        <text x="40" y="20" class="axl" text-anchor="end">0.80</text>
+        <text x="14" y="110" class="axl" text-anchor="middle" transform="rotate(-90 14 110)">measured precision →</text>
+        <!-- gridlines -->
+        <line x1="46" y1="110" x2="392" y2="110" stroke="#f1f4f7"/>
+        <line x1="219" y1="16" x2="219" y2="204" stroke="#f1f4f7"/>
+        <!-- points -->
+        <circle cx="351" cy="35" r="6" fill="#0a6b3d"/>
+        <text x="345" y="26" class="lblb" text-anchor="end">ruff</text>
+        <circle cx="108" cy="86" r="6" fill="#0a6b3d"/>
+        <text x="118" y="83" class="lblb">kubernetes/community</text>
+        <circle cx="176" cy="190" r="6" fill="#94590a"/>
+        <text x="186" y="187" class="lblb">flask</text>
+        <circle cx="247" cy="204" r="6" fill="#94590a"/>
+        <text x="257" y="201" class="lblb">express</text>
+        <circle cx="91" cy="204" r="5" fill="none" stroke="#7d8894" stroke-dasharray="2 2"/>
+        <text x="99" y="216" class="lbl" style="font-size:8px">our own ADRs (precision unmeasured)</text>
+      </svg>
+      <p style="margin-top:3mm;font-size:11.5pt"><strong>The detector our onboarding check uses
+      does not predict precision.</strong> The corpus with the <em>second-highest</em> precision
+      has the <em>second-lowest</em> density. We publish that rather than quote the detector as
+      an accuracy.</p>
+    </div>
     <div class="col">
       <p>On a repository whose maintainers argue conventions out in casual threads, precision
       collapses to <strong>0.058</strong> — hand-labelled, 2 real conventions among 34 kept
-      spans. <strong>The weak-supervision label model built specifically to close that gap did
-      not close it.</strong></p>
-      <p>The ceiling is a measured property of lexical methods on corpora with a low base rate
-      of stated conventions — <strong>not a tuning failure.</strong></p>
-      <div class="card g" style="margin-top:5mm">
-        <p style="margin:0;color:var(--ink)"><strong>One structural fix already paid.</strong>
-        Rules hard-wrapped across two source lines were being emitted as subject-less
+      spans. <strong>The weak-supervision label model built to close that gap did not close
+      it.</strong> The ceiling is a measured property of lexical methods on low-base-rate
+      corpora, not a tuning failure.</p>
+      <p><strong>The boundary has two dimensions, and we were wrong before we measured.</strong>
+      It is not only how a team writes but the <em>medium</em>: a thread says "we should X
+      because Y" in one breath, while a document splits the rule under <em>Decision</em> from
+      the reason under <em>Context</em> — which is what makes it a good document.</p>
+      <div class="card g" style="padding:4mm">
+        <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>One structural fix already
+        paid.</strong> Rules hard-wrapped across two source lines were emitted as subject-less
         fragments. Fixing the span boundary took document precision <strong>0.358 → 0.525</strong>
         with no regression on any thread corpus.</p>
       </div>
-    </div>
-    <div class="col">
-      <p><strong>The boundary has two dimensions, and we were wrong before we measured.</strong>
-      We first wrote that it depended only on how a team writes. It also depends on the
-      <em>medium</em>: a thread says "we should X because Y" in one breath, while a document
-      splits the rule under <em>Decision</em> from the reason under <em>Context</em> — which is
-      what makes it a good document.</p>
-      <p><strong>Our own ADR corpus scores lowest of everything we have measured</strong>
-      (0.0119) on a shape detector built for threads, while the external document corpus that
-      scores <em>second-highest on precision</em> (0.525) scores <em>second-lowest on
-      density</em> (0.0164). The detector ranks a corpus near the bottom of the very thing it
-      is best at.</p>
-      <div class="card w">
-        <p style="margin:0;color:var(--ink)"><strong>Proven:</strong> the ceiling exists and is
-        register-<em>and</em>-medium dependent. <strong>Hypothesised:</strong> a learned
-        span-selection ranker clears it. That experiment is designed, not run — genuinely
-        <strong>TRL 1–3</strong>, and it is what we want incubation time for.</p>
+      <div class="card w" style="padding:4mm;margin-top:3mm">
+        <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>Proven:</strong> the
+        ceiling exists and is register-<em>and</em>-medium dependent. <strong>Hypothesised:</strong>
+        a learned span-selection ranker clears it. Designed, not run — genuinely
+        <strong>TRL 1–3</strong>, and what we want incubation time for.</p>
       </div>
     </div>
   </div>
   <div class="num">06</div>
 </section>
 
-<!-- 7 ─── research method ──────────────────────────────────── -->
+<!-- 7 ─── probes ───────────────────────────────────────────── -->
 <section class="slide">
+  <svg class="mark"><use href="#emb"/></svg>
   <div class="kicker">How we do research — the part most decks leave out</div>
-  <h2>Four bounded probes, gates fixed in advance.<br><em>Three failed.</em> All four are in the record.</h2>
+  <h2>Four bounded probes, gates fixed in advance.<br>Three failed. All four are in the record.</h2>
   <table>
     <tr><th>Probe</th><th>Measured</th><th>Verdict</th></tr>
     <tr>
@@ -317,6 +424,7 @@
 
 <!-- 8 ─── market & model ───────────────────────────────────── -->
 <section class="slide">
+  <svg class="mark"><use href="#emb"/></svg>
   <div class="kicker">Who buys it, and how it earns</div>
   <h2>Sold to the people accountable for standards<br>they cannot enforce.</h2>
   <div class="cols">
@@ -329,15 +437,14 @@
       conventions written down?</em> Our own pre-check scores a corpus before onboarding, so
       slide 3's boundary is a sales asset, not a hidden risk.</p>
       <p><strong>Model:</strong> per-seat B2B; free for individual developers; hosted serving is
-      the margin — our cloud runs no inference, so gross margin is hosting, not GPU.</p>
-      <p><strong>Why it compounds:</strong> every certification by anyone upgrades everyone's
-      agent. Value grows with team size, not usage.</p>
+      the margin. <strong>Value compounds with team size, not usage</strong> — every
+      certification by anyone upgrades everyone's agent.</p>
     </div>
     <div class="col">
-      <div class="card w">
-        <p style="margin:0;color:var(--ink)"><strong>We are not going to show you a market-size
-        slide we cannot defend.</strong> No customer has been quoted a price, so every input
-        below is an assumption and is labelled one.</p>
+      <div class="card w" style="padding:4mm">
+        <p style="margin:0;color:var(--ink);font-size:12pt"><strong>We are not going to show you
+        a market-size slide we cannot defend.</strong> No customer has been quoted a price, so
+        every input below is an assumption and is labelled one.</p>
       </div>
       <table style="margin-top:4mm">
         <tr><td>Price / seat / month</td><td><strong>$25</strong> <span class="tag no">UNTESTED</span></td></tr>
@@ -348,7 +455,7 @@
       </table>
       <p style="margin-top:4mm"><strong>Ten customers is a credible seed business and a
       plausible 18-month target.</strong> Turning those two assumptions into numbers requires
-      customer conversations — which is the first thing incubation buys us.</p>
+      customer conversations — the first thing incubation buys us.</p>
     </div>
   </div>
   <div class="num">08</div>
@@ -356,6 +463,7 @@
 
 <!-- 9 ─── team ─────────────────────────────────────────────── -->
 <section class="slide">
+  <svg class="mark"><use href="#emb"/></svg>
   <div class="kicker">Team</div>
   <h2>Two co-founders, both with peer-reviewed research output.</h2>
   <div class="cols" style="flex:0 0 auto">
@@ -376,7 +484,7 @@
       authors. <span class="src">DOI 10.1109/ICCECE69715.2026.11492794 · network-security ML</span></p>
     </div>
   </div>
-  <div class="card w" style="margin-top:4mm">
+  <div class="card w" style="margin-top:4mm;padding:4mm">
     <p style="margin:0;color:var(--ink)"><strong>Both papers are in other domains</strong> —
     included as evidence of <strong>research-execution capability, not as evidence for
     Eldrion's technology.</strong> Titles are quoted exactly as published.</p>
@@ -392,8 +500,9 @@
 
 <!-- 10 ─── the ask ─────────────────────────────────────────── -->
 <section class="slide dark">
+  <svg class="mark"><use href="#emb"/></svg>
   <div class="kicker">The ask</div>
-  <h2>A PATHFINDER seat — and the 12–18 months<br>to answer slide 6 and slide 8.</h2>
+  <h2>A PATHFINDER seat, and the 12-18 months<br>to answer slide 6 and slide 8.</h2>
   <div class="cols">
     <div class="col">
       <p style="color:#e2e9f0"><strong>We meet PATHFINDER's published bar today:</strong> TRL 3
@@ -405,7 +514,7 @@
         gap, and it is the one incubation exists to close.</li>
         <li><strong>Run the span-selection ranker experiment</strong> — expand labels beyond
         the corpora we hold, train, benchmark leave-one-repository-out. This turns slide 6 from
-        a measured problem into a measured result, and it is the prerequisite for the TNDTSP
+        a measured problem into a measured result, and is the prerequisite for the TNDTSP
         deep-tech track.</li>
         <li><strong>Clearances and legal help</strong> — incorporation, DPIIT recognition and
         the provisional filing are all pending and all on the critical path.</li>
@@ -423,7 +532,7 @@
         <tr><td style="color:#fff">Provisional patent</td><td style="color:#e8b87c">NOT FILED — drafted</td></tr>
         <tr><td style="color:#fff">Revenue / users</td><td style="color:#e8b87c">ZERO</td></tr>
       </table>
-      <p style="margin-top:5mm;color:#c3d0dd">We have not put a rupee figure on this slide
+      <p style="margin-top:5mm;color:var(--dmid)">We have not put a rupee figure on this slide
       because we would rather match what iTNT actually offers at this stage than anchor on a
       round number.</p>
     </div>
@@ -433,6 +542,7 @@
 
 <!-- 11 ─── appendix ────────────────────────────────────────── -->
 <section class="slide">
+  <svg class="mark"><use href="#emb"/></svg>
   <div class="kicker">Appendix · what is not done</div>
   <h2>The list we keep so a reviewer does not have to find it.</h2>
   <div class="cols">
@@ -461,7 +571,7 @@
         project. PATHFINDER is what we qualify for today — <em>not</em> the deep-tech grant
         track.</li>
       </ul>
-      <div class="card a" style="margin-top:3mm">
+      <div class="card a" style="margin-top:3mm;padding:4mm">
         <p style="margin:0;color:var(--ink)"><strong>Why this slide exists:</strong> the product
         is an argument that claims should carry their evidence. A deck that did not hold itself
         to that would be arguing against its own thesis.</p>

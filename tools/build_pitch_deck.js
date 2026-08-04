@@ -2,6 +2,10 @@
 // Edit BOTH when a figure changes; the .html is the readable source, this is the editable
 // deliverable. Every number here is traceable to a file or test in this repo.
 //
+// KNOWN DIVERGENCE: the .html carries two SVG diagrams this file does not reproduce —
+// the trust-boundary architecture diagram (slide 4) and the density-vs-precision scatter
+// (slide 6). Print the HTML to PDF for the version with them; this .pptx is for editing.
+//
 //   npm install pptxgenjs
 //   node tools/build_pitch_deck.js docs/itnt/pitch_deck.pptx
 //
@@ -13,7 +17,21 @@ const pptxgen = require("pptxgenjs");
 const INK="0E1116", MID="47535F", DIM="7D8894", LINE="E0E5EA",
       ACC="1543CF", ACCS="EEF2FE", WARN="94590A", WARNS="FDF5E8",
       GOOD="0A6B3D", GOODS="E9F5EE", DARK="0C1219", DMID="C3D0DD", DDIM="7B8B9C";
+// Brand faces. Verified installed on the build machine (System.Drawing enumeration):
+// "Test Söhne Breit Halbfett", "Test Söhne Breit Kräftig", "Eldrion". PowerPoint on a
+// machine without them substitutes — the PDF exported from pitch_deck.html is the safe
+// distribution format. Body text stays Calibri: the Söhne Breit trial faces are subset to
+// 68 codepoints (letters, digits, . , -) and would fall back mid-sentence on any colon,
+// bracket or dash.
 const SANS="Calibri", MONO="Courier New";
+const DISP="Test Söhne Breit Halbfett", WORD="Eldrion";
+const EMBLEM="F:/Documents/Eldrion/Design/Emblem.png";
+const fs=require("fs");
+const hasEmblem=fs.existsSync(EMBLEM);
+function emblem(s, dark){
+  if(!hasEmblem) return;
+  if(dark) s.addImage({ path:EMBLEM, x:W-1.45, y:0.42, w:0.85, h:0.62 });
+}
 const W=13.3, H=7.5, M=0.62, CW=W-M*2;
 
 const p = new pptxgen();
@@ -32,7 +50,7 @@ function slide(dark){
 const kicker = (s,t,d) => s.addText(t.toUpperCase(), { x:M, y:0.45, w:CW, h:0.3, fontSize:10,
   bold:true, charSpacing:1.7, color: d?"7BA0F5":ACC, fontFace:SANS, margin:0 });
 const title = (s,t,d,y,sz) => s.addText(t, { x:M, y:y||0.88, w:CW, h:(sz||26)>=34?1.7:1.15,
-  fontSize:sz||26, bold:true, color: d?"FFFFFF":INK, fontFace:SANS, margin:0,
+  fontSize:sz||26, bold:true, color: d?"FFFFFF":INK, fontFace:DISP, margin:0,
   lineSpacing:(sz||26)*1.12 });
 const body = (s,t,o) => s.addText(t, Object.assign({ fontSize:12, color:MID, fontFace:SANS,
   margin:0, lineSpacing:18, valign:"top" }, o));
@@ -50,6 +68,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
 /* 1 ─ title */
 {
   const s = slide(true);
+  emblem(s,true);
   kicker(s,"Eldrion · Chennai, Tamil Nadu",true);
   title(s,"Your AI agents are writing production code.\nProve they followed the rules.",true,0.88,36);
   body(s,"Engineering teams have approved standards. Their AI coding agents ignore them, and nobody can show otherwise afterwards.",
@@ -99,7 +118,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     s.addShape(p.ShapeType.rect,{ x:bx, y:y+0.03, w:bw, h:0.26, fill:{color:"F1F4F7"}, line:{color:"F1F4F7",width:0} });
     if (v>0) s.addShape(p.ShapeType.rect,{ x:bx, y:y+0.03, w:Math.max(bw*v,0.05), h:0.26, fill:{color:col}, line:{color:col,width:0} });
     s.addText(v.toFixed(3),{ x:bx+bw+0.15, y, w:0.9, h:0.3, fontSize:12, bold:true,
-      color: v>=0.5?GOOD:WARN, fontFace:SANS, margin:0 });
+      color: v>=0.5?GOOD:WARN, fontFace:DISP, margin:0 });
   });
   body(s,"Extraction precision, same extractor, same labelling rubric. The split is not random: the top two are teams that write their conventions down as structured prose. The bottom two argue them out in casual discussion.",
     { x:M, y:4.45, w:5.6, h:1.2 });
@@ -148,22 +167,22 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   const s = slide();
   kicker(s,"Evidence — measured on messy public data, not on a demo");
   title(s,"What is actually running.",null,0.88,26);
-  s.addText("38 / 38",{ x:M, y:2.0, w:5.6, h:0.75, fontSize:40, bold:true, color:GOOD, fontFace:SANS, margin:0 });
+  s.addText("38 of 38",{ x:M, y:2.0, w:5.6, h:0.75, fontSize:40, bold:true, color:GOOD, fontFace:DISP, margin:0 });
   s.addText([{ text:"Faithfulness suite green, with the real-data invariant running, not skipped. ", options:{ bold:true, color:INK }},
              { text:"A commit hook blocks any commit while it is red. This is the gate the whole product rests on.", options:{ color:MID }}],
     { x:M, y:2.8, w:5.6, h:1.0, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
-  s.addText("1.000 / 0.778",{ x:6.85, y:2.0, w:5.83, h:0.75, fontSize:40, bold:true, color:INK, fontFace:SANS, margin:0 });
+  s.addText("1.000 precision . 0.778 recall",{ x:6.85, y:2.0, w:5.83, h:0.7, fontSize:23, bold:true, color:INK, fontFace:DISP, margin:0 });
   s.addText([{ text:"Judge-tier precision / recall ", options:{ bold:true, color:INK }},
              { text:"on a 24-span hand-labelled holdout — 992 turns from 40 astral-sh/ruff threads → 342 evidence-cited claims across 38 topics, each with a permalink to the exact comment.", options:{ color:MID }}],
     { x:6.85, y:2.8, w:5.83, h:1.0, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
-  const stats=[["610 + 1,217","tests passing — compiler and client repositories, both re-run 2026-08-04"],
+  const stats=[["610 and 1,217","tests passing — compiler and client repositories, both re-run 2026-08-04"],
     ["403","hosted gateway live on Cloud Run, per-user GitHub auth; cross-tenant access returns 403, IDOR-tested"],
     ["25","architecture decision records govern the frozen invariants"],
-    ["46 / 46","defects from a 69-agent adversarial self-audit — all closed, list published in-repo"]];
+    ["46 of 46","defects from a 69-agent adversarial self-audit — all closed, list published in-repo"]];
   const cw4=CW/4;
   stats.forEach(([v,l],i)=>{
     const x=M+i*cw4;
-    s.addText(v,{ x, y:4.25, w:cw4-0.3, h:0.5, fontSize:v.length>8?20:26, bold:true, color:INK, fontFace:SANS, margin:0 });
+    s.addText(v,{ x, y:4.25, w:cw4-0.3, h:0.5, fontSize:v.length>10?17:24, bold:true, color:INK, fontFace:DISP, margin:0 });
     s.addText(l,{ x, y:4.8, w:cw4-0.3, h:1.2, fontSize:9.5, color:MID, fontFace:SANS, margin:0, lineSpacing:12, valign:"top" });
   });
   foot(s,"A real agent session queried the DEPLOYED endpoint over MCP and returned live governance state from a sealed brain\n— 1,006 claims, score 100, grade A, 0 violations. Not localhost: the deployed URL, a real client, a real bearer identity.");
@@ -274,6 +293,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
 /* 10 ─ the ask */
 {
   const s = slide(true);
+  emblem(s,true);
   kicker(s,"The ask",true);
   title(s,"A PATHFINDER seat — and the 12–18 months\nto answer slide 6 and slide 8.",true,0.88,26);
   body(s,"We meet PATHFINDER's published bar today: TRL 3 and above, with a working prototype well past MVP.",
