@@ -32,7 +32,11 @@
      Two states, not a three-way stoplight — which is the deck's own argument
      about itself. "Good" and "accent" are the same hue on purpose.           */
   :root{
-    --ink:#14171b; --mid:#4b5560; --dim:#828c96; --line:#e3e1dc; --rule:#f0eeea;
+    /* --dim carries the source citations, foot provenance, table headers and axis
+       labels — load-bearing text, not chrome. Held at >=4.5:1 on every ground it
+       lands on: paper 5.02, card paper 4.68, accent tint 4.60, warn tint 4.70. */
+    --ink:#14171b; --mid:#4b5560; --dim:#646e79; --dim-dark:#6a848e;
+    --line:#e3e1dc; --rule:#f0eeea;
     --accent:#0e5c68; --accent-soft:#eaf3f4; --accent-line:#bcd9dd;
     --warn:#9a4a1c;  --warn-soft:#fbf2ec;   --warn-line:#ecd5c2;
     --good:#0e5c68;  --good-soft:#eaf3f4;   --good-line:#bcd9dd;
@@ -53,7 +57,7 @@
   .slide.dark{background:var(--dark);color:#fff}
   .slide.dark::before{background:#2f7f8b}
   .num{position:absolute;right:13mm;bottom:7mm;font:500 9.5pt var(--mono);color:var(--dim)}
-  .dark .num{color:#51646a}
+  .dark .num{color:var(--dim-dark)}
   /* emblem */
   .mark{position:absolute;top:13mm;right:16mm;width:15mm;display:block;
         filter:invert(1) brightness(.92);opacity:.16}
@@ -68,10 +72,11 @@
                   background:currentColor;opacity:.55}
   .dark .kicker{color:#6fbfc9}
   h1{font-family:var(--display);font-size:38pt;line-height:1.06;margin:0 0 7mm;
-     letter-spacing:-.02em;font-weight:700}
+     letter-spacing:-.02em;font-weight:700;text-wrap:balance}
   h2{font-family:var(--display);font-size:23pt;line-height:1.14;margin:0 0 6mm;
-     letter-spacing:-.012em;font-weight:700}
-  p{font-size:13pt;line-height:1.52;margin:0 0 4mm;color:var(--mid);max-width:66ch}
+     letter-spacing:-.012em;font-weight:700;text-wrap:balance}
+  p{font-size:13pt;line-height:1.52;margin:0 0 4mm;color:var(--mid);max-width:66ch;
+    text-wrap:pretty}
   .dark p{color:var(--dmid)}
   .lead{font-size:15pt;line-height:1.45;color:var(--ink);max-width:72ch}
   .dark .lead{color:#e2e9f0}
@@ -101,21 +106,31 @@
   .mpair{display:flex;gap:13mm}
   .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8mm 6mm}
   .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:7mm}
-  /* Cards annotate rather than box: a coloured left rule, no outline. */
-  .card{background:#f5f3ef;border:0;border-left:2.4px solid #ddd9d2;padding:5mm}
-  .card.a{background:var(--accent-soft);border-left-color:var(--accent)}
-  .card.w{background:var(--warn-soft);border-left-color:var(--warn)}
-  .card.g{background:var(--good-soft);border-left-color:var(--good)}
+  /* Tinted ground + hairline in the variant's own hue. The tint already carries
+     the semantic; a thick coloured left rule on top of it is the stock callout
+     tell and adds nothing the ground is not already saying. */
+  .card{background:#f5f3ef;border:1px solid var(--line);padding:5mm}
+  .card.a{background:var(--accent-soft);border-color:var(--accent-line)}
+  .card.w{background:var(--warn-soft);border-color:var(--warn-line)}
+  .card.g{background:var(--good-soft);border-color:var(--good-line)}
   .tag{display:inline-block;font:700 8pt var(--mono);padding:.8mm 2.2mm;border-radius:2px;
        background:#fff;border:1px solid var(--line);color:var(--mid);margin-right:1.5mm}
   .tag.no{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn)}
   .tag.yes{background:var(--good-soft);border-color:var(--good-line);color:var(--good)}
-  svg .lbl{font:600 9px var(--sans);fill:#4b5560}
-  svg .lblb{font:700 10px var(--sans);fill:#14171b}
+  /* Chart text reads from the tokens, so a contrast fix at the token reaches the
+     diagrams too. Chart FILLS stay literal: they encode measured values and are
+     not interchangeable with semantic tokens. */
+  svg .lbl{font:600 9px var(--sans);fill:var(--mid)}
+  svg .lblb{font:700 10px var(--sans);fill:var(--ink)}
   svg .val{font-family:"Sohne Breit",sans-serif;font-weight:800;font-size:12px}
   svg .ax{stroke:#ddd9d2;stroke-width:1}
-  svg .axl{font:500 8px ui-monospace,monospace;fill:#828c96}
+  svg .axl{font:500 8px ui-monospace,monospace;fill:var(--dim)}
   @media print{
+    /* Chrome ships "Background graphics" OFF by default. Without this the two dark
+       slides print white text on white paper — blank — and every semantic card tint
+       is dropped. The deck's delivery path IS print-to-PDF, so this cannot depend on
+       whoever exports it remembering a checkbox. */
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
     body{background:#fff}
     .slide{margin:0;box-shadow:none;page-break-after:always;break-after:page}
     .slide:last-child{page-break-after:auto}
@@ -286,7 +301,7 @@
       <text x="816" y="60" class="lbl" text-anchor="middle" style="font-size:8px;fill:#b7c6ca">executed, with its citation</text>
     </g>
     <!-- arrows -->
-    <g stroke="#828c96" stroke-width="1.2" fill="none">
+    <g stroke="#646e79" stroke-width="1.2" fill="none">
       <path d="M96 49 h6"/><path d="M200 49 h6"/><path d="M288 49 h6"/><path d="M376 49 h6"/>
       <path d="M601 49 h6"/><path d="M705 49 h32"/>
     </g>
@@ -386,7 +401,7 @@
         <text x="175" y="187" class="lblb">flask</text>
         <circle cx="230" cy="204" r="6" fill="#9a4a1c"/>
         <text x="240" y="201" class="lblb">express</text>
-        <circle cx="87" cy="204" r="5" fill="none" stroke="#828c96" stroke-dasharray="2 2"/>
+        <circle cx="87" cy="204" r="5" fill="none" stroke="#646e79" stroke-dasharray="2 2"/>
         <text x="95" y="216" class="lbl" style="font-size:8px">our own ADRs (precision unmeasured)</text>
       </svg>
       <p style="margin-top:3mm;font-size:11.5pt"><strong>The detector our onboarding check uses
@@ -404,13 +419,13 @@
       It is not only how a team writes but the <em>medium</em>: a thread says "we should X
       because Y" in one breath, while a document splits the rule under <em>Decision</em> from
       the reason under <em>Context</em> — which is what makes it a good document.</p>
-      <div class="card g" style="padding:3.4mm">
+      <div class="card g" style="padding:2.9mm">
         <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>One structural fix already
         paid.</strong> Rules hard-wrapped across two source lines were emitted as subject-less
         fragments. Fixing the span boundary took document precision <strong>0.358 → 0.525</strong>
         with no regression on any thread corpus.</p>
       </div>
-      <div class="card w" style="padding:3.4mm;margin-top:2.5mm">
+      <div class="card w" style="padding:2.9mm;margin-top:2.2mm">
         <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>Proven:</strong> the
         ceiling exists and is register-<em>and</em>-medium dependent. <strong>Hypothesised:</strong>
         a learned span-selection ranker clears it. Designed, not run — genuinely
@@ -475,18 +490,18 @@
       certification by anyone upgrades everyone's agent.</p>
     </div>
     <div class="col">
-      <div class="card a" style="padding:3.4mm">
+      <div class="card a" style="padding:2.9mm">
         <p style="margin:0;color:var(--ink);font-size:12pt"><strong>If agent governance becomes a
         required control the way SOC 2 did, this is a category and not a niche</strong> — every
         organisation deploying agents at scale would need one. <strong>We cannot prove that
         yet.</strong></p>
       </div>
-      <div class="card w" style="padding:3.4mm;margin-top:2.5mm">
+      <div class="card w" style="padding:2.9mm;margin-top:2.2mm">
         <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>So here is only the
         arithmetic we can defend.</strong> No customer has been quoted a price; every input below
         is an assumption and is labelled one.</p>
       </div>
-      <table style="margin-top:4mm">
+      <table style="margin-top:3mm">
         <tr><td>Price / seat / month</td><td><strong>$25</strong> <span class="tag no">UNTESTED</span></td></tr>
         <tr><td>Seats per customer</td><td><strong>80</strong> <span class="tag no">UNTESTED</span></td></tr>
         <tr><td>Annual contract value</td><td>$24,000 <span class="src">derived</span></td></tr>
