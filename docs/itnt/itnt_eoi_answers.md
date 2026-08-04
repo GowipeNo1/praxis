@@ -5,7 +5,7 @@
 flagged **[TODO — founder input]**. Paste these yourself.*
 
 **The deck blocker is cleared (2026-08-03).** `docs/itnt/pitch_deck.html` (print to PDF)
-and `docs/itnt/pitch_deck.pptx` are built — 11 slides, every figure traceable.
+and `docs/itnt/pitch_deck.pptx` are built — 12 slides, every figure traceable.
 **Nothing now blocks submission except the founder's own contact fields.**
 
 **Good news that changes the sequence:** Q1 explicitly accepts **"Individual Innovator"**
@@ -23,7 +23,7 @@ lands.
 
 | Option | Stated bar | Fit |
 |---|---|---|
-| **BEACON — Bootcamp** | *"define, validate, and refine the participants business concepts"*, nominal fee | **No.** This is for a concept still being defined. The pipeline is built, deployed and tested (597 tests, `tests/test_conversation_faithfulness.py`). Applying here would undersell badly |
+| **BEACON — Bootcamp** | *"define, validate, and refine the participants business concepts"*, nominal fee | **No.** This is for a concept still being defined. The pipeline is built, deployed and tested (610 tests, `tests/test_conversation_faithfulness.py`). Applying here would undersell badly |
 | **PATHFINDER — Incubation** | 12–18 months; commercialisation of developed technology, *"assistance to incubatees in finance, clearances and legal help"*, prototype development, scaling. **Equity-based** | **Best fit.** Matches the separately published bar of *"TRL 3 and above"* with a *"working prototype / MVP"*, and its legal/clearances help lands exactly on what is pending — incorporation, DPIIT recognition, the provisional filing |
 | **iAccelerate — Acceleration** | 3–4 months; *"Post MVP stage or advanced product stage and Pre-revenue stage with scalability potential"*; refine the business model and the **investment proposition**. Program cost + success fee | **Closest on paper, wrong on timing.** Post-MVP and pre-revenue describes us exactly, and it takes no equity. But its output is investor-readiness, and with **zero confirmed users** the honest gap is a first user, not a sharper pitch |
 
@@ -74,7 +74,7 @@ and the provisional filing — all three of which are on the critical path today
 
 **2. What is the product or idea that your startup is working on?**
 
-> Praxis compiles a team's fragmented engineering knowledge — source code, pull-request
+> Eldrion builds Praxis, which compiles a team's fragmented engineering knowledge — source code, pull-request
 > threads, design documents and decision records — into evidence-cited claims, and those
 > claims into certified skills that AI coding agents execute. The mechanism is what is
 > novel: every claim's assertion is enforced to be a verbatim substring of the source it
@@ -87,6 +87,11 @@ and the provisional filing — all three of which are on the critical path today
 > serving. Built, tested and deployed — not a concept.
 
 *Trimmed from the description in `docs/itnt/registration_answers.md`; same facts.*
+
+***Naming, corrected 2026-08-04.*** *The form previously opened "Praxis compiles…" while
+Q3 links **eldrion.in** and the uploaded deck brands everything **Eldrion**. A reviewer
+clicking between the three would have met three names for one thing. Eldrion is the company,
+Praxis is the product — so the answer now says both, once, in that order.*
 
 **3. Website or LinkedIn profile link**
 
@@ -140,17 +145,22 @@ one field. `docs/itnt/registration_answers.md` carries the counts —
 > **READY.** Upload `docs/itnt/pitch_deck.html` printed to PDF (landscape, margins
 > None, background graphics on), or `docs/itnt/pitch_deck.pptx` exported to PDF.
 
-*11 slides, built 2026-08-02. Two things a deep-tech panel reads hardest, both settled:*
+*12 slides, compiled 2026-08-04. Three things a deep-tech panel reads hardest:*
 
-- *Slide 3 (evidence) carries only measured numbers — ruff precision 1.000 / recall
-  0.778, 597 tests, the deployed gateway — and no user or customer count above zero
-  (`docs/itnt/dpiit_application.md` §B5).*
-- *Slide 4 (the open research question) is the deep-tech section and is stronger for
-  being honest: the extraction ceiling on low-base-rate repositories (flask 0.058) that
-  weak supervision did not close, and the fact that every labelled corpus we hold is a
-  single medium (`docs/adr/ADR-0025-icp-structured-governance-prose.md`).*
+- *Slide 5 (evidence) carries only measured numbers — ruff precision 1.000 / recall 0.778,
+  610 tests in the compiler and 1,217 in the client, the deployed gateway — and no user or
+  customer count above zero (`docs/itnt/dpiit_application.md` §B5).*
+- *Slide 6 (the open research question) is the deep-tech section and is stronger for being
+  honest: the extraction ceiling on low-base-rate repositories (flask 0.058) that weak
+  supervision did not close, and the fact that every labelled corpus we hold is a single
+  medium (`docs/adr/ADR-0025-icp-structured-governance-prose.md`).*
+- *Slide 12 lists what is not done, and every item on it now carries how it gets answered —
+  the difference between a list of doubts and a list of work.*
 
-*Say the word and I will build the deck from that outline.*
+**To produce the PDF:** open `docs/itnt/pitch_deck.html` in Chrome → Print → Destination "Save
+as PDF" → Layout **Landscape** → Margins **None** → **Background graphics ON**. The deck now
+forces `print-color-adjust:exact`, so the two dark slides survive even if that box is missed,
+but tick it anyway.
 
 **12. How do you want to engage** → **PATHFINDER — Incubation** (see the analysis above)
 
