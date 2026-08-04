@@ -92,7 +92,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:3.35, w:9.4, h:0.7, fontSize:14, color:"E2E9F0" });
   body(s,"Eldrion compiles a team's approved rules into certified skills that agents execute — every rule a verbatim quote from its source, every approval carrying a named human, the whole artifact sealed so tampering is detectable.",
     { x:M, y:4.2, w:9.4, h:1.2, fontSize:14, color:"E2E9F0", bold:true });
-  foot(s,"Two co-founders · pre-revenue · bootstrapped · incorporation in progress\nApplying to iTNT PATHFINDER. Every figure in this deck is measured in our own repository; its source is printed beside it.",true);
+  foot(s,"Two co-founders · pre-revenue · bootstrapped · incorporation in progress · eldrion.in\nApplying to iTNT PATHFINDER. Every figure in this deck is measured in our own repository; its source is printed beside it.",true);
 }
 
 /* 2 ─ problem */
@@ -143,7 +143,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     s.addText(v.toFixed(3),{ x:bx+bw+0.15, y, w:0.9, h:0.3, fontSize:12, bold:true,
       color: v>=0.5?GOOD:WARN, fontFace:DISP, margin:0 });
   });
-  body(s,"Extraction precision, same extractor, same labelling rubric. We built the retrieval product first and then measured it, which is how we found out. The split is not random: the top two are teams that write their conventions down as structured prose. The bottom two argue them out in casual discussion.",
+  body(s,"Extraction precision, same extractor, same labelling rubric. 0.750 tuned and 0.525 held out on corpora whose teams write conventions down; 0.058 and 0.0 on corpora whose teams argue them out in threads. We built the retrieval product first and then measured it, which is how we found out. The split is not random: the top two are teams that write their conventions down as structured prose. The bottom two argue them out in casual discussion.",
     { x:M, y:4.45, w:5.6, h:1.2 });
   card(s, 6.85, 4.4, 5.83, 1.3, WARNS, WARNL);
   s.addText([{ text:"The uncomfortable consequence we did not dodge: ", options:{ bold:true, color:INK }},
@@ -181,7 +181,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     s.addText(d,{ x, y:3.78, w:cw3-0.35, h:1.4, fontSize:10.5, color:MID, fontFace:SANS, margin:0, lineSpacing:14, valign:"top" });
   });
   s.addText([{ text:"The determinism is a constraint we chose, not a limitation we settled for. ", options:{ bold:true, color:INK }},
-             { text:"A governance record has to be reproducible by whoever audits it, and partner source cannot be sent to a third-party model. The learned component belongs at span selection, slide 6, and it runs inside this same boundary.", options:{ color:MID }}],
+             { text:"A governance record has to be reproducible by whoever audits it, and partner source cannot be sent to a third-party model. The repository never leaves the machine; what crosses is the sealed artifact — each rule a quoted sentence, its permalink, and its approver.", options:{ color:MID }}],
     { x:M, y:5.35, w:CW, h:0.9, fontSize:11.5, fontFace:SANS, margin:0, lineSpacing:16 });
   foot(s,"src/praxis/compiler · src/praxis/brain/{merkle,attestation,governance}.py · tests/test_conversation_faithfulness.py");
 }
@@ -329,12 +329,46 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:6.05, w:CW, h:0.8, fontSize:10.5 });
 }
 
-/* 10 ─ the ask */
+/* 10 ─ the product in one moment */
+{
+  const s = slide();
+  kicker(s,"What a governed agent actually does");
+  title(s,"The moment the whole thing exists for.",null,0.88,26);
+  card(s, M, 2.05, 5.6, 1.2, WARNS, WARNL);
+  s.addText([{ text:"TODAY  ", options:{ bold:true, color:WARN, fontFace:MONO, fontSize:9 }},
+             { text:"An engineer's agent is asked to add a database migration. It writes what the internet's average project does, because that is what it was trained on.", options:{ color:MID }}],
+    { x:M+0.28, y:2.22, w:5.05, h:0.95, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
+  body(s,"Nobody finds out until review, or until the migration runs. And when someone asks afterwards whether it followed the standard, the only answer available is somebody's recollection.",
+    { x:M, y:3.4, w:5.6, h:0.9, fontSize:10.5 });
+  card(s, 6.85, 2.05, 5.83, 1.2, GOODS, GOODL);
+  s.addText([{ text:"GOVERNED  ", options:{ bold:true, color:GOOD, fontFace:MONO, fontSize:9 }},
+             { text:"The agent fetches the team's certified migration rule over MCP before it writes, and applies it with the quote still attached.", options:{ color:MID }}],
+    { x:7.13, y:2.22, w:5.28, h:0.95, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
+  body(s,"What comes back is not a summary. It is the rule, the line it was quoted from, the human who approved it, and a proof the artifact was not altered afterwards.",
+    { x:6.85, y:3.4, w:5.83, h:0.9, fontSize:10.5 });
+  s.addText([{ text:"One served claim, field by field.", options:{ bold:true, color:INK }},
+             { text:"   src/praxis/brain/mcp_server.py", options:{ color:DIM, fontFace:MONO, fontSize:8.5 }}],
+    { x:M, y:4.45, w:CW, h:0.3, fontSize:11.5, fontFace:SANS, margin:0 });
+  s.addTable([
+    [{ text:"object", options:{ bold:true, color:INK }},
+     { text:"the rule, verbatim from the source — never paraphrased, never generated. This is the invariant the build fails closed on.", options:{ color:MID }}],
+    [{ text:"evidence_url", options:{ bold:true, color:INK }},
+     { text:"permalink to the exact comment or line it was quoted from", options:{ color:MID }}],
+    [{ text:"certifier", options:{ bold:true, color:INK }},
+     { text:"the named human who approved it, and when", options:{ color:MID }}],
+    [{ text:"proof", options:{ bold:true, color:INK }},
+     { text:"inclusion proof against the sealed root — checkable by a script that never imports our code", options:{ color:MID }}]],
+    { x:M, y:4.8, w:CW, colW:[2.1,9.96], fontSize:10, fontFace:SANS,
+      border:{ type:"solid", color:LINE, pt:0.75 }, rowH:0.32, valign:"middle" });
+  foot(s,"This is the MECHANISM, running on our own corpus and on astral-sh/ruff — not a customer anecdote.\nExternal users remain zero; slide 12 keeps that list.");
+}
+
+/* 11 ─ the ask */
 {
   const s = slide(true);
   emblem(s,true);
   kicker(s,"The ask",true);
-  title(s,"A PATHFINDER seat — and the 12–18 months\nto answer slide 6 and slide 8.",true,0.88,26);
+  title(s,"A PATHFINDER seat — and the 12–18 months\nto answer the two questions we cannot.",true,0.88,26);
   body(s,"We meet PATHFINDER's published bar today: TRL 3 and above, with a working prototype well past MVP.",
     { x:M, y:2.75, w:6.5, h:0.7, color:"E2E9F0" });
   bullets(s,[
@@ -353,11 +387,11 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     [{ text:"Revenue / users", options:{ color:"FFFFFF" }},{ text:"ZERO", options:{ color:"E0A179" }}]],
     { x:7.9, y:2.75, w:4.78, colW:[2.55,2.23], fontSize:10.5, fontFace:SANS,
       border:{ type:"solid", color:"22383D", pt:0.75 }, rowH:0.34, valign:"middle" });
-  body(s,"We have not put a rupee figure on this slide because we would rather match what iTNT actually offers at this stage than anchor on a round number.",
+  body(s,"eldrion.in · Chennai, Tamil Nadu\nWe have not put a rupee figure on this slide because we would rather match what iTNT actually offers at this stage than anchor on a round number.",
     { x:7.9, y:5.35, w:4.78, h:0.9, color:DMID, fontSize:10.5 });
 }
 
-/* 11 ─ appendix */
+/* 12 ─ appendix */
 {
   const s = slide();
   kicker(s,"Appendix · what is not done");
