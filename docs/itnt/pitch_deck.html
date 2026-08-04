@@ -111,11 +111,15 @@
      tell and adds nothing the ground is not already saying. */
   .card{background:#f5f3ef;border:1px solid var(--line);padding:5mm}
   .card.a{background:var(--accent-soft);border-color:var(--accent-line)}
-  .card.w{background:var(--warn-soft);border-color:var(--warn-line)}
+  /* Teal and rust sit at a 1.23:1 luminance ratio — indistinguishable in a
+     photocopy, and panels photocopy. The unproven state carries a structural
+     mark so the semantic survives monochrome without relying on hue. */
+  .card.w{background:var(--warn-soft);border-color:var(--warn-line);border-style:dashed}
   .card.g{background:var(--good-soft);border-color:var(--good-line)}
   .tag{display:inline-block;font:700 8pt var(--mono);padding:.8mm 2.2mm;border-radius:2px;
        background:#fff;border:1px solid var(--line);color:var(--mid);margin-right:1.5mm}
-  .tag.no{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn)}
+  .tag.no{background:var(--warn-soft);border-color:var(--warn-line);color:var(--warn);
+          border-style:dashed}
   .tag.yes{background:var(--good-soft);border-color:var(--good-line);color:var(--good)}
   /* Chart text reads from the tokens, so a contrast fix at the token reaches the
      diagrams too. Chart FILLS stay literal: they encode measured values and are
@@ -211,23 +215,23 @@
       held out, 0.058. expressjs/express, threads, held out, 0.0.</desc>
     <g class="lbl">
       <text x="0" y="20" class="lblb">astral-sh/ruff</text><text x="112" y="20">threads, tuned on</text>
-      <rect x="245" y="8" width="520" height="16" fill="#efece7"/>
-      <rect x="245" y="8" width="390" height="16" fill="#0e5c68"/>
+      <rect x="258" y="8" width="507" height="16" fill="#efece7"/>
+      <rect x="258" y="8" width="380" height="16" fill="#0e5c68"/>
       <text x="782" y="21" class="val" fill="#0e5c68">0.750</text>
 
       <text x="0" y="55" class="lblb">kubernetes/community</text><text x="172" y="55">documents, held out</text>
-      <rect x="245" y="43" width="520" height="16" fill="#efece7"/>
-      <rect x="245" y="43" width="273" height="16" fill="#0e5c68"/>
+      <rect x="258" y="43" width="507" height="16" fill="#efece7"/>
+      <rect x="258" y="43" width="266" height="16" fill="#0e5c68"/>
       <text x="782" y="56" class="val" fill="#0e5c68">0.525</text>
 
       <text x="0" y="90" class="lblb">pallets/flask</text><text x="104" y="90">threads, held out</text>
-      <rect x="245" y="78" width="520" height="16" fill="#efece7"/>
-      <rect x="245" y="78" width="30" height="16" fill="#9a4a1c"/>
+      <rect x="258" y="78" width="507" height="16" fill="#efece7"/>
+      <rect x="258" y="78" width="29" height="16" fill="#9a4a1c"/>
       <text x="782" y="91" class="val" fill="#9a4a1c">0.058</text>
 
       <text x="0" y="125" class="lblb">expressjs/express</text><text x="136" y="125">threads, held out</text>
-      <rect x="245" y="113" width="520" height="16" fill="#efece7"/>
-      <rect x="245" y="113" width="3" height="16" fill="#d6d2cb"/>
+      <rect x="258" y="113" width="507" height="16" fill="#efece7"/>
+      <rect x="258" y="113" width="3" height="16" fill="#d6d2cb"/>
       <text x="782" y="126" class="val" fill="#9a4a1c">0.0</text>
     </g>
   </svg>
@@ -414,10 +418,10 @@
         <line x1="46" y1="110" x2="392" y2="110" stroke="#f0eeea"/>
         <line x1="219" y1="16" x2="219" y2="204" stroke="#f0eeea"/>
         <!-- points -->
-        <circle cx="325" cy="35" r="6" fill="#0e5c68"/>
-        <text x="319" y="26" class="lblb" text-anchor="end">ruff</text>
-        <circle cx="103" cy="86" r="6" fill="#0e5c68"/>
-        <text x="113" y="83" class="lblb">kubernetes/community</text>
+        <circle cx="325" cy="28" r="6" fill="#0e5c68"/>
+        <text x="316" y="32" class="lblb" text-anchor="end">ruff</text>
+        <circle cx="103" cy="81" r="6" fill="#0e5c68"/>
+        <text x="113" y="78" class="lblb">kubernetes/community</text>
         <circle cx="165" cy="190" r="6" fill="#9a4a1c"/>
         <text x="175" y="187" class="lblb">flask</text>
         <circle cx="230" cy="204" r="6" fill="#9a4a1c"/>
@@ -495,7 +499,50 @@
   <div class="num">07</div>
 </section>
 
-<!-- 8 ─── market & model ───────────────────────────────────── -->
+<!-- 8 ─── the product in one moment ─── -->
+<section class="slide">
+  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
+  <div class="kicker">What a governed agent actually does</div>
+  <h2>The moment the whole thing exists for.</h2>
+  <div class="cols" style="flex:0 0 auto">
+    <div class="col">
+      <div class="card w" style="padding:3.4mm">
+        <p style="margin:0;color:var(--ink);font-size:11.5pt"><span class="tag no">TODAY</span>
+        An engineer's agent is asked to add a database migration. It writes what the internet's
+        average project does, because that is what it was trained on.</p>
+      </div>
+      <p style="margin-top:3.5mm;font-size:11.5pt">Nobody finds out until review, or until the
+      migration runs. And when someone asks afterwards whether it followed the standard,
+      <strong>the only answer available is somebody's recollection.</strong></p>
+    </div>
+    <div class="col">
+      <div class="card g" style="padding:3.4mm">
+        <p style="margin:0;color:var(--ink);font-size:11.5pt"><span class="tag yes">GOVERNED</span>
+        The agent fetches the team's <strong>certified</strong> migration rule over MCP before it
+        writes, and applies it with the quote still attached.</p>
+      </div>
+      <p style="margin-top:3.5mm;font-size:11.5pt">What comes back is not a summary. It is the
+      rule, the line it was quoted from, the human who approved it, and a proof the artifact was
+      not altered afterwards.</p>
+    </div>
+  </div>
+  <div class="card a" style="margin-top:4mm;padding:3.4mm">
+    <p style="margin:0 0 2mm;color:var(--ink);font-size:11.5pt"><strong>One served claim, field by
+    field.</strong> <span class="src">src/praxis/brain/mcp_server.py</span></p>
+    <table style="font-size:10.5pt">
+      <tr><td>object</td><td><strong>the rule, verbatim from the source</strong> — never paraphrased, never generated. This is the invariant the build fails closed on.</td></tr>
+      <tr><td>evidence_url</td><td>permalink to the exact comment or line it was quoted from</td></tr>
+      <tr><td>certifier</td><td>the named human who approved it, and when</td></tr>
+      <tr><td>proof</td><td>inclusion proof against the sealed root — checkable by a script that never imports our code</td></tr>
+    </table>
+  </div>
+  <div class="foot">This is the <strong>mechanism</strong>, running on our own corpus and on
+  <em>astral-sh/ruff</em> — <strong>not a customer anecdote.</strong> External users remain zero;
+  slide 12 keeps that list.</div>
+  <div class="num">08</div>
+</section>
+
+<!-- 9 ─── market & model ─── -->
 <section class="slide">
   <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">Who buys it, and how it earns</div>
@@ -537,10 +584,10 @@
       customer conversations — the first thing incubation buys us.</p>
     </div>
   </div>
-  <div class="num">08</div>
+  <div class="num">09</div>
 </section>
 
-<!-- 9 ─── team ─────────────────────────────────────────────── -->
+<!-- 10 ─── team ─── -->
 <section class="slide">
   <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">Team</div>
@@ -579,49 +626,6 @@
   incorporated</strong> (Chennai registration in progress). There is <strong>no DPIIT
   recognition, no filed patent, and zero paying customers and zero confirmed users.</strong>
   Everything on slide 5 is built; none of it is sold.</p>
-  <div class="num">09</div>
-</section>
-
-<!-- 10 ─── the product in one moment ──────────────────────── -->
-<section class="slide">
-  <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
-  <div class="kicker">What a governed agent actually does</div>
-  <h2>The moment the whole thing exists for.</h2>
-  <div class="cols" style="flex:0 0 auto">
-    <div class="col">
-      <div class="card w" style="padding:3.4mm">
-        <p style="margin:0;color:var(--ink);font-size:11.5pt"><span class="tag no">TODAY</span>
-        An engineer's agent is asked to add a database migration. It writes what the internet's
-        average project does, because that is what it was trained on.</p>
-      </div>
-      <p style="margin-top:3.5mm;font-size:11.5pt">Nobody finds out until review, or until the
-      migration runs. And when someone asks afterwards whether it followed the standard,
-      <strong>the only answer available is somebody's recollection.</strong></p>
-    </div>
-    <div class="col">
-      <div class="card g" style="padding:3.4mm">
-        <p style="margin:0;color:var(--ink);font-size:11.5pt"><span class="tag yes">GOVERNED</span>
-        The agent fetches the team's <strong>certified</strong> migration rule over MCP before it
-        writes, and applies it with the quote still attached.</p>
-      </div>
-      <p style="margin-top:3.5mm;font-size:11.5pt">What comes back is not a summary. It is the
-      rule, the line it was quoted from, the human who approved it, and a proof the artifact was
-      not altered afterwards.</p>
-    </div>
-  </div>
-  <div class="card a" style="margin-top:4mm;padding:3.4mm">
-    <p style="margin:0 0 2mm;color:var(--ink);font-size:11.5pt"><strong>One served claim, field by
-    field.</strong> <span class="src">src/praxis/brain/mcp_server.py</span></p>
-    <table style="font-size:10.5pt">
-      <tr><td>object</td><td><strong>the rule, verbatim from the source</strong> — never paraphrased, never generated. This is the invariant the build fails closed on.</td></tr>
-      <tr><td>evidence_url</td><td>permalink to the exact comment or line it was quoted from</td></tr>
-      <tr><td>certifier</td><td>the named human who approved it, and when</td></tr>
-      <tr><td>proof</td><td>inclusion proof against the sealed root — checkable by a script that never imports our code</td></tr>
-    </table>
-  </div>
-  <div class="foot">This is the <strong>mechanism</strong>, running on our own corpus and on
-  <em>astral-sh/ruff</em> — <strong>not a customer anecdote.</strong> External users remain zero;
-  slide 12 keeps that list.</div>
   <div class="num">10</div>
 </section>
 

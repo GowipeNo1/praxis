@@ -79,8 +79,13 @@ const foot = (s,t,d) => s.addText(t, { x:M, y:H-0.84, w:CW-0.75, h:0.55, fontSiz
   color: d?DDIM:DIM, fontFace:MONO, margin:0, lineSpacing:12, valign:"top" });
 // tinted ground + hairline in the variant hue. A thick coloured left rule is the
 // stock callout tell and says nothing the tint is not already saying.
+// Teal and rust sit at a 1.23:1 luminance ratio — identical in a photocopy, and
+// panels photocopy. The unproven state carries a dashed rule so the semantic
+// survives monochrome without relying on hue.
 const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
-  fill:{ color: fill||PAPER }, line:{ color: line||LINE, width:0.75 } });
+  fill:{ color: fill||PAPER },
+  line: fill===WARNS ? { color: line||LINE, width:0.75, dashType:"dash" }
+                     : { color: line||LINE, width:0.75 } });
 
 /* 1 ─ title */
 {
@@ -269,67 +274,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   foot(s,"Each probe had its gate written BEFORE it ran, and none was loosened when the result was wanted for a filing.\nWe are showing three failures on purpose: a research claim is worth exactly what its discipline is worth, and unresolved technical uncertainty is what this programme exists to fund.");
 }
 
-/* 8 ─ market & model */
-{
-  const s = slide();
-  kicker(s,"Who buys it, and how it earns");
-  title(s,"Sold to the people accountable for standards\nthey cannot enforce.",null,0.86,24);
-  body(s,"ICP: a 50–500 person engineering organisation that has rolled out AI coding agents in the last 12 months AND has written standards. Economic buyer: VP Engineering or Head of Platform. Champion: the architect watching agents ignore the standards they wrote.",
-    { x:M, y:2.5, w:5.6, h:1.4 });
-  body(s,"Qualifying question, answerable in one command: do you have your conventions written down? Our own pre-check scores a corpus before onboarding, so slide 3's boundary is a sales asset, not a hidden risk.",
-    { x:M, y:3.95, w:5.6, h:1.1 });
-  body(s,"Model: per-seat B2B; free for individual developers; hosted serving is the margin — our cloud runs no inference, so gross margin is hosting, not GPU. Every certification by anyone upgrades everyone's agent, so value grows with team size, not usage.",
-    { x:M, y:5.1, w:5.6, h:1.3 });
-  card(s, 6.85, 2.45, 5.83, 0.95, ACCS, ACCL);
-  s.addText([{ text:"If agent governance becomes a required control the way SOC 2 did, this is a category and not a niche ", options:{ bold:true, color:INK }},
-             { text:"-- every organisation deploying agents at scale would need one. We cannot prove that yet.", options:{ color:MID }}],
-    { x:7.1, y:2.58, w:5.33, h:0.75, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
-  card(s, 6.85, 3.48, 5.83, 0.66, WARNS, WARNL);
-  s.addText([{ text:"So here is only the arithmetic we can defend. ", options:{ bold:true, color:INK }},
-             { text:"No customer has been quoted a price; every input below is an assumption.", options:{ color:MID }}],
-    { x:7.1, y:3.6, w:5.33, h:0.5, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
-  s.addTable([
-    [{ text:"Price / seat / month", options:{ bold:true, color:INK }},{ text:"$25   UNTESTED", options:{ color:WARN }}],
-    [{ text:"Seats per customer", options:{ bold:true, color:INK }},{ text:"80   UNTESTED", options:{ color:WARN }}],
-    [{ text:"Annual contract value", options:{ bold:true, color:INK }},{ text:"$24,000  (derived)", options:{ color:MID }}],
-    [{ text:"Customers → $250k ARR", options:{ bold:true, color:INK }},{ text:"≈10", options:{ color:INK, bold:true }}],
-    [{ text:"Customers → $1M ARR", options:{ bold:true, color:INK }},{ text:"≈42", options:{ color:MID }}]],
-    { x:6.85, y:4.28, w:5.83, colW:[3.0,2.83], fontSize:10, fontFace:SANS,
-      border:{ type:"solid", color:LINE, pt:0.75 }, rowH:0.33, valign:"middle" });
-  body(s,"Ten customers is a credible seed business and a plausible 18-month target. Turning those two assumptions into numbers requires customer conversations — which is the first thing incubation buys us.",
-    { x:6.85, y:5.95, w:5.83, h:0.9, color:INK, fontSize:11 });
-}
-
-/* 9 ─ team */
-{
-  const s = slide();
-  kicker(s,"Team");
-  title(s,"Judge us on what we shipped, not on our resumes.",null,0.88,24);
-  card(s, M, 2.12, CW, 0.98, ACCS, ACCL);
-  s.addText([{ text:"One engineer. Three months. Nothing to a deployed system: ", options:{ bold:true, color:INK }},
-             { text:"the full compile-certify-seal-serve loop, 610 tests, a hosted gateway with per-user auth serving live over MCP, and a 69-agent adversarial self-audit whose 46 findings were all closed and published. That is what we would have you look at first.", options:{ color:MID }}],
-    { x:M+0.28, y:2.26, w:CW-0.56, h:0.75, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
-  body(s,"Prabhakaran S. — technical co-founder, full-time. B.Tech CSE with an AI/ML specialisation. Three months full-time since May 2026. Every line of production code to date is his own.",
-    { x:M, y:3.3, w:5.6, h:0.75 });
-  s.addText([{ text:"Building Tracking Resilience in ADAS: A Memory-Based Approach using LC-YOLO and Temporal Buffers", options:{ italic:true, color:INK }},
-             { text:" — accepted for publication, SCITEPRESS, camera-ready submitted.", options:{ color:MID }},
-             { text:"\ncomputer vision / ADAS", options:{ color:DIM, fontFace:MONO, fontSize:8.5 }}],
-    { x:M, y:4.1, w:5.6, h:1.1, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
-  body(s,"Athithya S A — Chief Business Officer, co-founder, part-time. Final-year student, SRM Institute of Science & Technology, Chennai. Owns go-to-market.",
-    { x:6.85, y:3.3, w:5.83, h:0.75 });
-  s.addText([{ text:"Real-Time Detection of DDoS Detection and Mitigation by Hybrid Particle Swarm Optimization with CNN and LSTM", options:{ italic:true, color:INK }},
-             { text:" — IEEE, ICCECE 2026, 6 February 2026; third of six authors.", options:{ color:MID }},
-             { text:"\nDOI 10.1109/ICCECE69715.2026.11492794 · network-security ML", options:{ color:DIM, fontFace:MONO, fontSize:8.5 }}],
-    { x:6.85, y:4.1, w:5.83, h:1.1, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
-  card(s, M, 5.32, CW, 0.62, WARNS, WARNL);
-  s.addText([{ text:"Both papers are in other domains ", options:{ bold:true, color:INK }},
-             { text:"— included as evidence of research-execution capability, not as evidence for Eldrion's technology. Titles are quoted exactly as published.", options:{ color:MID }}],
-    { x:M+0.28, y:5.43, w:CW-0.56, h:0.45, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
-  body(s,"Status, plainly: one co-founder is part-time and finishing his degree, so the go-to-market gap is owned, not closed — a named part-time co-founder is not proven distribution. The company is not yet incorporated (Chennai registration in progress). There is no DPIIT recognition, no filed patent, and zero paying customers and zero confirmed users. Everything on slide 5 is built; none of it is sold.",
-    { x:M, y:6.05, w:CW, h:0.8, fontSize:10.5 });
-}
-
-/* 10 ─ the product in one moment */
+/* 8 ─ the product in one moment */
 {
   const s = slide();
   kicker(s,"What a governed agent actually does");
@@ -361,6 +306,66 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:4.8, w:CW, colW:[2.1,9.96], fontSize:10, fontFace:SANS,
       border:{ type:"solid", color:LINE, pt:0.75 }, rowH:0.32, valign:"middle" });
   foot(s,"This is the MECHANISM, running on our own corpus and on astral-sh/ruff — not a customer anecdote.\nExternal users remain zero; slide 12 keeps that list.");
+}
+
+/* 9 ─ market & model */
+{
+  const s = slide();
+  kicker(s,"Who buys it, and how it earns");
+  title(s,"Sold to the people accountable for standards\nthey cannot enforce.",null,0.86,24);
+  body(s,"ICP: a 50–500 person engineering organisation that has rolled out AI coding agents in the last 12 months AND has written standards. Economic buyer: VP Engineering or Head of Platform. Champion: the architect watching agents ignore the standards they wrote.",
+    { x:M, y:2.5, w:5.6, h:1.4 });
+  body(s,"Qualifying question, answerable in one command: do you have your conventions written down? Our own pre-check scores a corpus before onboarding, so slide 3's boundary is a sales asset, not a hidden risk.",
+    { x:M, y:3.95, w:5.6, h:1.1 });
+  body(s,"Model: per-seat B2B; free for individual developers; hosted serving is the margin — our cloud runs no inference, so gross margin is hosting, not GPU. Every certification by anyone upgrades everyone's agent, so value grows with team size, not usage.",
+    { x:M, y:5.1, w:5.6, h:1.3 });
+  card(s, 6.85, 2.45, 5.83, 0.95, ACCS, ACCL);
+  s.addText([{ text:"If agent governance becomes a required control the way SOC 2 did, this is a category and not a niche ", options:{ bold:true, color:INK }},
+             { text:"-- every organisation deploying agents at scale would need one. We cannot prove that yet.", options:{ color:MID }}],
+    { x:7.1, y:2.58, w:5.33, h:0.75, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
+  card(s, 6.85, 3.48, 5.83, 0.66, WARNS, WARNL);
+  s.addText([{ text:"So here is only the arithmetic we can defend. ", options:{ bold:true, color:INK }},
+             { text:"No customer has been quoted a price; every input below is an assumption.", options:{ color:MID }}],
+    { x:7.1, y:3.6, w:5.33, h:0.5, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
+  s.addTable([
+    [{ text:"Price / seat / month", options:{ bold:true, color:INK }},{ text:"$25   UNTESTED", options:{ color:WARN }}],
+    [{ text:"Seats per customer", options:{ bold:true, color:INK }},{ text:"80   UNTESTED", options:{ color:WARN }}],
+    [{ text:"Annual contract value", options:{ bold:true, color:INK }},{ text:"$24,000  (derived)", options:{ color:MID }}],
+    [{ text:"Customers → $250k ARR", options:{ bold:true, color:INK }},{ text:"≈10", options:{ color:INK, bold:true }}],
+    [{ text:"Customers → $1M ARR", options:{ bold:true, color:INK }},{ text:"≈42", options:{ color:MID }}]],
+    { x:6.85, y:4.28, w:5.83, colW:[3.0,2.83], fontSize:10, fontFace:SANS,
+      border:{ type:"solid", color:LINE, pt:0.75 }, rowH:0.33, valign:"middle" });
+  body(s,"Ten customers is a credible seed business and a plausible 18-month target. Turning those two assumptions into numbers requires customer conversations — which is the first thing incubation buys us.",
+    { x:6.85, y:5.95, w:5.83, h:0.9, color:INK, fontSize:11 });
+}
+
+/* 10 ─ team */
+{
+  const s = slide();
+  kicker(s,"Team");
+  title(s,"Judge us on what we shipped, not on our resumes.",null,0.88,24);
+  card(s, M, 2.12, CW, 0.98, ACCS, ACCL);
+  s.addText([{ text:"One engineer. Three months. Nothing to a deployed system: ", options:{ bold:true, color:INK }},
+             { text:"the full compile-certify-seal-serve loop, 610 tests, a hosted gateway with per-user auth serving live over MCP, and a 69-agent adversarial self-audit whose 46 findings were all closed and published. That is what we would have you look at first.", options:{ color:MID }}],
+    { x:M+0.28, y:2.26, w:CW-0.56, h:0.75, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
+  body(s,"Prabhakaran S. — technical co-founder, full-time. B.Tech CSE with an AI/ML specialisation. Three months full-time since May 2026. Every line of production code to date is his own.",
+    { x:M, y:3.3, w:5.6, h:0.75 });
+  s.addText([{ text:"Building Tracking Resilience in ADAS: A Memory-Based Approach using LC-YOLO and Temporal Buffers", options:{ italic:true, color:INK }},
+             { text:" — accepted for publication, SCITEPRESS, camera-ready submitted.", options:{ color:MID }},
+             { text:"\ncomputer vision / ADAS", options:{ color:DIM, fontFace:MONO, fontSize:8.5 }}],
+    { x:M, y:4.1, w:5.6, h:1.1, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
+  body(s,"Athithya S A — Chief Business Officer, co-founder, part-time. Final-year student, SRM Institute of Science & Technology, Chennai. Owns go-to-market.",
+    { x:6.85, y:3.3, w:5.83, h:0.75 });
+  s.addText([{ text:"Real-Time Detection of DDoS Detection and Mitigation by Hybrid Particle Swarm Optimization with CNN and LSTM", options:{ italic:true, color:INK }},
+             { text:" — IEEE, ICCECE 2026, 6 February 2026; third of six authors.", options:{ color:MID }},
+             { text:"\nDOI 10.1109/ICCECE69715.2026.11492794 · network-security ML", options:{ color:DIM, fontFace:MONO, fontSize:8.5 }}],
+    { x:6.85, y:4.1, w:5.83, h:1.1, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
+  card(s, M, 5.32, CW, 0.62, WARNS, WARNL);
+  s.addText([{ text:"Both papers are in other domains ", options:{ bold:true, color:INK }},
+             { text:"— included as evidence of research-execution capability, not as evidence for Eldrion's technology. Titles are quoted exactly as published.", options:{ color:MID }}],
+    { x:M+0.28, y:5.43, w:CW-0.56, h:0.45, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
+  body(s,"Status, plainly: one co-founder is part-time and finishing his degree, so the go-to-market gap is owned, not closed — a named part-time co-founder is not proven distribution. The company is not yet incorporated (Chennai registration in progress). There is no DPIIT recognition, no filed patent, and zero paying customers and zero confirmed users. Everything on slide 5 is built; none of it is sold.",
+    { x:M, y:6.05, w:CW, h:0.8, fontSize:10.5 });
 }
 
 /* 11 ─ the ask */
