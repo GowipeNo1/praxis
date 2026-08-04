@@ -100,14 +100,18 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   body(s,"Every AI coding tool today is single-player — its context is your context. Nobody ships the multiplayer act: a rule your teammate approved, steering your agent.",
     { x:6.85, y:4.95, w:5.83, h:1.0 });
   body(s,"That is a governance problem before it is a retrieval problem.",
-    { x:6.85, y:6.0, w:5.83, h:0.5 });
+    { x:6.85, y:5.88, w:5.83, h:0.4 });
+  card(s, 6.85, 6.28, 5.83, 0.82, "F8FAFC", LINE);
+  s.addText([{ text:"The overhang: ", options:{ bold:true, color:INK }},
+             { text:"models crossed the line into writing production code autonomously in the last eighteen months. Nothing crossed the line into governing what they may assert. That gap did not exist two years ago.", options:{ color:MID }}],
+    { x:7.1, y:6.42, w:5.33, h:0.62, fontSize:9.5, fontFace:SANS, margin:0, lineSpacing:12 });
 }
 
 /* 3 ─ the measured insight */
 {
   const s = slide();
   kicker(s,"What we measured, and what it forced us to change");
-  title(s,"We know exactly which teams this works for —\nbecause we measured where it fails.",null,0.88,24);
+  title(s,"Most people here think this is a retrieval problem.\nWe measured that it is not.",null,0.88,24);
   const bars = [["astral-sh/ruff   threads, tuned on",0.750,GOOD],
                 ["kubernetes/community   documents, held out",0.525,GOOD],
                 ["pallets/flask   threads, held out",0.058,WARN],
@@ -121,7 +125,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     s.addText(v.toFixed(3),{ x:bx+bw+0.15, y, w:0.9, h:0.3, fontSize:12, bold:true,
       color: v>=0.5?GOOD:WARN, fontFace:DISP, margin:0 });
   });
-  body(s,"Extraction precision, same extractor, same labelling rubric. The split is not random: the top two are teams that write their conventions down as structured prose. The bottom two argue them out in casual discussion.",
+  body(s,"Extraction precision, same extractor, same labelling rubric. We built the retrieval product first and then measured it, which is how we found out. The split is not random: the top two are teams that write their conventions down as structured prose. The bottom two argue them out in casual discussion.",
     { x:M, y:4.45, w:5.6, h:1.2 });
   card(s, 6.85, 4.4, 5.83, 1.3, WARNS, "F0E0C4");
   s.addText([{ text:"The uncomfortable consequence we did not dodge: ", options:{ bold:true, color:INK }},
@@ -158,8 +162,9 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     s.addText(h,{ x, y:3.45, w:cw3-0.35, h:0.28, fontSize:12.5, bold:true, color:INK, fontFace:SANS, margin:0 });
     s.addText(d,{ x, y:3.78, w:cw3-0.35, h:1.4, fontSize:10.5, color:MID, fontFace:SANS, margin:0, lineSpacing:14, valign:"top" });
   });
-  body(s,"Compilation runs on the customer's machine. Zero model calls on their data, the raw repository never reaches us; only the sealed artifact is pushed, and our cloud runs no inference. The privacy story and the reproducibility story are the same mechanism.",
-    { x:M, y:5.35, w:CW, h:0.9 });
+  s.addText([{ text:"The determinism is a constraint we chose, not a limitation we settled for. ", options:{ bold:true, color:INK }},
+             { text:"A governance record has to be reproducible by whoever audits it, and partner source cannot be sent to a third-party model. The learned component belongs at span selection, slide 6, and it runs inside this same boundary.", options:{ color:MID }}],
+    { x:M, y:5.35, w:CW, h:0.9, fontSize:11.5, fontFace:SANS, margin:0, lineSpacing:16 });
   foot(s,"src/praxis/compiler · src/praxis/brain/{merkle,attestation,governance}.py · tests/test_conversation_faithfulness.py");
 }
 
@@ -250,45 +255,53 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:3.95, w:5.6, h:1.1 });
   body(s,"Model: per-seat B2B; free for individual developers; hosted serving is the margin — our cloud runs no inference, so gross margin is hosting, not GPU. Every certification by anyone upgrades everyone's agent, so value grows with team size, not usage.",
     { x:M, y:5.1, w:5.6, h:1.3 });
-  card(s, 6.85, 2.5, 5.83, 1.0, WARNS, "F0E0C4");
-  s.addText([{ text:"We are not going to show you a market-size slide we cannot defend. ", options:{ bold:true, color:INK }},
-             { text:"No customer has been quoted a price, so every input below is an assumption and is labelled one.", options:{ color:MID }}],
-    { x:7.13, y:2.66, w:5.28, h:0.8, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
+  card(s, 6.85, 2.45, 5.83, 0.95, ACCS, "C9D7FA");
+  s.addText([{ text:"If agent governance becomes a required control the way SOC 2 did, this is a category and not a niche ", options:{ bold:true, color:INK }},
+             { text:"-- every organisation deploying agents at scale would need one. We cannot prove that yet.", options:{ color:MID }}],
+    { x:7.1, y:2.58, w:5.33, h:0.75, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
+  card(s, 6.85, 3.48, 5.83, 0.66, WARNS, "F0E0C4");
+  s.addText([{ text:"So here is only the arithmetic we can defend. ", options:{ bold:true, color:INK }},
+             { text:"No customer has been quoted a price; every input below is an assumption.", options:{ color:MID }}],
+    { x:7.1, y:3.6, w:5.33, h:0.5, fontSize:10, fontFace:SANS, margin:0, lineSpacing:13 });
   s.addTable([
     [{ text:"Price / seat / month", options:{ bold:true, color:INK }},{ text:"$25   UNTESTED", options:{ color:WARN }}],
     [{ text:"Seats per customer", options:{ bold:true, color:INK }},{ text:"80   UNTESTED", options:{ color:WARN }}],
     [{ text:"Annual contract value", options:{ bold:true, color:INK }},{ text:"$24,000  (derived)", options:{ color:MID }}],
     [{ text:"Customers → $250k ARR", options:{ bold:true, color:INK }},{ text:"≈10", options:{ color:INK, bold:true }}],
     [{ text:"Customers → $1M ARR", options:{ bold:true, color:INK }},{ text:"≈42", options:{ color:MID }}]],
-    { x:6.85, y:3.7, w:5.83, colW:[3.0,2.83], fontSize:10.5, fontFace:SANS,
+    { x:6.85, y:4.28, w:5.83, colW:[3.0,2.83], fontSize:10, fontFace:SANS,
       border:{ type:"solid", color:LINE, pt:0.75 }, rowH:0.33, valign:"middle" });
   body(s,"Ten customers is a credible seed business and a plausible 18-month target. Turning those two assumptions into numbers requires customer conversations — which is the first thing incubation buys us.",
-    { x:6.85, y:5.6, w:5.83, h:1.0, color:INK });
+    { x:6.85, y:5.95, w:5.83, h:0.9, color:INK, fontSize:11 });
 }
 
 /* 9 ─ team */
 {
   const s = slide();
   kicker(s,"Team");
-  title(s,"Two co-founders, both with peer-reviewed research output.",null,0.88,24);
+  title(s,"Judge us on what we shipped, not on our resumes.",null,0.88,24);
+  card(s, M, 2.12, CW, 0.98, ACCS, "C9D7FA");
+  s.addText([{ text:"One engineer. Three months. Nothing to a deployed system: ", options:{ bold:true, color:INK }},
+             { text:"the full compile-certify-seal-serve loop, 610 tests, a hosted gateway with per-user auth serving live over MCP, and a 69-agent adversarial self-audit whose 46 findings were all closed and published. That is what we would have you look at first.", options:{ color:MID }}],
+    { x:M+0.28, y:2.26, w:CW-0.56, h:0.75, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
   body(s,"Prabhakaran S. — technical co-founder, full-time. B.Tech CSE with an AI/ML specialisation. Three months full-time since May 2026. Every line of production code to date is his own.",
-    { x:M, y:2.3, w:5.6, h:1.1 });
+    { x:M, y:3.3, w:5.6, h:0.75 });
   s.addText([{ text:"Building Tracking Resilience in ADAS: A Memory-Based Approach using LC-YOLO and Temporal Buffers", options:{ italic:true, color:INK }},
              { text:" — accepted for publication, SCITEPRESS, camera-ready submitted.", options:{ color:MID }},
              { text:"\ncomputer vision / ADAS", options:{ color:DIM, fontFace:MONO, fontSize:8.5 }}],
-    { x:M, y:3.45, w:5.6, h:1.2, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
+    { x:M, y:4.1, w:5.6, h:1.1, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
   body(s,"Athithya S A — Chief Business Officer, co-founder, part-time. Final-year student, SRM Institute of Science & Technology, Chennai. Owns go-to-market.",
-    { x:6.85, y:2.3, w:5.83, h:1.1 });
+    { x:6.85, y:3.3, w:5.83, h:0.75 });
   s.addText([{ text:"Real-Time Detection of DDoS Detection and Mitigation by Hybrid Particle Swarm Optimization with CNN and LSTM", options:{ italic:true, color:INK }},
              { text:" — IEEE, ICCECE 2026, 6 February 2026; third of six authors.", options:{ color:MID }},
              { text:"\nDOI 10.1109/ICCECE69715.2026.11492794 · network-security ML", options:{ color:DIM, fontFace:MONO, fontSize:8.5 }}],
-    { x:6.85, y:3.45, w:5.83, h:1.2, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
-  card(s, M, 4.8, CW, 0.72, WARNS, "F0E0C4");
+    { x:6.85, y:4.1, w:5.83, h:1.1, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15, valign:"top" });
+  card(s, M, 5.32, CW, 0.62, WARNS, "F0E0C4");
   s.addText([{ text:"Both papers are in other domains ", options:{ bold:true, color:INK }},
              { text:"— included as evidence of research-execution capability, not as evidence for Eldrion's technology. Titles are quoted exactly as published.", options:{ color:MID }}],
-    { x:M+0.28, y:4.95, w:CW-0.56, h:0.5, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
+    { x:M+0.28, y:5.43, w:CW-0.56, h:0.45, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
   body(s,"Status, plainly: one co-founder is part-time and finishing his degree, so the go-to-market gap is owned, not closed — a named part-time co-founder is not proven distribution. The company is not yet incorporated (Chennai registration in progress). There is no DPIIT recognition, no filed patent, and zero paying customers and zero confirmed users. Everything on slide 5 is built; none of it is sold.",
-    { x:M, y:5.7, w:CW, h:1.0, fontSize:11 });
+    { x:M, y:6.05, w:CW, h:0.95, fontSize:10.5 });
 }
 
 /* 10 ─ the ask */

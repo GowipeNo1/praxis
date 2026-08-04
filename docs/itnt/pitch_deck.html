@@ -149,6 +149,12 @@
       its context is your context. Nobody ships the multiplayer act: <strong>a rule your
       teammate approved, steering your agent.</strong></p>
       <p>That is a governance problem before it is a retrieval problem.</p>
+      <div class="card" style="padding:4mm;margin-top:1mm">
+        <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>The overhang:</strong>
+        models crossed the line into writing production code autonomously in the last eighteen
+        months. <strong>Nothing crossed the line into governing what they may assert.</strong>
+        That gap did not exist two years ago. It is what we are building into.</p>
+      </div>
     </div>
   </div>
   <div class="num">02</div>
@@ -158,7 +164,7 @@
 <section class="slide">
   <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">What we measured, and what it forced us to change</div>
-  <h2>We know exactly which teams this works for,<br>because we measured where it fails.</h2>
+  <h2>Most people here think this is a retrieval problem.<br>We measured that it is not.</h2>
   <svg viewBox="0 0 900 150" style="width:100%;height:36mm;margin-bottom:2mm">
     <g class="lbl">
       <text x="0" y="20" class="lblb">astral-sh/ruff</text><text x="112" y="20">threads, tuned on</text>
@@ -185,7 +191,8 @@
   <div class="cols" style="flex:0 0 auto">
     <div class="col">
       <p style="margin:0"><strong>Extraction precision — same extractor, same labelling
-      rubric.</strong> The split is not random: the top two are teams that <strong>write their
+      rubric.</strong> We built the retrieval product first and then measured it, which is how
+      we found out. The split is not random: the top two are teams that <strong>write their
       conventions down</strong> as structured prose. The bottom two argue them out in casual
       discussion.</p>
     </div>
@@ -281,6 +288,11 @@
     <div><p style="margin:0"><strong>3 · Recompute.</strong> The seal is re-verified at serving
       time, so tampering between build and serve is <em>detected</em> rather than trusted away.</p></div>
   </div>
+  <p style="margin-top:5mm;font-size:12pt"><strong>The determinism is a constraint we chose,
+  not a limitation we settled for.</strong> A governance record has to be reproducible by
+  whoever audits it, and partner source cannot be sent to a third-party model. <strong>The
+  learned component belongs at span selection</strong> (slide 6) — and it runs inside this
+  same boundary.</p>
   <div class="foot">src/praxis/compiler · src/praxis/brain/{merkle,attestation,governance}.py · tests/test_conversation_faithfulness.py</div>
   <div class="num">04</div>
 </section>
@@ -437,10 +449,16 @@
       certification by anyone upgrades everyone's agent.</p>
     </div>
     <div class="col">
-      <div class="card w" style="padding:4mm">
-        <p style="margin:0;color:var(--ink);font-size:12pt"><strong>We are not going to show you
-        a market-size slide we cannot defend.</strong> No customer has been quoted a price, so
-        every input below is an assumption and is labelled one.</p>
+      <div class="card a" style="padding:4mm">
+        <p style="margin:0;color:var(--ink);font-size:12pt"><strong>If agent governance becomes a
+        required control the way SOC 2 did, this is a category and not a niche</strong> — every
+        organisation deploying agents at scale would need one. <strong>We cannot prove that
+        yet.</strong></p>
+      </div>
+      <div class="card w" style="padding:4mm;margin-top:3mm">
+        <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>So here is only the
+        arithmetic we can defend.</strong> No customer has been quoted a price; every input below
+        is an assumption and is labelled one.</p>
       </div>
       <table style="margin-top:4mm">
         <tr><td>Price / seat / month</td><td><strong>$25</strong> <span class="tag no">UNTESTED</span></td></tr>
@@ -461,31 +479,36 @@
 <section class="slide">
   <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">Team</div>
-  <h2>Two co-founders, both with peer-reviewed research output.</h2>
+  <h2>Judge us on what we shipped, not on our resumes.</h2>
+  <div class="card a" style="padding:5mm;margin-bottom:5mm">
+    <p style="margin:0;color:var(--ink);font-size:13pt"><strong>One engineer. Three months.
+    Nothing to a deployed system:</strong> the full compile → certify → seal → serve loop,
+    <strong>610 tests</strong>, a hosted gateway with per-user auth serving live over MCP, and a
+    69-agent adversarial self-audit whose <strong>46 findings were all closed and
+    published</strong>. That is what we would have you look at first.</p>
+  </div>
   <div class="cols" style="flex:0 0 auto">
     <div class="col">
-      <p><strong>Prabhakaran S. — technical co-founder, full-time.</strong> B.Tech CSE with an
-      AI/ML specialisation. Three months full-time since May 2026. Every line of production
-      code to date is his own.</p>
+      <p><strong>Prabhakaran S. — technical co-founder, full-time.</strong> B.Tech CSE, AI/ML.
+      Author of every line of production code above.</p>
       <p><em>Building Tracking Resilience in ADAS: A Memory-Based Approach using LC-YOLO and
       Temporal Buffers</em> — accepted for publication, SCITEPRESS, camera-ready submitted.
       <span class="src">computer vision / ADAS</span></p>
     </div>
     <div class="col">
-      <p><strong>Athithya S A — Chief Business Officer, co-founder, part-time.</strong>
-      Final-year student, SRM Institute of Science &amp; Technology, Chennai. Owns
-      go-to-market.</p>
+      <p><strong>Athithya S A — CBO, co-founder, part-time.</strong> Final-year student, SRM
+      Institute of Science &amp; Technology, Chennai. Owns go-to-market.</p>
       <p><em>Real-Time Detection of DDoS Detection and Mitigation by Hybrid Particle Swarm
       Optimization with CNN and LSTM</em> — IEEE, ICCECE 2026, 6 February 2026; third of six
       authors. <span class="src">DOI 10.1109/ICCECE69715.2026.11492794 · network-security ML</span></p>
     </div>
   </div>
-  <div class="card w" style="margin-top:4mm;padding:4mm">
-    <p style="margin:0;color:var(--ink)"><strong>Both papers are in other domains</strong> —
+  <div class="card w" style="margin-top:3mm;padding:4mm">
+    <p style="margin:0;color:var(--ink);font-size:11.5pt"><strong>Both papers are in other domains</strong> —
     included as evidence of <strong>research-execution capability, not as evidence for
     Eldrion's technology.</strong> Titles are quoted exactly as published.</p>
   </div>
-  <p style="margin-top:4mm"><strong>Status, plainly:</strong> one co-founder is part-time and
+  <p style="margin-top:3mm;font-size:11.5pt"><strong>Status, plainly:</strong> one co-founder is part-time and
   finishing his degree, so <strong>the go-to-market gap is owned, not closed</strong> — a named
   part-time co-founder is not proven distribution. The company is <strong>not yet
   incorporated</strong> (Chennai registration in progress). There is <strong>no DPIIT
