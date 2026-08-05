@@ -172,7 +172,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
 {
   const s = slide();
   kicker(s,"What we built — deployed, not designed");
-  title(s,"A compiler with a certification gate.",null,0.88,26);
+  title(s,"A company brain with a certification gate.",null,0.88,26);
   const steps=[["Extract","threads, docs, code\n→ claims",0],["Verbatim gate","claim ⊂ source,\nor it fails closed",1],
     ["Judge","precision pass\nover candidates",0],["Distill","one skill per topic,\nevery step cited",0],
     ["Certify","a named human\napproves",1],["Seal","Merkle-committed\nartifact",0],["Serve","over MCP\ninto the agent",0]];
@@ -194,7 +194,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     s.addText(d,{ x, y:3.78, w:cw3-0.35, h:1.4, fontSize:10.5, color:MID, fontFace:SANS, margin:0, lineSpacing:14, valign:"top" });
   });
   s.addText([{ text:"The determinism is a constraint we chose, not a limitation we settled for. ", options:{ bold:true, color:INK }},
-             { text:"Serving runs over MCP, the Model Context Protocol, which the engineer's agent already speaks, so there is no new tool to adopt. A governance record has to be reproducible by whoever audits it, and partner source cannot be sent to a third-party model. The repository never leaves the machine; what crosses is the sealed artifact — each rule a quoted sentence, its permalink, and its approver.", options:{ color:MID }}],
+             { text:"Serving runs over MCP, which the engineer's agent already speaks — five surfaces today, none of which we build or maintain, and the seal is re-verified client-side, so the trust boundary survives the network. A governance record has to be reproducible by whoever audits it, and partner source cannot be sent to a third-party model. The repository never leaves the machine; what crosses is the sealed artifact — each rule a quoted sentence, its permalink, and its approver.", options:{ color:MID }}],
     { x:M, y:5.35, w:CW, h:0.9, fontSize:11.5, fontFace:SANS, margin:0, lineSpacing:16 });
   foot(s,"src/praxis/compiler · src/praxis/brain/{merkle,attestation,governance}.py · tests/test_conversation_faithfulness.py");
 }

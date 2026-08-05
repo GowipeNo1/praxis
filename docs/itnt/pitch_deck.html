@@ -274,7 +274,7 @@
 <section class="slide">
   <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">What we built — deployed, not designed</div>
-  <h2>A compiler with a certification gate.</h2>
+  <h2>A company brain with a certification gate.</h2>
   <svg viewBox="0 0 900 210" style="width:100%;height:52mm;margin:1mm 0 4mm"
        role="img" aria-labelledby="c4t c4d">
     <title id="c4t">Compilation pipeline and the trust boundary</title>
@@ -358,6 +358,10 @@
   whoever audits it, and partner source cannot be sent to a third-party model. <strong>The
   learned component belongs at span selection</strong> (slide 6) — and it runs inside this
   same boundary.</p>
+  <p style="font-size:12pt"><strong>Serving over MCP is the distribution.</strong> Five agent
+  surfaces today, none of which we build or maintain, and the seal is re-verified
+  client-side — so the trust boundary survives the network rather than asking the client to
+  trust us.</p>
   <div class="foot">src/praxis/compiler · src/praxis/brain/{merkle,attestation,governance}.py · tests/test_conversation_faithfulness.py</div>
   <div class="num">04</div>
 </section>
