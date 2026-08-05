@@ -111,6 +111,11 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:3.9, w:5.6, h:1.5 });
   body(s,"And when someone asks “was this change compliant with our standard?” — there is no answer that isn't somebody's recollection.",
     { x:M, y:5.5, w:5.6, h:0.9 });
+  // Evidence note. Sits in the left column only — foot() spans the full content width and
+  // would run under the overhang card on the right, which ends at y=6.88.
+  s.addText("Observed 2026-08-05 — Plane (plane.so) sells agents that “read across every project, cycle, doc, and thread” to Sony, Accenture and Amazon, with no citation or approval step in the product.",
+    { x:M, y:6.42, w:6.1, h:0.46, fontSize:8, color:DIM, fontFace:MONO, margin:0,
+      lineSpacing:11, valign:"top" });
   card(s, 6.85, 2.7, 5.83, 2.0, ACCS, ACCL);
   s.addText([{ text:"Two questions no tool answers today:\n", options:{ bold:true, color:INK }},
              { text:"1. ", options:{ bold:true, color:INK }},
