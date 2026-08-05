@@ -95,8 +95,11 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   title(s,"Your AI agents are writing production code.\nProve they followed the rules.",true,0.88,36);
   body(s,"Engineering teams have approved standards. Their AI coding agents ignore them, and nobody can show otherwise afterwards.",
     { x:M, y:3.35, w:9.4, h:0.7, fontSize:14, color:"E2E9F0" });
-  body(s,"Eldrion compiles a team's approved rules into certified skills that agents execute — every rule a verbatim quote from its source, every approval carrying a named human, the whole artifact sealed so tampering is detectable.",
-    { x:M, y:4.2, w:9.4, h:1.2, fontSize:14, color:"E2E9F0", bold:true });
+  s.addText([{ text:"Eldrion is a company brain — one your agents obey, not one your people query. ",
+               options:{ bold:true, color:"FFFFFF" }},
+             { text:"It compiles a team's approved rules into certified skills that agents execute: every rule a verbatim quote from its source, every approval carrying a named human, the whole artifact sealed so tampering is detectable.",
+               options:{ color:"E2E9F0" }}],
+    { x:M, y:4.2, w:9.4, h:1.2, fontSize:14, fontFace:SANS, margin:0, lineSpacing:19 });
   foot(s,"Two co-founders · pre-revenue · bootstrapped · incorporation in progress · eldrion.in\nApplying to iTNT PATHFINDER. Every figure in this deck is measured in our own repository; its source is printed beside it. Compiled 2026-08-05.",true);
 }
 
