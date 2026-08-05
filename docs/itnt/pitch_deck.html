@@ -275,7 +275,7 @@
   <img class="mark" alt="" src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4KPHN2ZyBpZD0iTGF5ZXJfMiIgZGF0YS1uYW1lPSJMYXllciAyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNTUwIDQwMS45MSI+CiAgPGRlZnM+CiAgICA8c3R5bGU+CiAgICAgIC5jbHMtMSB7CiAgICAgICAgZmlsbDogbm9uZTsKICAgICAgfQoKICAgICAgLmNscy0yIHsKICAgICAgICBjbGlwLXBhdGg6IHVybCgjY2xpcHBhdGgpOwogICAgICB9CgogICAgICAuY2xzLTMgewogICAgICAgIGZpbGw6ICNlNmU3ZTg7CiAgICAgIH0KICAgIDwvc3R5bGU+CiAgICA8Y2xpcFBhdGggaWQ9ImNsaXBwYXRoIj4KICAgICAgPHJlY3QgY2xhc3M9ImNscy0xIiB4PSI1MCIgd2lkdGg9IjUwMCIgaGVpZ2h0PSIxNTcuNTYiLz4KICAgIDwvY2xpcFBhdGg+CiAgPC9kZWZzPgogIDxnIGlkPSJFbWJsZW0iPgogICAgPGc+CiAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNjAuNzcgNDAxLjkxIDAgNDAxLjkxIDIwNi4xNiAxOTUuNzUgNTQ5Ljc1IDE5NS43NSAzNjAuNzcgNDAxLjkxIi8+CiAgICAgIDxnPgogICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIyMDAgMTUwLjkxIDUwIDMwMC45MSA1MCAxNTAuOTEgMjAwIC45MSAyMDAgMTUwLjkxIi8+CiAgICAgICAgPGcgY2xhc3M9ImNscy0yIj4KICAgICAgICAgIDxwb2x5Z29uIGNsYXNzPSJjbHMtMyIgcG9pbnRzPSIzNTAgMjAwLjkxIDAgMjAwLjkxIDIwMCAuOTEgNTUwIC45MSAzNTAgMjAwLjkxIi8+CiAgICAgICAgPC9nPgogICAgICA8L2c+CiAgICA8L2c+CiAgPC9nPgo8L3N2Zz4=">
   <div class="kicker">What we built — deployed, not designed</div>
   <h2>A company brain with a certification gate.</h2>
-  <svg viewBox="0 0 900 210" style="width:100%;height:52mm;margin:1mm 0 4mm"
+  <svg viewBox="0 0 900 100" style="width:100%;height:auto;flex-shrink:0;margin:1mm 0 3mm"
        role="img" aria-labelledby="c4t c4d">
     <title id="c4t">Compilation pipeline and the trust boundary</title>
     <desc id="c4d">Left to right on the customer machine: Extract, Verbatim gate which
@@ -289,8 +289,8 @@
     <text x="497" y="12" class="axl" style="font-weight:700;fill:#14171b">ELDRION CLOUD</text>
     <text x="762" y="12" class="axl" style="font-weight:700;fill:#14171b">THE AGENT</text>
     <!-- trust boundary -->
-    <line x1="480" y1="20" x2="480" y2="196" stroke="#9a4a1c" stroke-width="1.5" stroke-dasharray="5 4"/>
-    <text x="472" y="192" class="axl" text-anchor="end" style="fill:#9a4a1c;font-weight:700">trust boundary</text>
+    <line x1="480" y1="20" x2="480" y2="96" stroke="#9a4a1c" stroke-width="1.5" stroke-dasharray="5 4"/>
+    <text x="472" y="94" class="axl" text-anchor="end" style="fill:#9a4a1c;font-weight:700">trust boundary</text>
     <!-- pipeline boxes -->
     <g>
       <rect x="8" y="26" width="88" height="46" fill="#fff" stroke="#e3e1dc"/>
@@ -333,15 +333,6 @@
     <!-- the sealed artifact crossing the boundary -->
     <path d="M472 49 h22" stroke="#9a4a1c" stroke-width="1.6" fill="none"/>
     <text x="484" y="88" class="lbl" style="fill:#9a4a1c;font-weight:700">sealed artifact only</text>
-    <!-- annotations -->
-    <text x="8" y="112" class="lbl" style="font-weight:700;fill:#14171b">Deterministic. Zero model calls on customer data.</text>
-    <text x="8" y="128" class="lbl">The repository never leaves the machine. What crosses is the sealed</text>
-    <text x="8" y="142" class="lbl">artifact — each rule a quoted sentence, its permalink, and its approver.</text>
-    <text x="497" y="112" class="lbl" style="font-weight:700;fill:#14171b">Our cloud runs no inference.</text>
-    <text x="497" y="128" class="lbl">It verifies a hash and serves. Gross margin is</text>
-    <text x="497" y="142" class="lbl">hosting, not GPU — and there is no model to leak into.</text>
-    <text x="497" y="160" class="lbl" style="fill:#646e79">MCP, the Model Context Protocol, is the open standard an agent</text>
-    <text x="497" y="174" class="lbl" style="fill:#646e79">already speaks to fetch tools and context. No new tool to adopt.</text>
   </svg>
   <div class="g3">
     <div><p style="margin:0"><strong>1 · Containment.</strong> A claim's assertion must occur
@@ -353,15 +344,14 @@
     <div><p style="margin:0"><strong>3 · Recompute.</strong> The seal is re-verified at serving
       time, so tampering between build and serve is <em>detected</em> rather than trusted away.</p></div>
   </div>
-  <p style="margin-top:5mm;font-size:12pt"><strong>The determinism is a constraint we chose,
-  not a limitation we settled for.</strong> A governance record has to be reproducible by
-  whoever audits it, and partner source cannot be sent to a third-party model. <strong>The
-  learned component belongs at span selection</strong> (slide 6) — and it runs inside this
-  same boundary.</p>
+  <p style="margin-top:4mm;font-size:12pt"><strong>Deterministic — zero model calls on
+  customer data.</strong> The repository never leaves the machine; what crosses is the sealed
+  artifact, each rule a quoted sentence with its permalink and its approver. <strong>Our cloud
+  runs no inference</strong> — it verifies a hash and serves, so margin is hosting, not GPU.</p>
   <p style="font-size:12pt"><strong>Serving over MCP is the distribution.</strong> Five agent
-  surfaces today, none of which we build or maintain, and the seal is re-verified
-  client-side — so the trust boundary survives the network rather than asking the client to
-  trust us.</p>
+  surfaces today, none of which we build or maintain — and because the seal is re-verified
+  client-side, the trust boundary survives the network instead of asking the client to trust
+  us.</p>
   <div class="foot">src/praxis/compiler · src/praxis/brain/{merkle,attestation,governance}.py · tests/test_conversation_faithfulness.py</div>
   <div class="num">04</div>
 </section>
