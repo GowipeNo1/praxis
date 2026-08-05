@@ -229,6 +229,18 @@ The deep-tech money is not, until the research programme produces held-out resul
    your team's rules" as a checkbox. *Our defence is the part that is tedious to copy:
    certification as a governance artifact, sealing, attestation, and the accumulated
    corpus of approved skills — not extraction, which commoditises.*
+   **Observed instance (2026-08-05):** Plane (plane.so) sells project *and* knowledge
+   management "for teams and agents", ships an air-gapped edition, and states that
+   "Plane AI reads across every project, cycle, doc, and thread in your workspace" —
+   to Sony, Accenture, Dolby, Amazon and aramco. They hold the corpus and the
+   distribution we would need, and they are one product decision away from this space.
+   *What they do not have, anywhere on the product: provenance, citation, evidence
+   trails, approval workflow, or any way to show an agent followed a rule.* Two
+   consequences. First, this is the sharpest form of the risk — they start closer to
+   the customer than we do. Second, it is the clearest external evidence that the
+   problem is real: ungoverned agents reading everything are already in production at
+   that tier of enterprise. It is **not** evidence that anyone will pay to govern them;
+   that is risk 3, and it stays open.
 2. **The ICP may be too narrow to be a business.** If the set of teams with both written
    standards *and* agent rollouts is small, this is a consultancy, not a product.
    **Phase 0 answers this** — it is the real reason to get users fast.
