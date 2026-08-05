@@ -78,7 +78,7 @@ supply:** (a) the holdout is 361 rows short of the size its own bar needs — at
 half-width is ±0.20 against a 0.525 baseline, so the Gate remains unmeasurable; (b) the
 founder call on learned-vs-deterministic under ADR-0006. **Do not open it on the current
 corpus** — it would produce a number that cannot be defended in the one place it must be.
-The cheapest unblock is a certified labelling pass, i.e. founder time, not agent time.
+The cheapest unblock is a certified labelling pass, i.e. founder time, not agent time. **The three decisions are written up with their numbers in `SHARED_TASK_NOTES.md` under Blocked / Env** — setting the tolerance to ±0.10 alone collapses the document shortfall from 361 rows to 73, and certification is only needed on the ~19 pinned holdout rows, not all 229.
 
 **27. S-G5 — graph-rank re-ranking for `ask`.** *(Ordered above S-G4 deliberately.)* ~60
 lines of arithmetic, no new dependency, no model — and it improves the answer quality of

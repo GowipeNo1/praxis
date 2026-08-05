@@ -597,6 +597,69 @@ Two traps worth keeping, both already paid for: **`git push … | tail -5` exits
 
 ## Blocked / Env
 
+### S-N1 is blocked on three founder decisions, not on engineering (recorded 2026-08-05)
+
+S-N0 (`46872fd`, `34f53ce`, `681f728`) built the instrument and closed everything an agent
+session could close. What remains is decisions, with the numbers already derived so none of
+this needs re-deriving next session.
+
+**(1) SET THE TOLERANCE — the cheapest unblock in the whole chain, and it is free.**
+The 361-row shortfall is not a fact about the corpus; it is a function of a tolerance the
+agent chose (`w = 0.05`) and recorded so it could be retuned. `required_holdout_n()` is the
+derivation:
+
+| Tolerance | Rows needed / medium | Document shortfall |
+|---|---|---|
+| ±0.03 | 1068 | 1044 |
+| **±0.05** (current default) | **385** | **361** |
+| ±0.10 | 97 | **73** |
+
+At ±0.10 the gap collapses from 361 rows to **73**. A first ranker result only has to
+establish that a ranker beats the baseline *at all*, not to publish a precise effect size —
+tighten later when there is something to tighten. **Recommendation: ±0.10 for S-N1 v1**,
+recorded as the tolerance in `label_corpus.TOLERANCE` so the derivation stays honest.
+
+**(2) CERTIFY THE HOLDOUT ONLY — ~19 rows, not 229.** Certified labels are needed where you
+*report*, not where you *train*. Certify the pinned document holdout; leave the train side
+agent-assigned with its provenance stated, which it now is. Also: the bar is "0.525
+documents / 0.750 ruff", so only **two** media are load-bearing — do not label flask/express
+to target. Combined with (1), the whole scale blocker becomes **~73 new document rows +
+certification of ~19**, i.e. an evening rather than a programme.
+
+**Use rubric v2's calibration rows as the quality gate on any labelling pass**
+(`RUBRIC_V2_CALIBRATION`, probe rows 0/5/15). A labeller who disagrees there has not
+internalized v2 and their batch is suspect. Cheap control, run it before spending the hours.
+
+**(3) THE ADR-0006 CALL, stated so it can be answered in one sitting.**
+
+> Does a trained ranker with **frozen weights, shipped inside the sealed artifact**, satisfy
+> "compilation is local and deterministic by default"?
+
+Inference is local, deterministic, zero outbound calls, and the weights fall under
+`brain_hash` like everything else. The agent's read is **yes** — the invariant is about where
+computation happens and whether it reproduces, not about whether a lookup table was fitted.
+It is a genuine interpretation, same class as the ADR-0017 amendment. **If the answer is no,
+S-N1 becomes a hand-tuned deterministic scorer — a different sprint, and it should be
+re-scoped before it opens.**
+
+**Already written into S-N1's scope, not left for review:** the ranker must be a **selector,
+never a generator**, or ADR-0001 breaks on its first output.
+
+### Founder-owned and in flight — do NOT re-recommend these (2026-08-05)
+
+**DPIIT Part A and iTNT PATHFINDER are the founder's, and he has them.** Recorded because
+both are met today, neither waits on S-N1, and a future session reading the roadmap would
+otherwise surface them again as the top recommendation. Part A is also the prerequisite for
+the patent startup fee schedule and the iTNT track (S-IN2); PATHFINDER's published bar is
+TRL 3+ with a working MVP (S-IN4), and it is the **only** verified-actionable funding target
+of the five S-IN4 checked. **DPIIT Part B stays deferred until a held-out ranker result
+exists** — that dependency is real and unchanged.
+
+**The constraint none of the above touches:** confirmed external users are still zero, and
+S-C/S-D/S-E remain blocked on the design partner's own actions. Every green gate in this
+session is subordinate to that.
+
+
 - **praxis-cli `test_autosync.py::TestTheHookCannotHangAPush::test_the_generated_hook_bounds_the_sync` fails on this Windows box (noticed 2026-07-31, S-M2; NOT caused by it).** It shells the generated `pre-push` hook through `C:\WINDOWS\system32\bash.EXE`, which cannot resolve the Windows pytest temp path and exits 127. **Verified pre-existing** — it fails identically on a stashed clean tree. Environmental, not a product defect, but it means "praxis-cli suite fully green" is currently false on Windows; the fix is to give the test a WSL-translated path (or skip it when `bash` is the Windows Store shim).
 - **S-P1's two founder-gated gate clauses (2026-07-27) — recorded, not forced green.** (1) **The 3.10–3.14 CI matrix cannot run until a `PRAXIS_CORE_TOKEN` secret exists on `GowipeNo1/praxis-cli`.** praxis-cli now depends on `praxis-core`, which is published to no index, so CI must check out the sibling repo from source — and **both repos are private**, so the default `GITHUB_TOKEN` cannot read the other one. `.github/workflows/ci.yml` is already written for this (cross-repo `actions/checkout` into `.praxis-core`, then `pip install -e ./.praxis-core` **before** praxis-cli so resolution never reaches public PyPI); it needs only a PAT with read access to `GowipeNo1/praxis` stored as that secret. Creating a repo secret is founder-only. **Until then the matrix will go red on all five Pythons** — that is expected and is the one thing to fix first next session. Locally both suites are green on 3.14 only. (2) **The *deployed*-gateway clause needs a production deploy** of the new kernel to the live Cloud Run endpoint — a shared-infrastructure action, so it was not taken autonomously. Both seam bugs are verified over a **real local HTTP gateway** in `tests/test_gateway_seam.py`; what remains is the deployed instance, which folds naturally into the already-recorded live-endpoint sitting below (S-R9 residual / S-F live `connect --remote` demo). **Note this deploy also clears half of the demo blocker below:** issue (b) — `ask` answering instead of refusing, and rendering a README marketing line under predicate `prohibits` — is the exact bug S-P1 root-caused and fixed, and the seam test reproduces its shape and asserts the refusal. Issue (a), the wrong corpus being pushed, is still a separate chore.
 - **`praxis-cli` is committed locally but NOT pushed (2026-07-27).** Held per the recorded praxis-cli convention of waiting for the founder's okay; `GowipeNo1/praxis` `main` was pushed as normal. The two repos are now coupled by a dependency, so **they should land together** — pushing praxis-cli alone (or leaving it unpushed while the kernel moves) is what re-opens the drift this sprint closed.
