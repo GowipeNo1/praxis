@@ -110,6 +110,10 @@
      the semantic; a thick coloured left rule on top of it is the stock callout
      tell and adds nothing the ground is not already saying. */
   .card{background:#f5f3ef;border:1px solid var(--line);padding:5mm}
+  /* The 66ch measure on p is for sustained prose in a column. A card is a callout:
+     the box itself is the measure, so a full-width card left half its width empty.
+     Cards inside .col are unaffected — the column already holds them under 66ch. */
+  .card p{max-width:none}
   .card.a{background:var(--accent-soft);border-color:var(--accent-line)}
   /* Teal and rust sit at a 1.23:1 luminance ratio — indistinguishable in a
      photocopy, and panels photocopy. The unproven state carries a structural
