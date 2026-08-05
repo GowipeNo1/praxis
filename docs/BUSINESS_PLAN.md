@@ -81,7 +81,7 @@ its engineers in the last 12 months, and has written engineering standards.**
 - **Why they buy:** they have already spent money on agents. They cannot show the agents
   are governed. We make that provable.
 
-### Secondary — the highest-value segment, harder to reach
+### Secondary — the highest-value segment, harder to reach, and the one that lasts
 
 **Regulated engineering organisations** — fintech, healthtech, defence-adjacent,
 public-sector suppliers.
@@ -91,6 +91,24 @@ who approved it, show the artifact was not tampered with" is not a nicety — it
 **control they must evidence to an auditor.** This is where the sealing, attestation and
 certification chain stop being engineering elegance and start being the reason for the
 purchase order. Longest sales cycle, highest price, strongest moat.
+
+**Why this segment is durable and the primary one may not be.** Demand for governance is
+roughly *P(violation) × cost(violation)*. The primary ICP buys because agents visibly get
+things wrong — so as models improve and P falls, that motive weakens with it. A regulated
+buyer's obligation does not move with model quality: the control must be evidenced whether
+or not the agent was going to comply anyway. **Proof is mandated independently of risk.**
+
+The consequence is a property worth stating plainly, because most companies in this market
+do not have it: **we are anti-fragile to model improvement.** A perfect agent still cannot
+prove to an auditor that it was perfect — attestation is orthogonal to capability. The
+usual failure mode for an AI startup is that the next model release eats the product; the
+next model release makes ours easier to sell, because it raises deployment volume without
+touching the evidence requirement.
+
+*This does not change who we chase first.* The primary ICP is the reachable beachhead and
+Phase 0 still targets it — a regulated buyer will not take a call from a company with zero
+users. The distinction is temporal, not a re-ranking: **primary is who buys first,
+secondary is who is still buying in five years.**
 
 ### Explicitly NOT our audience — say no to these
 

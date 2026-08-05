@@ -324,6 +324,10 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:3.95, w:5.6, h:1.1 });
   body(s,"Model: per-seat B2B; free for individual developers; hosted serving is the margin — our cloud runs no inference, so gross margin is hosting, not GPU. Every certification by anyone upgrades everyone's agent, so value grows with team size, not usage.",
     { x:M, y:5.1, w:5.6, h:1.3 });
+  // Left column only: the right column runs to y=6.85 (table + closing line).
+  s.addText([{ text:"Better models do not erode this. ", options:{ bold:true, color:INK }},
+             { text:"A perfect agent still cannot prove to an auditor that it was perfect — attestation is orthogonal to capability.", options:{ color:MID }}],
+    { x:M, y:6.42, w:5.6, h:0.45, fontSize:10.5, fontFace:SANS, margin:0, lineSpacing:14 });
   card(s, 6.85, 2.45, 5.83, 0.95, ACCS, ACCL);
   s.addText([{ text:"If agent governance becomes a required control the way SOC 2 did, this is a category and not a niche ", options:{ bold:true, color:INK }},
              { text:"-- every organisation deploying agents at scale would need one. We cannot prove that yet. What would: one organisation paying for the audit trail rather than the token saving — a question ten customer conversations answer and no spreadsheet can.", options:{ color:MID }}],
