@@ -147,3 +147,55 @@ def shortfall_report() -> Dict[str, dict]:
             "half_width_at_p50": ci_half_width(0.5, have),
         }
     return out
+
+
+# --------------------------------------------------------------------------
+# RUBRIC v2 — forward-only. Written 2026-08-05 from S-N0's probe.
+#
+# NOT AN AMENDMENT TO THE PRE-REGISTERED RUBRIC. `tests/test_document_precision.py`
+# pre-registers its rubric before measuring, precisely so a rubric cannot be
+# chosen after seeing the data. The pinned document-precision figure stays
+# measured under v1 and is not re-scored here — that number has exactly one home,
+# and it is not this file. v2 governs labelling done from now on.
+#
+# WHAT THE PROBE FOUND. An independent blind pass over 24 rows using v1's written
+# text agreed with the stored labels 21/24 (kappa 0.753). All three disagreements
+# ran one way — the independent pass said 1, stored said 0 — and each stored
+# reason invoked a criterion v1 never states. The stored labels were applying a
+# stricter rule than the one written down. v2 writes that rule down.
+#
+# The direction matters and is recorded: because the applied rule was STRICTER
+# than the published one, the v1 figure is conservative, not inflated.
+
+RUBRIC_V2_LABEL_1 = (
+    "a standing, actionable rule/policy/decision about how the team does "
+    "engineering work (a convention worth certifying into a skill), AND the span "
+    "states it self-containedly"
+)
+
+#: The criteria the stored labels were already applying, now stated. Each is
+#: keyed by the probe row that exposed it, so the rule can be re-checked against
+#: the case that motivated it rather than argued from memory.
+RUBRIC_V2_EXCLUSIONS = {
+    "unresolved-referent": (
+        "The span's subject or object is a pronoun or deictic ('them', 'this "
+        "policy') whose referent is not in the span. The rule may be real, but "
+        "the span does not carry it — a skill certified from it would be "
+        "un-actionable. Probe rows 0 and 5."
+    ),
+    "example-not-rule": (
+        "The span illustrates a rule rather than stating it ('For example, "
+        "when creating a PersistentVolumeClaim...'). The instance is not the "
+        "convention. Probe row 15."
+    ),
+}
+
+#: Held-out check rows for v2: id -> expected label under v2. These are the three
+#: shapes that produced disagreement under v1. A labeller (human or agent) whose
+#: pass disagrees here has not internalized v2 and their batch is suspect.
+RUBRIC_V2_CALIBRATION = {0: 0, 5: 0, 15: 0}
+
+
+def rubric_v2_disagreement_shapes() -> Dict[str, str]:
+    """The exclusions, for embedding in a labelling brief."""
+    return dict(RUBRIC_V2_EXCLUSIONS)

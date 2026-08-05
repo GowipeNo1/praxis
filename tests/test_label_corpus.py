@@ -203,3 +203,40 @@ def test_the_probe_found_the_rubric_under_specified_and_in_one_direction() -> No
         assert "unresolved" in reason or "example" in reason, (
             f"row {idx}: the criterion behind this label is no longer visible in its reason"
         )
+
+
+# ------------------------------------------------- rubric v2 (forward-only)
+
+def test_rubric_v2_states_the_criteria_the_probe_found_unstated() -> None:
+    from praxis.eval.label_corpus import (
+        RUBRIC_V2_CALIBRATION,
+        RUBRIC_V2_EXCLUSIONS,
+        RUBRIC_V2_LABEL_1,
+    )
+
+    assert "self-contained" in RUBRIC_V2_LABEL_1
+    assert set(RUBRIC_V2_EXCLUSIONS) == {"unresolved-referent", "example-not-rule"}
+    # the calibration rows are exactly the probe's disagreements
+    assert set(RUBRIC_V2_CALIBRATION) == set(PROBE_DISAGREEMENT_IDS)
+
+
+def test_rubric_v2_calibration_rows_match_the_stored_labels() -> None:
+    """v2 is the rule the stored labels were already applying, so on the three
+    rows that exposed it, v2 and the stored label must now agree. If this fails,
+    v2 was written to a different rule than the one the probe actually found."""
+    from praxis.eval.label_corpus import RUBRIC_V2_CALIBRATION
+
+    rows = load_rows(CORPORA["documents"])
+    for idx, expected in RUBRIC_V2_CALIBRATION.items():
+        assert rows[idx]["label"] == expected
+
+
+def test_v2_does_not_retroactively_rescore_the_pinned_figure() -> None:
+    """The pre-registered measurement stays measured under v1. Re-scoring it
+    under a rubric written after seeing the data would be tuning by selection —
+    the exact failure the pre-registration block exists to prevent."""
+    from praxis.eval import label_corpus
+
+    src = Path(label_corpus.__file__).read_text(encoding="utf-8")
+    assert "NOT AN AMENDMENT TO THE PRE-REGISTERED RUBRIC" in src
+    assert "0.5250" not in src, "v2 must not restate or recompute the pinned figure"
