@@ -97,7 +97,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
     { x:M, y:3.35, w:9.4, h:0.7, fontSize:14, color:"E2E9F0" });
   body(s,"Eldrion compiles a team's approved rules into certified skills that agents execute — every rule a verbatim quote from its source, every approval carrying a named human, the whole artifact sealed so tampering is detectable.",
     { x:M, y:4.2, w:9.4, h:1.2, fontSize:14, color:"E2E9F0", bold:true });
-  foot(s,"Two co-founders · pre-revenue · bootstrapped · incorporation in progress · eldrion.in\nApplying to iTNT PATHFINDER. Every figure in this deck is measured in our own repository; its source is printed beside it. Compiled 2026-08-04.",true);
+  foot(s,"Two co-founders · pre-revenue · bootstrapped · incorporation in progress · eldrion.in\nApplying to iTNT PATHFINDER. Every figure in this deck is measured in our own repository; its source is printed beside it. Compiled 2026-08-05.",true);
 }
 
 /* 2 ─ problem */
@@ -216,7 +216,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   s.addText([{ text:"Judge tier on a 24-span hand-labelled holdout. ", options:{ bold:true, color:INK }},
              { text:"992 turns from 40 astral-sh/ruff threads → 342 evidence-cited claims across 38 topics, each with a permalink to the exact comment.", options:{ color:MID }}],
     { x:6.85, y:2.92, w:5.83, h:1.0, fontSize:11, fontFace:SANS, margin:0, lineSpacing:15 });
-  const stats=[["610 and 1,217","tests passing — compiler and client repositories, both re-run 2026-08-04"],
+  const stats=[["610 and 1,217","tests passing — compiler and client repositories, both re-run 2026-08-05"],
     ["403","hosted gateway live on Cloud Run, per-user GitHub auth; cross-tenant access returns 403, IDOR-tested"],
     ["25","architecture decision records govern the frozen invariants"],
     ["46 of 46","defects from a 69-agent adversarial self-audit — all closed, list published in-repo"]];
