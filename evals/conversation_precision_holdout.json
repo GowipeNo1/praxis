@@ -5,15 +5,17 @@
     "label": 0,
     "note": "hedged design intention inside discussion, not a firm norm",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/1904#issuecomment-1516714840",
-    "span": "Please don\u2019t build a formatter that people can\u2019t use for accessibility reasons.",
+    "span": "Please don’t build a formatter that people can’t use for accessibility reasons.",
     "label": 0,
     "note": "plea/opinion",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/1904#issuecomment-1733026079",
@@ -21,7 +23,8 @@
     "label": 0,
     "note": "narration: a network-effect argument",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/283#issuecomment-1397295716",
@@ -29,7 +32,8 @@
     "label": 1,
     "note": "maintainer merge policy: won't merge plugins expecting others to maintain them",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/283#issuecomment-3169228331",
@@ -37,7 +41,8 @@
     "label": 0,
     "note": "technical speculation ('almost certainly going to need')",
     "split": "sample",
-    "holdout": true
+    "holdout": true,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/970#issuecomment-1333479746",
@@ -45,7 +50,8 @@
     "label": 0,
     "note": "narration explaining a past flake8 choice",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/970#issuecomment-1554820540",
@@ -53,7 +59,8 @@
     "label": 0,
     "note": "generic GitHub how-to, not a ruff-specific convention",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/12269#issuecomment-2226805843",
@@ -61,7 +68,8 @@
     "label": 0,
     "note": "technical cost discussion",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/15565#issuecomment-2601414084",
@@ -69,7 +77,8 @@
     "label": 1,
     "note": "actionable convention: always include --generate-docs when running the script",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16319",
@@ -77,7 +86,8 @@
     "label": 0,
     "note": "rationale narration in a PR description",
     "split": "sample",
-    "holdout": true
+    "holdout": true,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16512#issuecomment-2699768529",
@@ -85,7 +95,8 @@
     "label": 1,
     "note": "PR norm: leave TODO comments, don't over-invest in wrong workarounds",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16512#issuecomment-2784630098",
@@ -93,7 +104,8 @@
     "label": 0,
     "note": "one-off intention ('I might try')",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/18041#issuecomment-2942179207",
@@ -101,7 +113,8 @@
     "label": 0,
     "note": "one-off merge status, not reusable guidance",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/20566#issuecomment-3431249986",
@@ -109,7 +122,8 @@
     "label": 0,
     "note": "open question / musing",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/20566#issuecomment-3481242151",
@@ -117,7 +131,8 @@
     "label": 0,
     "note": "CI diagnostic output",
     "split": "sample",
-    "holdout": true
+    "holdout": true,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21157#issuecomment-3471068420",
@@ -125,7 +140,8 @@
     "label": 0,
     "note": "CI diagnostic output",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21385#issuecomment-3606033190",
@@ -133,7 +149,8 @@
     "label": 0,
     "note": "debugging observation",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21445#issuecomment-3531566663",
@@ -141,7 +158,8 @@
     "label": 0,
     "note": "CI diff output",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21467#issuecomment-3552203021",
@@ -149,7 +167,8 @@
     "label": 0,
     "note": "status / narration",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21551#issuecomment-3604811510",
@@ -157,7 +176,8 @@
     "label": 0,
     "note": "debugging narration",
     "split": "sample",
-    "holdout": true
+    "holdout": true,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/21551#issuecomment-3658577988",
@@ -165,7 +185,8 @@
     "label": 0,
     "note": "narration introducing a code example",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/22291#issuecomment-3721542989",
@@ -173,7 +194,8 @@
     "label": 0,
     "note": "debugging discussion",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/22327#issuecomment-3703692009",
@@ -181,7 +203,8 @@
     "label": 0,
     "note": "CI diagnostic output",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/3931",
@@ -189,7 +212,8 @@
     "label": 0,
     "note": "technical finding/explanation, not a convention",
     "split": "sample",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/3931",
@@ -197,7 +221,8 @@
     "label": 1,
     "split": "recall",
     "note": "codebase requirement: always include source when passing Messages",
-    "holdout": true
+    "holdout": true,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16319#issuecomment-2720844446",
@@ -205,7 +230,8 @@
     "label": 1,
     "split": "recall",
     "note": "behavioral rule: pyproject.toml always overrides user-level target-version",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/15565#issuecomment-2601414084",
@@ -213,7 +239,8 @@
     "label": 1,
     "split": "recall",
     "note": "dev workflow: regenerate docs after every change to the Rust code",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16512#issuecomment-2699768529",
@@ -221,7 +248,8 @@
     "label": 1,
     "split": "recall",
     "note": "codebase convention: CallOutcome carries both binding errors and a return type",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/pull/16319#issuecomment-2676923994",
@@ -229,7 +257,8 @@
     "label": 1,
     "split": "recall",
     "note": "agreed behavior: fall back to pyproject requires-python when ruff.toml lacks target-version",
-    "holdout": false
+    "holdout": false,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   },
   {
     "url": "https://github.com/astral-sh/ruff/issues/1904#issuecomment-1778432895",
@@ -237,6 +266,7 @@
     "label": 1,
     "split": "recall",
     "note": "release convention: pre-commit repo auto-tagged on each Ruff release",
-    "holdout": true
+    "holdout": true,
+    "label_provenance": "origin not recorded at creation (pre-dates the field; S-R11-era)"
   }
 ]

@@ -4,7 +4,7 @@ One sprint per session. Every sprint: restate the Gate first, eval-first, /faith
 
 ## Sprint status & run order (compiled from `SHARED_TASK_NOTES.md`'s Done log, 2026-07-30)
 
-**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below), S-M1 (gate met on all three clauses; the executor end of the audit chain now exists, but **attribution is only as strong as the identity behind it** — local execution is `PRAXIS_IDENTITY`/profile, so one operator can execute as any name; only the gateway's session `sub` is authenticated — see below), S-IN3d (gate MET on all three clauses — a real non-dev-mode receipt verifies without source access; **and the measured cost fires ADR-0015's own kill criterion**: ≈5.7s proving and ≈11KB of receipt per claim, so the probe ships wired into nothing — see below), S-M2 (gate MET on all four clauses, security-reviewer clean of CRITICAL/HIGH; **the `members.json` read-modify-write is thread-safe but not cross-process atomic**, so a multi-instance deployment can resurrect a just-removed member, and removal revokes authorization but never the brain a member already pulled to their own disk — see below), S-ICP1 (gate MET on all four clauses — the pre-registered corpus-shape signal separates the three measured corpora, so ADR-0025's narrowing is a mechanism rather than a slogan; **but density is not a proxy for precision** — it does not order the two out-of-ICP corpora by their measured precision — **three points is a hypothesis, not a proven predictor**, and **the signal is thread-specific — it INVERTS on document-structured prose** (praxis's own `docs/adr` scores lowest of everything measured), so the check is scoped to `--cache` and a per-connector re-baseline is blocked on labelled holdouts that do not exist — see below. `build` warns as well as `precheck` since `a71de96`), S-IN2 (gate MET — both DPIIT application halves drafted against the primary notification, every quoted figure mechanically bound to the file that pins it; **and deep-tech attribute (iv) does not hold** — the notified limb asks for high capital and infrastructure requirements and this is a single-founder software project, so Part A is recommended now and Part B deferred until a held-out ranker result exists — see below), S-R12 (gate MET on all five clauses — **the first measured extraction precision on a document corpus: `kubernetes/community` 0.3583**, ~6× flask and about half of ruff, so **the single-medium limitation is LIFTED with a number**; and the corpus with the second-highest precision has the second-lowest density, which demonstrates across media what S-ICP1 could only show within one — see below), S-IN4 (gate MET — a per-target eligibility checklist read from each program's own page; **four of the five targets were described wrongly in this file** and are corrected below, **R2S could not be verified to exist**, and **exactly one target — iTNT PATHFINDER — is actionable today**).
+**Completed / shipped.** S0, S1, S2, S3, S4, S5 (closed via S-R11's label-model result), S-A, S-B, S-F, S6, S7, S8, S10, S11, S12, S-R1–S-R10, S-R11 (CLOSED), S-K1, S-K2, S-K3 (gate met on clause 2, NARROWED on clause 1 — no real space touched, see below), S-P1 (gate met — two clauses founder-blocked, see below), S-P2, S-IN1, S-IN3a (clause 2's *touch* open), S-X4, S-G1, S-X1, S-X2, S-G2, S-IN3b (gate met; the probe's own Phase 0 failed — see below, that failure is the deliverable), S-G3 (gate met; speedup is corpus-dependent and does **not** apply to the default build corpus — see below), S-K4 (gate met on all three clauses, NARROWED — no real Slack workspace touched; public channels only, threaded replies not fetched — see below). S-X3 (gate met on all three clauses; the chain proves self-consistency, **not** authorship, and cannot see a truncated tail — see below), S-X5 (gate met on all four clauses; quorum raises the number of identities required, **not** the strength of any one — one operator holding the store can still approve as each name in turn — see below), S-IN3c (sprint Gate met — the probe ran to its own eval discipline; **the probe FAILED ADR-0017's clause 3**, held-out precision 0.700 against a 1.000 bar, so the checker ships wired into nothing and S-NS1 does not open — see below), S-K5 (gate met against the *track's* standing gate — the sprint shipped none of its own; **Jira only, Linear not implemented**, and no real Jira site touched — see below), S-M1 (gate met on all three clauses; the executor end of the audit chain now exists, but **attribution is only as strong as the identity behind it** — local execution is `PRAXIS_IDENTITY`/profile, so one operator can execute as any name; only the gateway's session `sub` is authenticated — see below), S-IN3d (gate MET on all three clauses — a real non-dev-mode receipt verifies without source access; **and the measured cost fires ADR-0015's own kill criterion**: ≈5.7s proving and ≈11KB of receipt per claim, so the probe ships wired into nothing — see below), S-M2 (gate MET on all four clauses, security-reviewer clean of CRITICAL/HIGH; **the `members.json` read-modify-write is thread-safe but not cross-process atomic**, so a multi-instance deployment can resurrect a just-removed member, and removal revokes authorization but never the brain a member already pulled to their own disk — see below), S-ICP1 (gate MET on all four clauses — the pre-registered corpus-shape signal separates the three measured corpora, so ADR-0025's narrowing is a mechanism rather than a slogan; **but density is not a proxy for precision** — it does not order the two out-of-ICP corpora by their measured precision — **three points is a hypothesis, not a proven predictor**, and **the signal is thread-specific — it INVERTS on document-structured prose** (praxis's own `docs/adr` scores lowest of everything measured), so the check is scoped to `--cache` and a per-connector re-baseline is blocked on labelled holdouts that do not exist — see below. `build` warns as well as `precheck` since `a71de96`), S-IN2 (gate MET — both DPIIT application halves drafted against the primary notification, every quoted figure mechanically bound to the file that pins it; **and deep-tech attribute (iv) does not hold** — the notified limb asks for high capital and infrastructure requirements and this is a single-founder software project, so Part A is recommended now and Part B deferred until a held-out ranker result exists — see below), S-R12 (gate MET on all five clauses — **the first measured extraction precision on a document corpus: `kubernetes/community` 0.3583**, ~6× flask and about half of ruff, so **the single-medium limitation is LIFTED with a number**; and the corpus with the second-highest precision has the second-lowest density, which demonstrates across media what S-ICP1 could only show within one — see below), S-IN4 (gate MET — a per-target eligibility checklist read from each program's own page; **four of the five targets were described wrongly in this file** and are corrected below, **R2S could not be verified to exist**, and **exactly one target — iTNT PATHFINDER — is actionable today**), S-N0 (gate MET on four clauses, **NARROWED on certification and on scale** — the holdout target is derived (385/medium at ±0.05) and the split is pinned and stable under corpus growth, but flask/express stay founder-uncertified and every medium is **361–379 rows short**; **the probe is the deliverable**: an independent blind relabel measured κ=0.753/87.5% agreement and found the stored labels apply two criteria the written rubric never states, which also establishes that the recorded document precision 0.5250 is **conservative, not inflated** — see below).
 
 **All pushed as of 2026-08-03** (`origin/main` = `2e709ee`; praxis-cli `origin/main` = `070954d`). The four sessions that recorded "push blocked — network" were misdiagnosed: `.git/hooks/pre-push` ran an unbounded `praxis build` before git opens a connection (`816e27e`). The hook is local and uncommitted, so `praxis push` re-installs it unfixed — expect the hang to return until praxis-cli timeboxes it.
 
@@ -41,9 +41,76 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 22. ~~**S-IN2**~~ — DONE 2026-08-01 (`dc882af`); gate MET — `docs/itnt/dpiit_application.md` drafts both halves against **G.S.R. 108(E) of 4 February 2026** (the notification that superseded the 2019 rules and defined a Deep Tech Startup for the first time), and `tests/test_dpiit_traceability.py` enforces the Gate's own words: every quoted figure must occur verbatim in the file named as its source. **The honest finding is that deep-tech attribute (iv) does not hold** — para 1(n) is conjunctive, and while its technical-uncertainty limb is this project's strongest evidence (three of four probes failed their own gates), its *"high capital and infrastructure requirements"* limb is false for a single-founder software project whose heaviest run fit on a 12-core workstation. **Recommendation recorded, not a status: file Part A (ordinary recognition) now** — met today, and the prerequisite for the patent startup fee schedule and the iTNT track — **and Part B once a held-out ranker result exists.** (i)/(ii)/(iii) are **Partially holds**; (ii) because revenue and funding are both ₹0, so the R&D percentage is undefined rather than high. **Second limit:** DPIIT has published no deep-tech determination framework or portal document list (both deferred by the notification's own provisos), so Part B is drafted to the notified attributes and says to re-check before submitting
 23. ~~**S-IN4**~~ — DONE 2026-08-01 (`a3e7bb7`); gate MET — `docs/itnt/grant_eligibility.md` carries a per-target checklist, each criterion read from the program's own page with the date checked, enforced by `tests/test_grant_eligibility_traceability.py`. **The Gate's warning about the source report was correct: four of the five targets listed here were described wrongly.** The iTNT FOUNDATION Fund is **CCPS/direct equity**, not non-dilutive, and takes **no separate application** (PATHFINDER/iAccelerate only); **TANSEED** is an **equity-linked grant taking 3%**, its ₹15L band is Green Tech/Rural Impact/Women-led only (ours is ₹10L), and its window **closed 30 Jan 2026**; **EDII IVP is ₹3L/₹7L, not ₹5L**, and **nothing on EDII's page supports the patent-filing claim** — do not plan the attorney spend against it; **IITMIC is not DPIIT-gated** by any published criterion; and **the R2S Grant could not be verified to exist at all** (recorded **Unverified**, pinned by its own test). **Exactly one target is actionable today: iTNT PATHFINDER** (published bar TRL 3+ with a working MVP — met), which is also the only route to the FOUNDATION Fund. **No applications drafted** — correctly, since the one we qualify for takes a web form. **Method limit:** TANSEED and TECHPIONEER criteria come from aggregator listings and the TANSEED guidelines PDF, not a live cohort page (neither has one open); re-read at the next window
 24. ~~**S-R12**~~ — DONE 2026-08-03 (`2e709ee`); Gate MET on all five clauses. **`kubernetes/community` (documents, held out) measures precision 0.5250** (0.3583 before the follow-up hard-wrap fix `c178572`) — ~6× flask, about half of ruff — so **the single-medium limitation is LIFTED with a number**, not merely acknowledged, and carried into the disclosure, `positioning.md`, `plan.md` and deck slides 6/10/11. **Sharper finding:** that corpus has the **second-highest precision and the second-lowest density (0.0164)** of the four we hold, which demonstrates "density is not a precision proxy" *across media with a wide gap* and confirms S-ICP1's inversion on an **external** corpus. **Limits:** one document corpus is a data point not a medium; the stride sample concentrates on two dense files; labels are agent-assigned. **ADR-0025's clause 3 is now answerable but was not amended — founder call.** *(was: labelled document-corpus holdout. NEXT)* The first measured extraction precision on a document corpus. One missing measurement is behind three separately-recorded gaps — ADR-0025 clause 3, the patent disclosure's single-medium limitation, and `positioning.md`'s "rests on one qualitative success, not a number" — and **we cannot currently quote any document-corpus precision at all**. Also produces the labelled data the ranker needs, which is why it runs first
-25. **S-N1** — **span-selection ranker.** The research programme itself, and what **DPIIT deep-tech Part B and TNDTSP Stage B are both waiting on**. Scope it only once S-R12 lands, so its training set is known rather than assumed
-26. **S9** — commercial (billing, GTM) — widest bar, lowest current pressure. **Premature while confirmed users are zero:** there is nothing to bill, and adoption is the measured constraint, not payment rails
-27. **S-X6** — needs a **re-scope before it can run**: its stated precondition was S-IN3c's AST probe, which failed clause 3, so it must first pick a fingerprinting approach that does not rest on that result
+---
+
+### Roadmap from here (re-planned 2026-08-05, after `/sprint N1` could not open)
+
+**Read this before picking a sprint.** The order below changed for one reason: S-N1 was
+item 25 and turned out to be unrunnable — it has no Gate written, and its precondition
+(S-R12's labelled data) is an order of magnitude too small to measure the thing S-N1's own
+bar asks about. See the S-N track for the count and the arithmetic. Two structural facts
+shape everything under it:
+
+- **The binding constraint on the company is not in this file.** Confirmed external users
+  are zero. S-C/S-D/S-E are blocked on the design partner's own actions; item 26 already
+  records "adoption is the measured constraint, not payment rails." No sprint below fixes
+  that, because it is founder work — outreach and onboarding, not code. **Every engineering
+  item here is subordinate to it, and none of them substitutes for it.** Recorded plainly
+  so a run of green gates never reads as progress on the thing that is actually stuck.
+- **The deep-tech chain has one real critical path** — labels → ranker → DPIIT Part B /
+  TNDTSP Stage B — and it is now three links, not two.
+
+**~~25. S-N0~~ — DONE 2026-08-05 (`6e2ab60`); Gate MET on four clauses, NARROWED on two.**
+Target derived (385/medium at ±0.05), provenance complete, split pinned and stable under
+corpus growth, skew recorded. **NARROWED:** flask/express remain founder-uncertified (7
+positives sit behind an uncertified label), and the corpus is **361–379 rows short per
+medium** — the shortfall is instrumented, not closed, because closing it by agent labelling
+would have multiplied agent-assigned labels tenfold while leaving provenance as weak.
+**The probe is the finding:** an independent blind relabel measured κ=0.753 / 87.5%
+agreement, and all three disagreements ran one way — the stored labels apply two criteria
+("unresolved referent", "example not the rule") that **the written rubric does not state**.
+Consequence: the rubric must be amended before labelling scales, **and the recorded 0.5250
+is conservative rather than inflated**, so no downstream document is overclaiming.
+
+**26. S-N1 — span-selection ranker.** *(NEXT in this chain, but see the two blockers.)* The
+split it must report against is now pinned. **Still blocked on two things S-N0 could not
+supply:** (a) the holdout is 361 rows short of the size its own bar needs — at n=24 the
+half-width is ±0.20 against a 0.525 baseline, so the Gate remains unmeasurable; (b) the
+founder call on learned-vs-deterministic under ADR-0006. **Do not open it on the current
+corpus** — it would produce a number that cannot be defended in the one place it must be.
+The cheapest unblock is a certified labelling pass, i.e. founder time, not agent time.
+
+**27. S-G5 — graph-rank re-ranking for `ask`.** *(Ordered above S-G4 deliberately.)* ~60
+lines of arithmetic, no new dependency, no model — and it improves the answer quality of
+the surface a prospective user actually touches. Of the engineering items, it is the one
+closest to the adoption constraint. **Its RED baseline is a real gate:** if bm25 alone does
+not demonstrably rank a distractor above the right claim, there is no measured problem and
+this sprint should not run.
+
+**28. S-G4 — call-edge resolution.** Correctness and honesty work: kills the last flat
+`confidence=0.9` in the compiler and gives non-Python languages call edges they do not have.
+Unblocks nothing downstream, which is why it sits below S-G5 despite being the more
+substantial port.
+
+**29. S-X6 — staleness binding.** Unchanged from its previous position: **needs a re-scope
+before it can run.** Its stated precondition was S-IN3c's AST probe, which failed clause 3,
+so it must first pick a fingerprinting approach that does not rest on that result. That
+choice is a founder call, not a sprint task.
+
+**30. S9 — commercial (billing, GTM).** Unchanged: premature while confirmed users are
+zero. There is nothing to bill. Promote it the moment the adoption constraint moves, not
+before.
+
+**Gated, and unchanged.** S-ZK1 (CLOSED, founder call 2026-07-31 — reopening requires a
+fresh call that also picks the scope); S-NS1 (does not open — S-IN3c's clause 3 was not
+cleared); S-DORA1 (opens only on its own Phase 0); S-K6 (Drive/Gmail) and S-M3 (live
+co-presence) open only if a partner actually asks.
+
+**Shelved with a reason, not forgotten.** `fuse.ts` cross-repo rank fusion — the problem is
+structurally ours since a brain spans repositories, but its four hand-tuned floors are
+calibrated against the donor's fixtures and importing them would be importing unearned
+constants. Open when a real multi-repo brain exists to re-calibrate against. (S-G track,
+second-donor section.)
 
 **Founder-gated — only open if a partner actually asks (scope-honesty gate already recorded in each sprint):** S-K6 (Drive/Gmail), S-M3 (live co-presence).
 
@@ -746,7 +813,7 @@ a member stays on their disk, and nothing here reaches back for it.
 
 ---
 
-## S-G track — compiler resolution hardening, borrowed from codebase-memory-mcp (opened 2026-07-28)
+## S-G track — compiler resolution hardening, borrowed from codebase-memory-mcp (opened 2026-07-28; second donor added 2026-08-05)
 
 **Why now.** S10 shipped the ported ast `SourceCompiler` with an honestly-recorded ceiling: "calls edges are name-based (0.9 confidence, no scope resolution)." The kernel's own [tree_sitter.py](../src/praxis/compiler/providers/tree_sitter.py) has the same gap — every `contains`/`imports` claim carries a flat `confidence=0.9`, whether the import is a resolved in-repo path or an unresolvable external package. A local clone of `codebase-memory-mcp` (MIT; architecture cataloged in `docs/reference/codebase-memory-mcp-borrowable-patterns.md`) showed three concrete, zero-new-dependency fixes for exactly this — plus the one idea in that doc that isn't about extraction precision at all: git-diff-scoped incremental compilation, which is a direct answer to gate rule 3 (probe before scale) and ADR-0006 (compilation is local/deterministic). Scope: kernel only (`src/praxis/compiler/`), reuse ladder throughout — nothing here adds a dependency.
 
@@ -821,6 +888,154 @@ walking dominates; it was not taken here (YAGNI).
 - **Gate:** a no-op recompile (no git changes) does zero extraction work; a single-file diff recompiles only that file's chunks and produces byte-identical claims to a full rebuild; `/faithcheck` green. Commit.
 
 **Deferred, not sprint-worthy yet (YAGNI).** Structured skip/error reporting (skipped vs. partially-parsed vs. failed), per-file memoization during resolution, and a pipeline index lock are all real ideas in the borrowable-patterns doc, but none earn a sprint until the compiler is slow enough or concurrent enough to need them — revisit if S-G3's diff-scoping still isn't fast enough, or if a background watcher gets built alongside on-demand `build`.
+
+### Second donor: NanoNets/Graft (added 2026-08-05)
+
+`@nanonets/graft` 0.8.2 was already installed in this environment as a coding-agent context tool
+(it is what wrote `graft/` and the five hook entries in `.claude/settings.json`). Reading its source
+(`git clone --depth 1 https://github.com/NanoNets/Graft`, ~11k lines TypeScript) turned up two
+algorithms worth porting and one worth shelving. **License: MIT, verified in the repo's own
+`LICENSE` — rule 8's "verify the license file in the actual repo" clause is satisfied at survey;
+the `SHARED_TASK_NOTES.md` adoption record lands when S-G4 commits, not before.**
+
+**What is NOT borrowable, recorded so it is not re-surveyed.** Its two-pass LLM summarization
+(`src/ai/*`, ~450 LOC) is barred twice over: invariant 6 forbids outbound LLM calls on partner
+data, and invariant 1 forbids generated prose from ever being a claim, since a synthesized
+summary has no verbatim substring in any evidence chunk. Its tree-sitter tier (`src/graph/extract.ts`)
+ships 3 grammars against our 10. Its incremental re-extraction (`fingerprint.ts`, `extract-cache.ts`)
+is S-G3, already shipped. Its agent wiring, MCP server, and markdown-node emission are product
+surface, not compiler.
+
+### S-G4 — Call-edge resolution: the band S-G1 never reached
+
+**The gap, stated exactly.** S-G1 existed to replace flat unearned confidence with strategy-banded
+confidence, and it did that for `imports` — but only for imports. Call edges were left where S10
+found them: [source.py:147](../src/praxis/compiler/providers/source.py:147) emits `calls` claims at a
+flat `confidence=0.9`, name-based, no scope resolution, exactly the constant S-G1 was written to
+eliminate. And [tree_sitter.py](../src/praxis/compiler/providers/tree_sitter.py) emits **no** `calls`
+claims at all, so every non-Python language in the kernel has zero call edges. `resolution.py` (87
+lines) is imports-only; there is no call-resolution code in `extractors/` to grade.
+
+- **Goal:** a `calls` claim carries a confidence earned by how its target was resolved, on the same banded model S-G1 established for imports — and a call whose target cannot be resolved unambiguously is dropped rather than wired to the wrong symbol.
+- **Work:** port `src/graph/resolve.ts`'s `resolveEdges` (260 LOC TS → ~150 LOC Python, stdlib dict work, no new dependency — reuse-ladder rung 5). Four pieces, in order of how much each earns its place:
+  1. **Same-file-first name resolution.** A match within the defining file is certain; a *unique* match across files is a name-shadowing risk; several matches are ambiguous and get dropped. Maps onto `STRATEGY_CONFIDENCE` as new bands (`call-same-file` / `call-unique-global`), not onto a new confidence vocabulary.
+  2. **Typed member calls.** `recvType.method` resolved against an owner-qualified method index, walking the `extends` chain breadth-first, depth ≤ 3, cycle-guarded. Their three-way return (`resolved` / `ambiguous` / `null`) is the part worth copying verbatim in spirit: *found nothing* (caller may fall back) and *found several* (stop, never guess past it) are different answers.
+  3. **Builtin-container blacklist.** `Map`/`Set`/`Array`/`dict`/`list`/`str`/`tuple` — a typed member call on one of these must never fall through to the bare-name path, or `deg.set(...)` wires itself to whatever repo class happens to own a `.set` method. This is the piece that is cheap to skip and expensive to omit.
+  4. **Go module resolution** via `go.mod` (longest module-path prefix wins, deterministic representative file for a package dir). Lowest priority — take it only if the corpus has Go.
+- **Do NOT take their import half.** `resolveImport` handles relative paths and Go only; our [package_map.py](../src/praxis/compiler/extractors/package_map.py) (S-G2, 177 LOC, manifest-declared bare specifiers with the nested-manifest trust gate the probe forced) has no counterpart there and is strictly stronger. `resolve_import` stays as-is.
+- **Why the discipline transfers.** Their stated rule — "ambiguous cross-file matches are dropped rather than guessed, so we never wire an edge to the wrong symbol" — is the edge-level restatement of fail-closed faithfulness. We are borrowing a posture we already hold, which is why the port is small.
+- **Eval-first gate:** a labeled holdout of real call sites across already-cached repos (same-file / unique-global / ambiguous / unresolvable), baselined RED before any resolution code lands. The ambiguous and unresolvable buckets are the ones that matter: the pass condition is that they are *dropped*, not that they are resolved.
+- **Probe before scale:** run the resolver on one cached repo first and log the four-way split — how many call sites resolved same-file, how many by unique global name, how many dropped ambiguous, how many unresolvable. No silent caps. Their own graph on this repo carries 2721 `calls` edges of which **1222 (~20%) are `inferred`**, i.e. unique-name guesses; if our split lands anywhere near that ratio, the honest consequence is that a fifth of our call edges are shadowing-vulnerable and no material may cite call-edge precision without saying so.
+- **Gate:** every `calls` claim carries a non-constant confidence tied to a named resolution strategy (the flat 0.9 at `source.py:147` is gone); an ambiguous call site produces no claim rather than a wrong one; non-Python calls edges exist where the grammar supports them, or their absence is recorded as a stated ceiling rather than implied away; faithfulness unchanged (object still a verbatim substring of evidence); `/faithcheck` green; suite green. Commit.
+
+### S-G5 — Graph-rank re-ranking for `ask` — serving-side, outside this track's original charter
+
+**Flagged explicitly:** S-G is a *compiler* track. This sprint is serving-side and belongs to the
+track only because it shares the donor. Sequence it after S-G4 or split it out — but do not let it
+smuggle serving work into a compile-side gate.
+
+**The gap.** Brain search is purely lexical today: SQLite FTS5 `ORDER BY bm25(claims_fts)`
+([mcp_server.py:354](../src/praxis/brain/mcp_server.py:354)) with a raw term-count fallback
+([:367](../src/praxis/brain/mcp_server.py:367)). No graph signal participates in ranking, even
+though the artifact already carries `relationships` as a first-class contract that
+`write_artifact` seals alongside the claims.
+
+- **Goal:** a claim that is *wired into* the cluster of the query outranks a claim that merely shares a word with it, without introducing embeddings, a vector store, or any model call.
+- **Work:** port `src/ask/graphrank.ts` (113 LOC, of which ~60 is arithmetic) — personalized PageRank / random-walk-with-restart over the relationship graph, seeded by the existing bm25 scores. α = 0.25 restart, 25 power iterations, undirected walk, dangling mass pooled once per iteration rather than redistributed per node. Their framing is the right one: **lexical proposes, graph disposes.**
+- **Why it fits the invariants rather than straining them:** deterministic, zero-cost, zero outbound calls, no index to keep warm — it runs inside ADR-0006's local/deterministic boundary instead of against it, and it changes ranking *order* only, never membership, so the corpus-filter honesty boundary at [mcp_server.py:340](../src/praxis/brain/mcp_server.py:340) is untouched.
+- **The one real design decision, not a porting decision:** graft walks *code symbols*; our graph is *claims, entities, and relationships*. Which relationship types belong in the walk set has to be decided deliberately — a `contains` edge and a `supersedes` edge do not carry the same "these are about the same thing" signal, and getting this wrong degrades ranking quietly rather than loudly.
+- **Eval-first gate:** a labeled query holdout where the right answer is known to be lexically weaker than a keyword-colliding distractor (their motivating case is a window "overlay" widget outranking a scroll-"overlay" config — ours will be governance-flavored). Baselined RED: bm25 alone must demonstrably rank the distractor higher before the walk lands, or the sprint has no measured problem to solve and should not run.
+- **Gate:** on the holdout, graph-rank moves the correct claim above the collision distractor; ranking is byte-deterministic across runs (same brain → same order, since a served brain is hash-sealed and an unstable ranking would be indefensible); no claim enters or leaves the result set that bm25 did not already admit; latency on the real brain is measured and reported, not asserted; `/faithcheck` green. Commit.
+
+**Shelved, with the reason (not YAGNI — calibration).** `src/ask/fuse.ts` (260 LOC) does
+reciprocal-rank fusion across scopes, because raw scores from different corpora are not
+comparable and the largest sub-project otherwise sets the score scale for everyone. That problem
+is structurally ours — `write_artifact` takes `repositories: List[RepositorySource]`, so a brain
+already spans repos — but it does not bite until a partner brain actually spans several repos of
+materially unequal size. The blocking reason is not effort: the file is built on hand-tuned
+constants (`STRONG_FLOOR = 0.1`, `HIGH_FLOOR = 0.5`, `PARTICIPATION_RATIO = 0.25`, `RRF_K = 60`)
+calibrated against *their* fixtures. Importing those numbers would be importing unearned
+constants, which is exactly what the honesty gate exists to catch. Open this only when a real
+multi-repo brain exists to re-calibrate against.
+
+---
+
+## S-N track — span-selection ranker: the research programme (opened 2026-08-05)
+
+**Why this track exists as two sprints, not one.** S-R12 was recorded as producing "the
+labelled data the ranker needs, which is why it runs first." A count of what it actually
+left on disk, taken 2026-08-05 when `/sprint N1` was called, says that is not true at the
+size a ranker needs:
+
+| File (`evals/`) | Rows | `label=1` | `holdout=True` | Provenance |
+|---|---|---|---|---|
+| `document_precision_k8s_holdout.json` | 120 | 63 | 24 | agent-assigned, one pass |
+| `conversation_precision_holdout.json` (ruff) | 30 | 9 | 6 | *(none recorded)* |
+| `conversation_precision_flask_holdout.json` | 44 | 2 | 8 | agent-proposed, **pending founder certification** |
+| `conversation_precision_express_holdout.json` | 35 | 5 | 7 | agent-proposed, **pending founder certification** |
+| **Total** | **229** | **79** | **45** | — |
+
+**63 of the 79 positives are one corpus.** The three thread corpora contribute 16 positives
+across 109 rows; flask contributes 2. Two of the four files are uncertified by the repo's
+own `label_provenance` field.
+
+**The evaluation side is the harder blocker, and it is arithmetic.** A binomial confidence
+half-width is `1.96·√(p(1−p)/n)`. At the recorded document baseline `p = 0.525` on the
+current `n = 45` holdout that is **±14.6 points**. A ranker cannot be said to beat 0.525
+when the measurement cannot see anything smaller than a 15-point move. Resolving a 5-point
+improvement needs `n ≈ 384`; 3 points needs `n ≈ 1067`. **S-N1 is therefore gated on a
+holdout roughly an order of magnitude larger than the one that exists**, and running it
+first would produce a number that cannot be defended — in the one place it must be, since
+**DPIIT deep-tech Part B and TNDTSP Stage B are both waiting on this result.**
+
+### S-N0 — labelled span corpus at defensible scale + certification — COMPLETE (2026-08-05), Gate MET on four clauses, **NARROWED on certification and on scale**
+
+**Shipped as `src/praxis/eval/label_corpus.py` + `evals/span_ranker_split.json` + `tests/test_label_corpus.py`** (16 evals, baselined RED at a collection error — no module — then green). Suite 610 → **626 pass / 5 skip**; faithfulness **38/38**, real-ruff invariant RUN.
+
+**What the Gate got.** The holdout target is *derived*: `n = ceil(z²·p(1−p)/w²)` at the recorded tolerance `w = 0.05` and a deliberately conservative `p = 0.5` (maximal variance, so the target cannot shrink because a baseline landed off 0.5) → **385 rows per medium**. Every row now carries `label_provenance`. The train/holdout split is pinned and committed. The positives skew is recorded as a number.
+
+**The split is hashed, not shuffled, and that is the load-bearing design choice.** A row's side is `sha256(url + span) % 1000 < 200` — a pure function of the row's own identity. Appending rows later therefore never moves a row already measured on, which an index- or RNG-based split silently does the moment the file grows. Since S-N0's entire purpose is that this corpus must grow, a split that reshuffles on growth would invalidate every number S-N1 later reports. `test_split_membership_is_stable_when_the_corpus_grows` pins the property.
+
+**NARROWED, clause 3 — certification did not happen, exactly as the Gate pre-authorized.** `flask` and `express` still read `label_provenance: "agent-proposed, pending founder certification"`. Certification is a founder act by definition; an agent session cannot perform it, and self-certifying would be the failure this corpus exists to prevent. **7 of the 79 positives in the corpus sit behind an uncertified label.**
+
+**NARROWED, clause 1 — the target is derived but nowhere near reached, and the gap is the honest headline.** No silent caps:
+
+| Medium | Holdout rows | Target | Short by | Half-width at p=0.5 |
+|---|---|---|---|---|
+| documents | 24 | 385 | **361** | ±0.200 |
+| ruff | 6 | 385 | **379** | ±0.400 |
+| flask | 8 | 385 | **377** | ±0.346 |
+| express | 7 | 385 | **378** | ±0.370 |
+
+**The sprint deliberately did not close that gap by labelling 1,500 more rows itself.** Doing so would have multiplied the agent-assigned label count by an order of magnitude while leaving provenance exactly as weak — trading a recorded shortfall for an unrecorded one. S-N0 ships the instrument and the shortfall; closing it needs certified labelling, which is clause 3's blocker, not a volume problem.
+
+**THE PROBE IS THE REAL FINDING — the rubric is under-specified, and consistently in one direction.** An independent blind relabel of 24 rows (every 5th of the k8s corpus, corpus order), applying the written rubric at `tests/test_document_precision.py:36-39` **without sight of the stored label or reason**: raw agreement **0.875** (21/24), Cohen's **κ = 0.753** — "substantial", not "almost perfect". All three disagreements ran the *same way*: the independent pass said `1`, the stored label said `0`. Every stored reason invoked a criterion **the written rubric does not state** — *"unresolved referent"* (rows 0, 5) and *"an example illustrating a rule, not the rule"* (row 15). Two consequences, both load-bearing:
+
+1. **The rubric must be amended before labelling scales**, or independent labellers drift at exactly these three shapes — and a 385-row pass at κ=0.75 bakes that drift into the number S-N1 reports.
+2. **The recorded 0.5250 is conservative, not inflated.** Because the stored labels are *stricter* than the rubric as written, a labeller following the rubric literally scores the corpus higher. The document-precision figure quoted in the patent disclosure, `positioning.md`, `plan.md` and deck slides 6/10/11 is therefore not at risk of being an overclaim — the error, if any, runs the safe way. **This was not known before this probe and is not a result S-R12 could have produced.**
+
+`PROBE_AGREEMENT`, `PROBE_KAPPA` and the three disagreement ids are pinned in the eval so a later rubric amendment has a number to move rather than a memory to argue with.
+
+### S-N0 — original scope (kept for the record)
+
+- **Goal:** a labelled span corpus large enough that the smallest improvement worth claiming exceeds its own confidence interval, with every label's provenance recorded and the uncertified files certified.
+- **Why it runs before the ranker:** not sequencing preference — S-N1's Gate is unmeasurable without it (see the arithmetic above).
+- **Work:**
+  1. **Extend the holdouts** toward `n ≈ 400` per measured medium (thread and document), sized from the CI formula rather than a round number. If the founder decides a 5-point resolution is finer than needed, the target moves with the stated tolerance — but the target must be *derived*, and the derivation recorded next to it.
+  2. **Certify flask and express.** Both carry `label_provenance: "agent-proposed, pending founder certification"`. Certification is a founder act by definition; the sprint prepares the review, it does not self-certify.
+  3. **Record provenance on ruff.** `conversation_precision_holdout.json` has no `label_provenance` field at all — the oldest holdout is the one with the least traceable labels.
+  4. **Fix the positives imbalance.** Sample to correct 63-of-79 positives coming from a single corpus, or record the skew as a stated limit that travels with every number the ranker later quotes. Do not silently leave it.
+  5. **Split train/holdout before any ranker sees a row**, and pin the split — a ranker tuned against rows it later reports on is the exact failure the honesty gate exists to catch.
+- **Probe before scale:** label one bounded batch first and measure agreement against the existing labels on the overlap. If an independent pass disagrees materially with the agent-assigned rows already checked in, **that disagreement is the finding** and it invalidates the baselines those rows produced — report it rather than labelling past it.
+- **Gate:** holdout size per medium is derived from a recorded tolerance, not chosen; every row carries `label_provenance`; flask and express are founder-certified or the sprint closes NARROWED saying they are not; the train/holdout split is pinned and committed before S-N1 opens; the positives skew is corrected or recorded; `/faithcheck` green. Commit.
+
+### S-N1 — span-selection ranker — BLOCKED on S-N0 (do not open first)
+
+- **The bar, already measured and pre-registered:** the ranker must beat **0.525 documents / 0.750 ruff** ([the hard-wrap follow-up's recorded consequence](#), `c178572`). `PRE_HARDWRAP_FIX_PRECISION` keeps the pre-fix figure in the test so any gain stays auditable rather than asserted.
+- **The constraint that must be written into the Gate, not discovered later.** ADR-0001 survives a ranker **only if the ranker selects among candidate spans and never generates one.** A selector keeps every claim `object` a verbatim substring of its evidence chunk by construction; a generator breaks the frozen invariant on its first output. This is a design constraint on the sprint, not a review note.
+- **Founder call required before it opens — learned vs. deterministic.** ADR-0006 says compilation is local and deterministic by default. A trained ranker with frozen weights shipped as part of the artifact can satisfy that reading — inference is local, deterministic, zero outbound calls — but it is a genuine interpretation of the invariant and it is the founder's to make, the same way ADR-0025 clause 3 and the ADR-0017 amendment were.
+- **The honesty hazard, stated up front.** The labels are agent-assigned. Training on agent-assigned labels and then quoting held-out precision to a government reviewer amplifies a limit S-R12 already recorded. Whatever number this sprint produces must carry that provenance in the same sentence, in every downstream document.
+- **Gate:** *(to be finalized when S-N0's split is pinned)* — held-out precision beats 0.525 documents / 0.750 ruff by more than the holdout's own confidence half-width; the ranker is a selector and faithfulness is unchanged (38/38); the reported figure names its label provenance; no row in the reported holdout was seen during tuning; `/faithcheck` green. Commit.
 
 ---
 
