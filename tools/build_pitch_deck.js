@@ -134,7 +134,7 @@ const card = (s,x,y,w,h,fill,line) => s.addShape(p.ShapeType.rect, { x, y, w, h,
   // and this card runs to x=12.68, so a taller card puts the number on its corner.
   card(s, 6.85, 6.10, 5.83, 0.78, PAPER, LINE);
   s.addText([{ text:"The overhang: ", options:{ bold:true, color:INK }},
-             { text:"models crossed the line into writing production code autonomously in the last eighteen months. Nothing crossed the line into governing what they may assert. That gap is what we are building into.", options:{ color:MID }}],
+             { text:"models crossed the line into writing production code autonomously in the last eighteen months. Nothing crossed the line into governing what they may assert. Our bet, stated plainly: in five years no agent ships production code ungoverned.", options:{ color:MID }}],
     { x:7.1, y:6.24, w:5.33, h:0.6, fontSize:9.5, fontFace:SANS, margin:0, lineSpacing:12 });
 }
 

@@ -88,6 +88,29 @@ desk; neither substitutes for the other.
 
 ---
 
+### 2c. The end state, and what it makes scarce
+
+Take the belief to its conclusion rather than arguing today's version of it. **If agents write
+most production code in five years, then the volume of work needing governance rises with
+them — and human approval becomes the bottleneck in our own thesis.** A product that requires
+a named human to approve every rule does not obviously survive its own success.
+
+It survives for one reason, and the reason dictates what to build: **one approval amortises
+across unlimited agent executions.** Approve a rule once and every agent, on every repository,
+for as long as the rule holds, is bound by it. Value scales with the number of *rules
+approved*, not with usage — which is why the deck can say value grows with team size rather
+than with tokens.
+
+The consequence is a priority we would not otherwise have picked: **the metric to optimise is
+approval throughput, not extraction precision.** How many rules can one architect certify in
+ten minutes, and how few of those does anyone have to revisit? That makes Phase 1 the core
+product rather than a convenience, and it puts the span-selection ranker — which improves
+extraction, already documented as commoditising — behind it.
+
+The end state also settles what "governed" has to mean. Not *most* agent actions carrying
+provenance: **no agent shipping production code ungoverned.** Anything less is a feature
+inside someone else's product; that version is a category.
+
 ## 3. Phase 0 — falsify the premise first (1–2 weeks)
 
 The merge is motivated by a specific claim: *eldrion-os extracts from code better than

@@ -150,6 +150,16 @@ Phase 0 still targets it — a regulated buyer will not take a call from a compa
 users. The distinction is temporal, not a re-ranking: **primary is who buys first,
 secondary is who is still buying in five years.**
 
+**The guardrail on that, because this is exactly how horizontal products die.** The known
+failure mode for a developer tool is early users pulling it into a vertical until it becomes
+"the AI coding tool for *X*", at which point the addressable market is whatever *X* is. Our
+regulated framing is a statement about which segment's *demand* survives model improvement.
+It is **not** permission to build compliance features for fintech. The product stays
+horizontal — any team with written standards and agents — and the regulated buyer is served
+by the same certification chain everyone else gets, not by a vertical edition. If a
+prospective customer's requirements only make sense for their industry, that is a
+consulting engagement wearing a product's clothes, and we say no.
+
 ### Explicitly NOT our audience — say no to these
 
 - **Solo developers and small teams.** Our value is multiplayer: a rule *your teammate*
