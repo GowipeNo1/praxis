@@ -49,6 +49,43 @@ seal certifies a fabrication** — and the product *is* the trustworthiness. Tha
 failure with no recovery path. It is also why the radioactive blacklist exists and stays
 hook-enforced.
 
+Praxis is **not** upstream of the brain — it is the gate the output leaves through. If it
+compiled and then handed off to eldrion-os to serve, eldrion-os could emit claims that never
+passed the gate. Compile, certify and seal are one path, and nothing reaches an agent that
+skipped it. That is the difference between combining the two and merely stacking them.
+
+### 2b. MCP is the distribution strategy, not the plumbing
+
+The membrane deserves to be named as a strategic asset, because it is the reason a platform
+this wide is achievable at this size.
+
+- **Distribution without a client.** No IDE plugin, no web app, no UI war. Claude Code,
+  Claude Desktop, Cursor, Windsurf and whatever ships next are surfaces we did not build and
+  do not maintain. Five agent surfaces are served today.
+- **It is the only channel where "agents obey" is implementable.** You cannot steer an agent
+  through a dashboard. MCP is where a rule reaches an agent at the moment of action, which
+  makes it the mechanism the positioning depends on rather than a delivery detail.
+- **It inverts the integration burden.** The normal path is integrating with N tools. Here
+  the tools point at one server: one implementation, N clients, no per-client work.
+- **A standard we did not have to establish.** Protocol-level distribution without the cost
+  of winning a standards fight.
+- **The trust boundary survives the network.** Most MCP servers ask the client to trust
+  them. Ours does not need to be trusted — `load_artifact(verify=True)` means the ADR-0003
+  seal holds across the wire and the client verifies what it received. That is a
+  differentiator at the protocol layer rather than the feature layer.
+
+**The consequence for how we build:** the product surface is a tool list, not a UI.
+Expanding means adding tools with schemas, not shipping screens — `log_execution_outcome` is
+a function, not a product launch. This is the concrete reason a small team can carry a wide
+platform, and the reason adjacent-looking ideas that need screens, workflows and a sync
+engine (project management being the live example) are a different kind of undertaking
+regardless of how similar they sound.
+
+**The limit, stated so it is not forgotten:** MCP serves agents and does nothing for the
+human. The approval queue still needs somewhere a person sits down, which is why Phase 1 is
+`praxis review` regardless of how good the tool surface gets. Agents get MCP; humans get the
+desk; neither substitutes for the other.
+
 ---
 
 ## 3. Phase 0 — falsify the premise first (1–2 weeks)
