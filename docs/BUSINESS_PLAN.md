@@ -63,6 +63,46 @@ Same product. Same code. Completely different buyer, urgency and budget line. An
 our narrow ICP precondition from a weakness into a qualifying question: *"do you have your
 conventions written down?"* → **yes** → you are ready to buy today.
 
+## 2b. What this is being built into — the platform frame
+
+*Added 2026-08-05, when the decision was taken to merge eldrion-os and Praxis into one
+product. Full architecture and port order: `docs/PLATFORM_PLAN.md`.*
+
+**The product is a company brain that agents obey rather than one people query.** That
+sentence is a category claim, not a comparative one — we are not asserting we are better
+than Glean at retrieval; we are asserting that steering agents is a different product,
+which is why their index quality is not the axis we compete on.
+
+The two halves only work together. **eldrion-os** is the brain — organizational twin,
+decision ancestry, knowledge decay, contradiction detection, repository intelligence,
+weekly briefs. **Praxis** is the proof — faithfulness, certification by a named human,
+sealing, attestation, verification that requires no trust in us. A brain nobody can trust
+is a demo; trust with no surface is a library.
+
+Five organs, sequenced so each supplies the next one's raw material: the **review desk**
+(approval queue — the loop that does not close today), the **decay watchdog** (what makes
+this a subscription rather than a one-time compile), the **decision ledger** (lineage from
+a line of code to the human who approved it), the **cited brief** (the surface a buyer
+opens, as opposed to the queue a champion opens), and the **contradiction gate** (trust at
+scale).
+
+**Two disciplines keep this from becoming a wish list.**
+
+*Port mechanisms, never conclusions.* Engines and surfaces move between the repositories
+freely; outputs never do. A seal placed over an unverified claim certifies a fabrication,
+and the product is the trustworthiness — that is the one failure with no recovery path.
+
+*Position wide, build narrow.* The pitch describes the platform. The repository ships one
+organ at a time, ordered by what a real user needs first. These are not in tension: **the
+deck may describe the company we are becoming; `main` describes the one we are.** Section 1
+of this document stays the honest ledger of the second.
+
+The merge premise — that eldrion-os reads code better than Praxis does — is treated as
+falsifiable rather than assumed. Praxis already extracts code (stdlib `ast` plus
+tree-sitter across eight languages) with measured baselines of 1.000/0.778 on ruff and
+0.058 on flask. The first port has to beat those numbers on the same corpora or the depth
+thesis dies for two weeks' work and the roadmap re-ranks around surface instead.
+
 ## 3. Target audience
 
 ### Primary — the buyer we should chase

@@ -19,13 +19,48 @@
 
 ## One line
 
-Praxis compiles a team's fragmented knowledge — code, threads, docs — into
-evidence-cited claims, then into **certified skills that agents execute**. Every
-skill is a governance artifact a named human approved, and every step in it links
-to the exact source line it came from.
+**Eldrion is a company brain — one your agents obey, not one your people query.**
 
-It is **not** search, **not** a chatbot, **not** a memory layer. It is a
-*compiler with a certification gate*.
+It compiles a team's fragmented knowledge — code, threads, docs — into evidence-cited
+claims, then into **certified skills that agents execute**. Every skill is a governance
+artifact a named human approved, and every step in it links to the exact source line it
+came from.
+
+**The category has entrants. Every one of them builds a brain a human asks a question of.**
+Glean, Notion AI, Dust, and the fifty a year behind them are retrieval products: you type,
+it answers, you decide whether to believe it. Nobody builds the brain that **steers every
+agent in the company** — where the output is not an answer a human weighs, but a rule an
+agent is bound by, carrying the name of the person who approved it.
+
+That is the whole product. It is also the only version an auditor can check and an engineer
+cannot quietly ignore.
+
+Retrieval exists in the product — `ask`, `search` and `graph` ship on the MCP server today.
+**We never lead with it.** Lead with retrieval and we get benchmarked against Glean on index
+quality and integration count, which is a fight we lose. Lead with governance and retrieval
+is a feature we happen to have. Identical code, opposite competitive position, decided
+entirely by which clause comes first in the sentence.
+
+## Why we can claim this category
+
+Two halves that only work together, which is why nobody else is positioned to build it:
+
+**The brain** — eldrion-os: organizational twin, decision ancestry, knowledge decay,
+contradiction detection, weekly briefs, repository intelligence. Breadth, and the surfaces
+people actually open.
+
+**The proof** — Praxis: the faithfulness invariant, certification by a named human, Merkle
+sealing, attestation, and consumer-side verification that needs no trust in us.
+
+A brain nobody can trust is a demo. Trust with no surface is a library. **The combination is
+the product**, and the architecture rule that keeps it honest is that mechanisms port
+between them while conclusions never do — every claim re-enters through the kernel and is
+re-derived before it can be sealed. See `docs/PLATFORM_PLAN.md`.
+
+**And the origin is the strongest answer to "why you?"** We did not theorise about
+ungoverned knowledge systems. We built one, and then found we could not prove a single
+thing it told us — so we built the layer that can. Nobody can copy that, because it is
+biography rather than strategy.
 
 ## The problem
 
