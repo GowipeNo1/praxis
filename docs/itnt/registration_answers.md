@@ -42,12 +42,12 @@ source-of-truth draft to paste into the form yourself.*
 
 ## Description field (free text)
 
-> Eldrion compiles a team's fragmented knowledge — code, PR threads, docs,
-> decisions — into evidence-cited claims, then into certified skills that AI
-> agents execute. Every claim's assertion is a verbatim substring of its source
-> (mechanically checked, fail-closed), and every certified skill carries the name
-> of the human who approved it. Not search, not a chatbot — a compiler with a
-> certification gate.
+> Eldrion is a company brain — one your AI agents obey, not one your people query.
+> It compiles a team's fragmented knowledge — code, PR threads, docs, decisions —
+> into evidence-cited claims, then into certified skills that AI agents execute.
+> Every claim's assertion is a verbatim substring of its source (mechanically
+> checked, fail-closed), and every certified skill carries the name of the human
+> who approved it. Not search, not a chatbot — a compiler with a certification gate.
 
 *(Trimmed from the YC "what is your company going to make" answer in
 `docs/yc/application_form_2026_fall.md` — same facts, shorter for a form field.)*

@@ -31,7 +31,12 @@ unauthenticated; everything else requires a per-user token).
 
 ### What is your company going to make?
 
-A **company-brain compiler with a certification gate.**
+**A company brain — one your agents obey, not one your people query.**
+
+Every other entrant in this category builds a brain a human asks a question of, where the
+output is an answer someone weighs and may ignore. Ours emits a rule an agent is *bound
+by*, carrying the name of the person who approved it. Mechanically, that is a
+**company-brain compiler with a certification gate.**
 
 Connectors ingest a team's real artifacts — GitHub, GitLab and Bitbucket threads,
 Slack exports, local docs, git history. The compiler extracts **claims** where each

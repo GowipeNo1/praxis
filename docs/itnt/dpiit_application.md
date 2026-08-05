@@ -84,10 +84,11 @@ The application is filed through the **National Single Window System** (`nsws.go
 
 ## A3. Nature-of-business write-up (para 2(i)(b)) — paste as-is
 
-> Praxis compiles a team's fragmented knowledge — source code, pull-request threads,
-> design documents and decision records — into evidence-cited claims, and those claims
-> into certified skills that AI coding agents execute. The mechanism, not the framing,
-> is what is novel: every claim's assertion is enforced to be a **verbatim substring**
+> Praxis is a company brain whose output AI coding agents are bound by rather than
+> merely query. It compiles a team's fragmented knowledge — source code, pull-request
+> threads, design documents and decision records — into evidence-cited claims, and those
+> claims into certified skills that AI coding agents execute. The mechanism, not the
+> framing, is what is novel: every claim's assertion is enforced to be a **verbatim substring**
 > of the source text it was drawn from, checked mechanically on every build and failing
 > closed when it does not hold, so an agent consuming the output cannot be handed a
 > fabricated convention. Each certified skill additionally carries the name of the human
