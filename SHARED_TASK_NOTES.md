@@ -4,6 +4,21 @@ Read at session start, update at session end. Durable index memory: `praxis-new-
 
 ## Active sprint
 
+**[2026-08-05] S-N0 — the labelled corpus is now measurable, and the probe found the rubric is not what the labels actually use.** `46872fd`. Gate MET on four clauses, **NARROWED on two**. Suite 610 → **626 pass / 5 skip**, faithfulness 38/38 real-ruff RUN.
+
+**Why this sprint existed at all: `/sprint N1` could not open.** S-N1 had no Gate written, and S-R12's recorded claim that it "produces the labelled data the ranker needs" did not survive a count — 229 rows, 79 positives, **63 of them from one corpus**, two of four files uncertified. The blocker is arithmetic: at the recorded document baseline p=0.525 on n=24, the binomial half-width is **±0.20**. A ranker cannot be said to beat 0.525 when the measurement cannot see anything under a 15-point move.
+
+**THE PROBE IS THE DELIVERABLE.** An independent blind relabel of 24 rows (every 5th, k8s corpus order), applying the written rubric at `tests/test_document_precision.py:36-39` **without sight of the stored label or reason**: agreement **0.875**, Cohen's **κ = 0.753**. All three disagreements ran the *same direction* — independent said 1, stored said 0 — and every stored reason invoked a criterion **the written rubric never states**: *"unresolved referent"* (rows 0, 5), *"example illustrating a rule, not the rule"* (row 15). Two consequences: (1) **the rubric must be amended before labelling scales to 385/medium**, or a large pass bakes κ=0.75 drift into S-N1's reported number; (2) **the recorded 0.5250 is conservative, not inflated** — the stored labels are *stricter* than the written rubric, so a literal-rubric labeller scores higher. The document-precision figure in the disclosure, `positioning.md`, `plan.md` and deck slides 6/10/11 therefore errs the safe way. **S-R12 could not have produced this result; only a second independent pass could.**
+
+**The design choice worth remembering: the split is hashed, not shuffled.** A row's side is `sha256(url+span) % 1000 < 200` — a pure function of the row itself, so appending rows never moves a row already measured on. An index- or RNG-based split silently invalidates every prior number the moment the file grows, and growth is the entire point of this corpus. Pinned by `test_split_membership_is_stable_when_the_corpus_grows`.
+
+**NARROWED (1) — certification did not happen, as the Gate pre-authorized.** flask/express still read `agent-proposed, pending founder certification`; **7 of 79 positives sit behind an uncertified label**. Certification is a founder act; self-certifying would be the exact failure this corpus exists to prevent.
+
+**NARROWED (2) — the shortfall is instrumented, not closed.** documents 24/385 (short 361), ruff 6/385 (379), flask 8/385 (377), express 7/385 (378). **Deliberately not closed by labelling 1,500 more rows here** — that would have multiplied agent-assigned labels tenfold while leaving provenance exactly as weak, trading a recorded shortfall for an unrecorded one.
+
+**S-N1 must NOT open on the current corpus.** Two blockers remain and neither is agent-executable: the 361-row document shortfall (needs a *certified* labelling pass — founder time), and the founder call on learned-vs-deterministic under ADR-0006. Written into S-N1's scope: the ranker must be a **selector, never a generator**, or ADR-0001 breaks on its first output.
+
+
 **[2026-08-03] HARD-WRAP EXTRACTION FIX — document precision 0.3583 → 0.5250 (`c178572`), and the diagnosis corrected my own first answer.** Founder asked to fix this before the ranker; it was the right call — a **+47% relative gain on the document medium from a 20-line change**, where the ranker is an unbuilt research programme.
 
 **I had the root cause wrong, and checking first is why it did not ship wrong.** S-R12's write-up (and my summary) blamed *paragraph chunking*. It was not: the chunk held the whole sentence — `'The term "kind" is reserved … The term "type"

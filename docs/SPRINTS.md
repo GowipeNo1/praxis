@@ -60,7 +60,7 @@ shape everything under it:
 - **The deep-tech chain has one real critical path** — labels → ranker → DPIIT Part B /
   TNDTSP Stage B — and it is now three links, not two.
 
-**~~25. S-N0~~ — DONE 2026-08-05 (`6e2ab60`); Gate MET on four clauses, NARROWED on two.**
+**~~25. S-N0~~ — DONE 2026-08-05 (`46872fd`); Gate MET on four clauses, NARROWED on two.**
 Target derived (385/medium at ±0.05), provenance complete, split pinned and stable under
 corpus growth, skew recorded. **NARROWED:** flask/express remain founder-uncertified (7
 positives sit behind an uncertified label), and the corpus is **361–379 rows short per
