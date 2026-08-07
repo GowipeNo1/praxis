@@ -155,6 +155,13 @@ approve path. CLI only. No web app, no dashboard, no new subsystem. This is wiri
 production* — is currently zero, and partly zero because nothing makes approving cheap.
 Every organ below needs approvals to exist before it has anything to work on.
 
+**Ordering note (added 2026-08-07):** S-D1 (ADR-0026) adds a *second* refusal condition to
+`approve` — a `description` not reproducible from its `applies_to` block — alongside the
+existing `[uncited]`. A queue that refuses a draft without saying which condition fired is
+worse than no queue, so either S-D1 lands first or `praxis review` must render both
+refusals from the start. Cheapest is S-D1 first: it is a day's work and it fixes the
+refusal set before anything is built on top of it.
+
 ---
 
 ## 5. Phases 2–4 — port order and why
