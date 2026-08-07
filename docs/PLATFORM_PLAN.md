@@ -155,6 +155,13 @@ approve path. CLI only. No web app, no dashboard, no new subsystem. This is wiri
 production* — is currently zero, and partly zero because nothing makes approving cheap.
 Every organ below needs approvals to exist before it has anything to work on.
 
+**Second ordering note (added 2026-08-07):** the review queue is the *write* side of
+certification; **S-D2 (ADR-0028) is the read side, and it is currently missing.** The MCP
+`skills` list returns filenames only (`mcp_server.py:489`), so a rule an architect approves
+through the Phase 1 queue is then offered to agents as a slug. Approving cheaply does not
+help if the approved rule cannot be selected — S-D1 → S-D2 → `praxis review` is the order
+that makes each step worth the one before it.
+
 **Ordering note (added 2026-08-07):** S-D1 (ADR-0026) adds a *second* refusal condition to
 `approve` — a `description` not reproducible from its `applies_to` block — alongside the
 existing `[uncited]`. A queue that refuses a draft without saying which condition fired is

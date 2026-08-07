@@ -38,7 +38,8 @@ freely; nothing below is a hard dependency across chains, only within each.)*
 19. ~~**S-IN1b**~~ — DONE 2026-07-31 (`668852c`); gate MET on all five clauses. The patent disclosure's §9 denied code that exists — an attorney-facing falsehood with a 24-hour fuse — and is now enforced by the traceability suite. Section 3(k) posture added. Stale figures corrected repo-wide (flask **0.058**, not 0.091; 24 ADRs; 558+1,213 tests) and the design-partner overclaim struck from the government form draft. **Residual:** ADR-0017's historical text still cites 0.091
 20. ~~**S-ICP1**~~ — DONE 2026-08-01 (`f026454`); gate MET on all four clauses. `praxis precheck <cache>` scores a corpus's **normative-rationale density** — the fraction of authored turns holding one sentence with *both* a deontic marker and a rationale connective — pre-registered in the test docstring before it was computed on any corpus even once. Measured, first and only computation, no tuning: **ruff 0.0806 (80/992) · express 0.0533 (94/1762) · flask 0.0345 (9/261)**, so ruff ranks above both. **Three limits travel with it:** (1) the signal does **not** order the two out-of-ICP corpora by precision — express scores *above* flask while measuring 0.0 against flask's 0.058 — so **density is not a proxy for precision** and no material may present it as one (pinned by its own test); (2) **three labelled corpora are the whole evidence base** — a hypothesis about corpus shape, not a proven predictor, and no separation figure may be quoted as an accuracy; (3) **the signal is thread-specific and INVERTS off `--cache`** — praxis's own `docs/adr`, the literal in-ICP shape, scores **0.0119**, below flask and express, because an ADR splits rule from reason across sections while a thread comment couples them in one sentence; the check is therefore scoped to `--cache` and says so elsewhere rather than warning (`00adad9`). Warns, never refuses: exit 0 on every path. **`build` warns too** (`a71de96`, founder ask same day) via an `on_chunks` callback on `compile_source`, so a partner is told at compile time and not only if they happen to run `precheck`
 21. **S-D1** — skill routing contract (ADR-0026, Accepted 2026-08-07). Registered same day; not started. Cheap, self-contained, and it closes a live gap rather than opening a capability: `description` is the one field of a certified skill the ADR-0001 gate never covered, and it is signed and sealed next to content that *is* evidence-backed. Ordered here because nothing depends on it and it blocks nothing — but it should run **before** `praxis review` (PLATFORM_PLAN Phase 1) ships, since it adds a second `approve` refusal condition that the review queue has to surface. Full entry below.
-22. **S-ZK1 / S-NS1 / S-DORA1** — gated builds. **S-ZK1: CLOSED by founder call 2026-07-31** — asked to open it, presented with the two conflicting re-scopes (SPRINTS.md's "ZK design scoped to the class the filter missed" vs ADR-0016's Gate result "classification by meaning first"), the founder chose to keep it closed rather than pick either. Not a probe result; a scope decision. Reopening requires a fresh founder call that also picks the scope. **S-NS1** stays closed on S-IN3c's result. **S-DORA1** still opens only on its own Phase 0
+22. **S-D2** — serve the routing block + slug-collision guard (ADR-0028, Proposed 2026-08-07). **Ordered strictly after S-D1**, which is not a preference: S-D2 serves the field S-D1 makes trustworthy, so running it first would publish a field the faithfulness gate does not yet cover. Full entry below.
+23. **S-ZK1 / S-NS1 / S-DORA1** — gated builds. **S-ZK1: CLOSED by founder call 2026-07-31** — asked to open it, presented with the two conflicting re-scopes (SPRINTS.md's "ZK design scoped to the class the filter missed" vs ADR-0016's Gate result "classification by meaning first"), the founder chose to keep it closed rather than pick either. Not a probe result; a scope decision. Reopening requires a fresh founder call that also picks the scope. **S-NS1** stays closed on S-IN3c's result. **S-DORA1** still opens only on its own Phase 0
 22. ~~**S-IN2**~~ — DONE 2026-08-01 (`dc882af`); gate MET — `docs/itnt/dpiit_application.md` drafts both halves against **G.S.R. 108(E) of 4 February 2026** (the notification that superseded the 2019 rules and defined a Deep Tech Startup for the first time), and `tests/test_dpiit_traceability.py` enforces the Gate's own words: every quoted figure must occur verbatim in the file named as its source. **The honest finding is that deep-tech attribute (iv) does not hold** — para 1(n) is conjunctive, and while its technical-uncertainty limb is this project's strongest evidence (three of four probes failed their own gates), its *"high capital and infrastructure requirements"* limb is false for a single-founder software project whose heaviest run fit on a 12-core workstation. **Recommendation recorded, not a status: file Part A (ordinary recognition) now** — met today, and the prerequisite for the patent startup fee schedule and the iTNT track — **and Part B once a held-out ranker result exists.** (i)/(ii)/(iii) are **Partially holds**; (ii) because revenue and funding are both ₹0, so the R&D percentage is undefined rather than high. **Second limit:** DPIIT has published no deep-tech determination framework or portal document list (both deferred by the notification's own provisos), so Part B is drafted to the notified attributes and says to re-check before submitting
 23. ~~**S-IN4**~~ — DONE 2026-08-01 (`a3e7bb7`); gate MET — `docs/itnt/grant_eligibility.md` carries a per-target checklist, each criterion read from the program's own page with the date checked, enforced by `tests/test_grant_eligibility_traceability.py`. **The Gate's warning about the source report was correct: four of the five targets listed here were described wrongly.** The iTNT FOUNDATION Fund is **CCPS/direct equity**, not non-dilutive, and takes **no separate application** (PATHFINDER/iAccelerate only); **TANSEED** is an **equity-linked grant taking 3%**, its ₹15L band is Green Tech/Rural Impact/Women-led only (ours is ₹10L), and its window **closed 30 Jan 2026**; **EDII IVP is ₹3L/₹7L, not ₹5L**, and **nothing on EDII's page supports the patent-filing claim** — do not plan the attorney spend against it; **IITMIC is not DPIIT-gated** by any published criterion; and **the R2S Grant could not be verified to exist at all** (recorded **Unverified**, pinned by its own test). **Exactly one target is actionable today: iTNT PATHFINDER** (published bar TRL 3+ with a working MVP — met), which is also the only route to the FOUNDATION Fund. **No applications drafted** — correctly, since the one we qualify for takes a web form. **Method limit:** TANSEED and TECHPIONEER criteria come from aggregator listings and the TANSEED guidelines PDF, not a live cohort page (neither has one open); re-read at the next window
 24. ~~**S-R12**~~ — DONE 2026-08-03 (`2e709ee`); Gate MET on all five clauses. **`kubernetes/community` (documents, held out) measures precision 0.5250** (0.3583 before the follow-up hard-wrap fix `c178572`) — ~6× flask, about half of ruff — so **the single-medium limitation is LIFTED with a number**, not merely acknowledged, and carried into the disclosure, `positioning.md`, `plan.md` and deck slides 6/10/11. **Sharper finding:** that corpus has the **second-highest precision and the second-lowest density (0.0164)** of the four we hold, which demonstrates "density is not a precision proxy" *across media with a wide gap* and confirms S-ICP1's inversion on an **external** corpus. **Limits:** one document corpus is a data point not a medium; the stride sample concentrates on two dense files; labels are agent-assigned. **ADR-0025's clause 3 is now answerable but was not amended — founder call.** *(was: labelled document-corpus holdout. NEXT)* The first measured extraction precision on a document corpus. One missing measurement is behind three separately-recorded gaps — ADR-0025 clause 3, the patent disclosure's single-medium limitation, and `positioning.md`'s "rests on one qualitative success, not a number" — and **we cannot currently quote any document-corpus precision at all**. Also produces the labelled data the ranker needs, which is why it runs first
@@ -1577,6 +1578,72 @@ frozen invariant and does not touch step rendering.
 - **Watch:** `sources` makes provenance aggregable at a glance in the served artifact. No
   new disclosure (every `evidence_url` already carries it), but worth telling a partner
   before they find it.
+
+## S-D2 — serve the routing block, and stop losing skills to slug collisions · ADR-0028 (registered 2026-08-07)
+
+Standalone. Opens on ADR-0028 (Proposed) **and only after S-D1 has landed** — S-D2 publishes
+the field S-D1 constrains, so the reverse order serves ungated prose.
+
+- **Defect 1, measured:** `mcp_server.py:489` returns `{"files": [...]}` — filenames and
+  nothing else. An agent choosing among certified skills sees `implement-autoformat-
+  capabilities.md` and its siblings, so it reads every file or guesses from the slug. A
+  correctly certified rule that is never selected governs nothing, which makes this a
+  governance defect rather than a retrieval nicety.
+- **Defect 2, separate and worse:** `_slug()` (`skill_distiller.py:127`) derives a filename
+  from the cluster topic. **Two clusters that normalise to the same slug overwrite each
+  other in the drafts directory** — a certified rule can be silently lost, and nothing in
+  the pipeline says so. prime-agent warns and keeps the first on a name collision; praxis
+  keeps the last and says nothing. Fix by detection, not by a uniquifying suffix: a
+  collision means two clusters the distiller thinks are one topic, and that is worth
+  surfacing rather than papering over.
+- **Work:** `_skills(None)` returns `name` + bounded `description` + `applies_to` per skill
+  with an explicit omitted-count; a collision check at draft-write time that fails loudly.
+  No ranking, no scoring, no index — a flat capped list.
+- **Gate:** RED first. (1) a listing carries descriptions, not filenames; (2) a truncated
+  listing states what it omitted — a caller can distinguish short from truncated; (3) a
+  pre-ADR-0026 skill lists without a fabricated `applies_to`; (4) two clusters colliding on
+  `_slug()` are reported and neither is silently dropped; (5) `skills(name=…)` and its
+  ADR-0022 proof block are byte-identical to today; (6) `/faithcheck` green, real-ruff
+  invariant RUN.
+- **Not claimed:** that richer routing improves skill selection. Unmeasured, same as S-D1.
+  The supported claim is that routing currently has no signal beyond a slug.
+- **Explicitly out of scope:** server-side ranking over a large certified corpus. That is a
+  retrieval problem and it should not be solved inside a governance sprint. If a partner's
+  corpus outgrows a capped flat list, that is its own sprint with its own eval.
+
+---
+
+## Not taken from prime-agent, and why (recorded 2026-08-07 so it is not re-litigated)
+
+`PrimeIntellect-ai/prime-agent` (MIT) was read for design ideas after the founder raised it.
+Two ADRs came out of it (0026, 0028) plus one proposed but unaccepted (0027). Almost
+everything else was deliberately left, and the reasons are worth keeping because the repo is
+attractive and the temptation will recur.
+
+- **The RLM runtime — persistent IPython kernel as the one model tool.** Directly contrary
+  to ADR-0006: praxis compilation is deterministic, local, and makes **zero** LLM calls on
+  partner data. A durable environment executing model-generated Python is the opposite trust
+  model, and prime-agent's own docs say it plainly — *"a durable control environment, not a
+  security sandbox."* Not a close call.
+- **Daemon-backed sessions, agent-to-agent messaging, auto-compaction, subagent registries.**
+  All solve *agent runtime* problems. Praxis is a compiler plus a serving surface and has no
+  agent loop to keep alive. Porting a TypeScript runtime into a Python compiler is not reuse.
+- **Automated harness self-improvement (`/refine` running unattended).** This is the one
+  that looks closest and is furthest away. Their harness improves *the agent* and the agent
+  approves its own edits. Praxis's equivalent artifact is approved by a **named human**, and
+  that is the moat (invariant 2), not a step to optimise away. ADR-0027 takes the *ledger
+  shape* — typed edits, lineage, rollback — and leaves the autonomy.
+- **The auto-refine review gate** (a cheap model call deciding whether a re-distill is worth
+  running). Real idea, genuinely clever, and **YAGNI here**: `praxis build` re-compiles the
+  whole corpus in ~0.3s deterministically. There is no expensive re-distill to gate. Revisit
+  only if compilation ever gets expensive enough that the gate pays for itself.
+- **`disable-model-invocation`** (a skill hidden from routing, invocable only by explicit
+  name). No use case in praxis today — a certified skill exists precisely to be routed to.
+  Recorded because it is the obvious answer if "certified but do-not-auto-apply" ever turns
+  out to be a real governance state.
+- **Code-level reuse: none.** prime-agent is TypeScript over a Python kernel; the reuse
+  ladder (invariant 5) is satisfied by ideas, not vendored code, and nothing was copied. The
+  MIT licence was checked and would have permitted it.
 
 ---
 
