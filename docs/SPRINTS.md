@@ -1539,6 +1539,46 @@ scopes ADR-0015; X1/X2 are the product-visible pair; X6 waits on the AST probe.
 
 ---
 
+## S-D1 — skill routing contract: the faithfulness gate reaches the frontmatter · ADR-0026 (registered 2026-08-07)
+
+Standalone, not part of a track. Opens on ADR-0026 (Accepted 2026-08-07). Extends the
+ADR-0001 gate to the one field of a certified skill it never covered; it does not amend a
+frozen invariant and does not touch step rendering.
+
+- **The defect, stated precisely:** `draft_skill` (`distiller/skill_distiller.py:286`)
+  composes `description` as generated prose. It is not a claim `object`, carries no
+  `evidence_url`, and `critique_skill` does not examine it — its sole violation type is a
+  step with no permalink. That field is then signed under ADR-0009 and sealed under
+  ADR-0021 alongside content that *is* evidence-backed. Safe today only because the
+  template is fixed and both slots (`topic`, `verbs`) are cluster-derived. Nothing
+  mechanical holds that; the next person to want a better description can reach for the
+  judge tier and CI stays green.
+- **Work:** project `applies_to` (`topic`, `verbs`, `sources`, `claim_count` — every field
+  already computed or already present) into frontmatter; generate `description` from it by
+  a pure function; enforce at `approve` by recomputing and comparing; render the block with
+  an explicit non-normative notice. No LLM, no new object type, no new inference.
+- **Gate:** RED first. (1) a draft whose `description` was hand-edited away from its
+  `applies_to` is refused by `approve`, in the same fail-closed shape as `[uncited]`;
+  (2) a rendered skill's `applies_to` reproduces its `description` exactly, over the
+  existing distiller corpus; (3) step rendering, clustering, dedup, and the `[uncited]`
+  rule are byte-identical before and after; (4) `/faithcheck` green with the real-ruff
+  invariant RUN, not skipped.
+- **Must settle before it ships, and record which:** certified files change shape, so
+  `brain_hash` moves for unchanged underlying evidence. Either re-certify the store (a
+  human act, correctly expensive, and defensible given that certification *is* the
+  product) or scope `applies_to` to newly drafted skills and accept a mixed store. Picking
+  neither and shipping is not an option — a silent mixed store is the failure mode this
+  repo treats as worst.
+- **Not claimed, and no material may say otherwise:** that structured routing improves an
+  agent's skill selection. That is unmeasured. The supported claim is narrower — routing
+  currently depends on a field the faithfulness gate does not check. Whether `applies_to`
+  changes selection at all is open, and naming it here is deliberate.
+- **Watch:** `sources` makes provenance aggregable at a glance in the served artifact. No
+  new disclosure (every `evidence_url` already carries it), but worth telling a partner
+  before they find it.
+
+---
+
 ## Gated builds from ADR-0019 (open each only when its probe resolves)
 
 ### S-ZK1 — zk-MCP Security Gateway — **CLOSED by founder call (2026-07-31)**
