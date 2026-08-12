@@ -103,6 +103,21 @@ choice is a founder call, not a sprint task.
 zero. There is nothing to bill. Promote it the moment the adoption constraint moves, not
 before.
 
+**31. S-CB0…S-CB6 — dogfood: praxis + praxis-cli + eldrion-os as one company brain.**
+*(Planned 2026-08-12; full track below.)* Not adoption work and not a substitute for it.
+Ordered here because one link in it — S-CB4 — produces **the TTFCS and token-delta numbers
+S-C is blocked on**, using our own repos instead of the partner's. **S-CB0 outranks the rest of this
+track and is bigger than it first looked**: the ingest walk has no boundary at all, and four
+separate leaks run through that one hole — 450 of praxis's 532 markdown files are untracked
+(dead permalinks by construction), 42 confidential business docs including the DPIIT filing
+and patent disclosure are ingestible, 57 license-banned `.claude/` skill docs likewise, and
+the radioactive blacklist is enforced only by an agent-facing PreToolUse hook that cannot
+see `rglob`. All five verified 2026-08-12. S-CB1 is the cheap unblock (`build` cannot represent multiple
+repos today), S-CB1b is a founder call on which binary compiles (kernel `--code` is
+Python-comments-only and cannot see eldrion-os's 964 TS/TSX files), and S-CB2 is the honesty
+precondition (our own corpus has never been measured, and it is the exact shape S-ICP1's
+signal inverts on).
+
 **Gated, and unchanged.** S-ZK1 (CLOSED, founder call 2026-07-31 — reopening requires a
 fresh call that also picks the scope); S-NS1 (does not open — S-IN3c's clause 3 was not
 cleared); S-DORA1 (opens only on its own Phase 0); S-K6 (Drive/Gmail) and S-M3 (live
@@ -1693,6 +1708,273 @@ reviewer's own history) — evaluated in its own right first.
   precision on legal vocabulary measured, not assumed (the known SWE-vocabulary
   overfit — S-C's Sata-Solver finding — predicts this needs the widening work, so
   baseline it).
+
+---
+
+## Dogfood: praxis + praxis-cli + eldrion-os as one company brain — track: S-CB0…S-CB6 (planned 2026-08-12)
+
+**What this track is.** Compile *our own three repos* — the praxis kernel, praxis-cli, and
+**eldrion-os** (code, docs, ADRs, `CLAUDE.md`, cached threads) — into **one sealed brain**
+that serves this company's actual governing rules as certified skills, and run our own
+sessions off it.
+
+**eldrion-os changes the shape of this track, in four ways that are measured, not guessed.**
+
+1. **It is the corpus.** 280 commits, 709 `.py`, 622 `.md`, 964 `.ts`/`.tsx`, against two
+   small product repos — and it carries a real remote (`GowipeNo1/Eldrion`), so its
+   permalinks are clickable web URLs, not bare relpaths. It also supplies the only
+   large-scale figure we have ever quoted (141k entities / 112k claims, S4).
+2. **It is radioactive in parts, and nothing in `src/` knows that.** The blacklist
+   (`superiority_benchmark.py`, `comparative_runner.ts`, `benchmark_methodology.md`, +2) is
+   enforced **only** by `.claude/hooks/donor_guard.py`, a PreToolUse gate on *the agent's*
+   tool calls. It does not watch the compiler's file walk. `grep` over `src/` finds zero
+   references to any blacklisted filename. A build over eldrion-os today would ingest
+   fabricated benchmarks and serve them as cited, permalinked claims — **invariant 3 broken
+   through the one path no hook is looking at.** That is S-CB0, and it runs before anything
+   else in this track.
+3. **It is a donor, and stays one.** Reading it to compile is not editing it; `donor_guard`
+   blocks Edit/Write, not Read, so the regression guard holds. No sprint below may write to
+   `F:\Desktop\eldrion-os`.
+4. **Two thirds of it is invisible to the kernel today.** Kernel `--code` is
+   `code_archaeology` — *source comments, Python, offline*. `SourceCompiler` declares
+   `typescript`/`tsx` support but only Python takes the AST path; everything else falls to
+   the declaration path, and **no kernel connector feeds it code at all**. So a kernel build
+   over eldrion-os sees its docs, its Python comments and its git history, and **none of its
+   964 TS/TSX files**. praxis-cli already has that ingest (S10, shipped). See S-CB1b — this
+   is a founder call about which binary compiles the company brain, and it is the one
+   decision in this track an agent should not make alone.
+We are the ICP shape (`--cache` is not our medium; ADRs are — S-ICP1's density signal
+*inverts* on exactly this corpus, and S-R12 measured 0.5250 on the one document corpus we
+hold, so the extraction quality here is **plausible and unmeasured**, which is what S-CB2
+exists to fix before anything is certified).
+
+**What it does not fix, recorded plainly.** Confirmed external users stay zero. This is
+not adoption work and no green gate below should be read as progress on the binding
+constraint (see "Roadmap from here"). What it *does* unblock is narrower and real: **the
+TTFCS and token-delta numbers S-C is blocked on** — those need a real repo, a real brain,
+and a real task, not necessarily the partner's. Ours qualify.
+
+**Order.** **S-CB0 first, without exception** — it is the honesty blocker and everything
+after it reads eldrion-os. Then S-CB1 → S-CB1b → S-CB2 → S-CB3 → S-CB4 strictly (each is the
+next one's precondition). S-CB5 may run any time after S-CB1, and eldrion-os's size raises
+its urgency. S-CB6 is conditional and may never open.
+
+### S-CB0 — the corpus boundary: decide mechanically what is in the brain
+
+- **Goal:** `praxis build` ingests **what we mean by "our company"** and provably nothing
+  else. This is the blocker on the whole track. It replaces the narrower
+  "exclude the radioactive files" sprint, because re-planning found that the blacklist is
+  one of four leaks through the same hole — an ingest walk with no boundary.
+- **The four leaks, all measured 2026-08-12 on the live praxis tree.** `local_docs`
+  ingests via `root.rglob("*")` filtered only by extension and a seven-entry vendor
+  `_SKIP_DIRS`. It has no notion of git, of confidentiality, or of the blacklist.
+  1. **Untracked sweep — 450 of 532.** The praxis working tree holds **532 `.md` files;
+     `git ls-files` tracks 82.** A `build --docs .` today ingests all 532. So ~85% of the
+     corpus is not the company's authored knowledge: vendored subprojects sitting untracked
+     in the tree (`codebase-memory-mcp/`, `.firecrawl/`), scratch, session notes.
+  2. **Dead permalinks.** Every one of those untracked files gets an `evidence_url` that
+     resolves to nothing on the remote. ADR-0001 still holds — the `object` is a verbatim
+     substring — but the **accountability half is silently void**, and "clickable permalink"
+     is a claim we make in every piece of material. This is the leak most likely to be found
+     by someone else first.
+  3. **Confidential business docs — 31 untracked + 11 tracked.** `docs/fundraising/`,
+     `docs/incorporation/`, `docs/antler/`, `docs/pearx/`, `docs/itnt/` (grant applications,
+     the DPIIT filing, the patent disclosure), `BUSINESS_PLAN.md`, `STRATEGY_5Y.md`,
+     `GTM_AND_FUNDING.md`. S-CB4 serves this brain into every session and `praxis push`
+     uploads it to the hosted gateway, where an S-M2 member pulls it. **Tracked-vs-untracked
+     does not separate these** — `BUSINESS_PLAN.md` and the whole `docs/itnt/` filing set are
+     tracked. They need their own denylist.
+  4. **License-encumbered third-party prose — 57 files under `.claude/`.** `.claude` is not
+     in `_SKIP_DIRS`, so skill documentation is ingested — including the Anthropic
+     `docx`/`pdf`/`pptx`/`xlsx` skills that gate rule 8 bans as source-available-not-OSS.
+     Verbatim-copying their text into a proprietary sealed artifact we then host is a
+     stronger act than the adoption that rule already forbids.
+  5. **The radioactive blacklist** (the original S-CB0). `grep -rn` over `src/` finds no
+     blacklisted filename outside two traceability tests. `donor_guard.py` gates *the
+     agent's* Read/Edit/Write and is blind to `rglob` inside `praxis build`. Nobody wrote
+     this bug: the hook was correctly scoped to auto-mode tool calls, and ingesting a donor
+     is a use case that postdates it.
+- **Work — one rule does most of it.** Ingest **git-tracked files only** (`git ls-files`,
+  falling back to today's walk with a loud warning outside a repo). That single rule kills
+  leaks 1, 2 and 4 at once and makes 3 tractable, because a tracked file has a resolvable
+  permalink *by construction* — which is the property the accountability story actually
+  needs. Then two narrow additions on top: a **confidential path denylist** (leak 3) and the
+  **blacklist filter** (leak 5), the latter content-aware as well as filename-based, since
+  invariant 3 names `jitter()` as living in clean-named TS files. All three land as one
+  policy in `connectors/sources.py`'s walkers so every present and future source row
+  inherits them (S-P2's one-row principle) — **not** copied per connector.
+  **Refuse loudly, never silently skip**: print what was excluded and why. A silent skip is
+  how this comes back.
+- **Reuse:** `connectors/sources.py`, `local_docs._SKIP_DIRS` shape, `git ls-files` via the
+  existing subprocess path S-G3 already uses for diff-scoping (it computes tracked-vs-not
+  today and *discards* the answer — this sprint keeps it), the honesty grep as the pattern
+  for a mechanical repo-wide assertion.
+- **Gate:** on a fixture tree containing an untracked file, a gitignored `.env`, a
+  confidential-path doc, a `.claude/` skill doc, all five blacklisted filenames **and** a
+  clean-named file containing `jitter()`, the sealed artifact contains **zero** documents,
+  chunks and claims from any of them — asserted on the artifact, not on the walker's return
+  value. Every surviving claim's `evidence_url` resolves to a tracked path. The build prints
+  its exclusions with counts. A newly-added `SOURCES` row inherits the policy without
+  touching it, proved by test. Re-run the count on the real praxis tree and **record the
+  before/after corpus size in the sprint notes** — 532 → n is the number that tells us what
+  the brain is actually made of. Suite + `/faithcheck` green.
+
+### S-CB1 — one seal over three repos
+
+- **Goal:** `praxis build` represents **more than one repo** in a single artifact without
+  identity or permalink collision. Today it cannot: `build` takes one `--repo` slug and one
+  path per source type, so praxis, praxis-cli and eldrion-os can only become three brains.
+- **Work (eval-first):** RED first — a test that compiles both repos and asserts today's
+  single-label build either loses a repo or mislabels its permalinks. Then the smallest fix
+  that holds: per-source repo labels (`--code <path>:<slug>` or a repeated
+  `--source code=<path>,repo=<slug>` row through `connectors.sources.SOURCES`), accumulate
+  into the existing entity dedup, one `write_artifact`. `doc_id`/`chunk_id` are already
+  uuid5 over `workspace/host/repo/path`, so distinct slugs are collision-free **by
+  construction** — the gap is the CLI, not the identity scheme. Do not invent a
+  workspace/monorepo object; YAGNI until a third repo exists.
+- **Reuse:** `connectors/sources.py` registry (S-P2 — adding a source is one row),
+  `compile_source`, `write_artifact`, the existing dedup in `_build_offline`.
+- **Gate:** one artifact carries claims from all three repos; **every** claim's
+  `evidence_url` resolves to the repo it came from (mechanically asserted, not spot-checked)
+  — including eldrion-os's, which must render as `github.com/GowipeNo1/Eldrion/...` web URLs
+  and not bare relpaths, since it is the only one of the three whose permalinks a reader
+  outside this machine can follow; a rebuild is byte-identical (`brain_hash` stable);
+  `--docs`-alone stays byte-for-byte today's brain. **eldrion-os is read-only throughout** —
+  a test asserts the build opens no write handle under the donor path. Suite + `/faithcheck`
+  green → commit + push the repos actually touched (never eldrion-os).
+
+### S-CB1b — which binary compiles the company brain (FOUNDER CALL, then a port)
+
+- **The decision, stated once so it is not re-litigated per sprint.** The kernel owns the
+  distiller, certification, the seal, the gateway and every connector (threads, Slack, Jira,
+  Confluence, docs). praxis-cli owns **code ingest that actually covers TS/TSX** (S10,
+  shipped). eldrion-os is 964 TS/TSX files. One binary must produce the sealed artifact, and
+  neither has both halves today.
+- **Recommendation (agent, not a decision): compile in the kernel, port S10's `local_code`
+  into it.** One connector and one `sources.py` row, versus porting the distiller,
+  certification chain and five connectors the other way. The ADR-0026/S-D1 skill-routing work
+  also lives kernel-side. The artifacts are interchangeable either way — `CLAUDE.md` records
+  the two `artifact.py` as byte-identical — so this is a question of which port is smaller,
+  not of compatibility.
+- **Honest alternative, if the founder wants this cheap:** skip the port and accept that
+  **eldrion-os contributes docs + Python comments + git history only**. That is a real brain
+  and a defensible one; it just cannot answer an architecture question about the TS surface,
+  and no material may imply it can. Decide *before* S-CB2, because the holdout must be drawn
+  from whatever the corpus actually is.
+- **Gate (if the port runs):** `--code` over an eldrion-os TS subtree emits
+  `contains`/`imports`/`inherits`/`calls` claims, each with an `evidence_url`; S-CB0's
+  exclusion still holds on the newly-reachable files (this is the sprint that makes
+  `comparative_runner.ts` and `jitter()` reachable at all — re-run S-CB0's gate here, do not
+  assume it transfers); no regression in the existing compile suite.
+
+### S-CB2 — measure our own corpus before certifying anything from it
+
+- **Goal:** a **measured** extraction precision on the praxis/praxis-cli corpus, published
+  whatever it says. Certifying skills off an unmeasured corpus would be the honesty gate
+  failing quietly.
+- **Runs after S-CB0, not before.** A precision figure measured on today's walk would
+  describe a corpus that is ~85% untracked vendored prose and scratch — a number about
+  nothing, and one that would then be quoted. The corpus must be bounded before it is
+  measured.
+- **Precondition (blocking, from S-N0):** amend the labelling rubric first. S-N0's blind
+  relabel (κ=0.753) established the stored labels apply two criteria the written rubric
+  never states ("unresolved referent", "example not the rule"). Write them down before
+  labelling a fifth corpus, or this measurement inherits the same drift.
+- **Work:** stride-sample a holdout from the S-CB1 brain, **stratified by repo** — eldrion-os
+  will otherwise swamp the sample (it is roughly an order of magnitude larger than the two
+  product repos, and the one place we have ever measured it reported 112k claims), and a
+  precision figure dominated by the donor would be quoted as if it described praxis. Report
+  per-repo *and* pooled, and say which is which. Both media (ADR/doc prose *and* code),
+  label against the amended rubric, measure precision. Pin the split before computing
+  anything. **No tuning against it** (standing anti-eval-gaming
+  rule). Record the corpus-shape density alongside — this is the first corpus that is both
+  document-structured *and* in-ICP, so it is the sharpest available test of S-ICP1's
+  recorded inversion.
+- **Reuse:** `praxis precheck`, the S-N0 split machinery, `eval/corpus_shape.py`.
+- **Gate:** a precision figure with n, its confidence half-width, and the split pinned in a
+  test; the rubric amendment committed *before* the labels; the density recorded and the
+  inversion either confirmed or contradicted **in writing**. A low number is a passing gate
+  — the failure mode is an unmeasured one.
+
+### S-CB3 — certify the rules that already govern us
+
+- **Goal:** the frozen invariants, gate rules, auto-mode guardrails, reuse ladder and model
+  routing — the content of `CLAUDE.md` and the ADRs — become **certified skills with
+  permalinks into their own source**, founder-approved, sealed into the brain.
+- **Precondition (blocking, found while re-planning 2026-08-12): repo precedence.** The
+  three repos hold **same-named, diverged** docs. Measured: `PRIVACY_AND_SECURITY.md` is 104
+  lines in praxis-cli and 38 in eldrion-os (110 differing lines); `DESIGN_PARTNER_KIT.md`
+  109 vs 139 (178 differing); `ENTERPRISE_DISTRIBUTION.md` 125 vs 79 (138 differing). The
+  S-R track's standing rule says these are kept byte-identical across copies — **they are
+  not, and nothing was checking.** In a merged brain both versions produce faithful,
+  permalinked, mutually contradictory claims with nothing marking which is current. Certify
+  the stale one and we have issued a false rule carrying a real permalink and a named
+  approver — precisely the failure certification exists to prevent, and worse than having no
+  certification at all. eldrion-os is also the *older* copy and the larger corpus, so
+  frequency-based tie-breaking favours the wrong one.
+  **Decide and encode precedence before drafting** (product repo wins over donor is the
+  obvious answer; encode it, don't assume it), and surface a same-name-diverged pair as a
+  refusal condition in `approve` rather than a ranking preference.
+- **Work:** distil from the S-CB1 brain; each drafted step must carry a real `evidence_url`
+  into `CLAUDE.md`/`docs/adr/*`; `[uncited]` blocks `approve` (already enforced).
+  Founder is the named certifier. Use S-X5 quorum only if a second named human exists —
+  otherwise record the honest limit (one operator, one identity; S-X5's own recorded
+  ceiling) rather than staging a quorum with itself.
+- **Reuse:** `distiller/`, `praxis skills draft|approve`, the S-D1 routing contract if it
+  has landed (if it has not, note that `description` is the one field the ADR-0001 gate
+  does not cover and do not lean on it).
+- **Gate:** ≥5 certified skills covering rules we actually violate-check by hand today;
+  every step permalinked and clickable; `praxis skills chain` prints approver → skill →
+  source line; the seal holds (`load_artifact(verify=True)`), and an uncertified skill
+  cannot be smuggled in (existing test).
+
+### S-CB4 — run our own sessions off the brain, and measure it
+
+- **Goal:** the brain replaces reading, not supplements it — and it produces **the first
+  real numbers this company has**.
+- **Work:** wire the S-CB3 brain as the session's MCP context surface (already possible —
+  `praxis-company-brain` is registered in Claude Desktop); take **one real task** in this
+  repo and run it twice, with and without the brain, recording IDE-reported token usage;
+  time a cold `build` end-to-end for TTFCS. Publish whatever the numbers say — including
+  "no improvement", which is a result. Do not narrow the task until the number is nice.
+- **Gate:** `get_context` on a real task returns the invariants that actually apply, each
+  cited; TTFCS and a token before/after recorded with the task named; both figures land in
+  `positioning.md` bound to the file that produced them (traceability-test enforced, the
+  S-IN2 pattern). Honesty grep green repo-wide.
+
+### S-CB5 — keep it fresh, and fix the hook that hangs
+
+- **Goal:** the brain goes stale silently today, and the pre-push hook already misbehaves
+  because of it. **eldrion-os makes this urgent rather than tidy:** the hang is an unbounded
+  `praxis build`, and this track multiplies that build's corpus by roughly an order of
+  magnitude. What is currently a slow push becomes an unusable one.
+- **Work:** two small things, one cause. (1) `.git/hooks/pre-push` runs an **unbounded**
+  `praxis build` before git opens a connection (`816e27e`) — four sessions misdiagnosed the
+  resulting hang as a network failure, and `praxis push` re-installs the hook unfixed.
+  Timebox it in praxis-cli so the fix survives re-installation. (2) Rebuild-on-change: a
+  doc edit that contradicts a certified skill must surface through the existing
+  `governance_drift` projection rather than by someone noticing.
+- **Reuse:** drift v0 (S5), `governance_drift`/`governance_skill_drift` MCP tools,
+  S-G3's diff-scoped extraction (this is exactly the corpus it applies to — `--docs`/`--code`,
+  not `--cache`).
+- **Gate:** editing an ADR so it contradicts a certified skill flags that skill stale in
+  `governance_drift`; the pre-push hook completes under a stated bound or fails loudly, and
+  a fresh `praxis push` re-installs the **fixed** hook (proved by test, not by inspection).
+
+### S-CB6 — cross-repo rank fusion (CONDITIONAL — may never open)
+
+- **Why it is here:** `fuse.ts` was shelved with the reason "open when a real multi-repo
+  brain exists to re-calibrate against." S-CB1 creates one, so the shelf condition is met.
+- **Do not open it on faith.** RED baseline is the gate on whether the sprint exists: if
+  bm25 over the merged brain already ranks the right-repo claim above a same-named
+  distractor from the other repo, **there is no measured problem and this sprint closes
+  unopened.** (With eldrion-os in, the baseline is *more likely* to redden — a corpus that
+  size can outvote the two product repos on shared vocabulary, and praxis-cli was harvested
+  from eldrion-cli so near-duplicate spans genuinely exist across repos. Likely is not
+  measured; still run the baseline first.) The donor's four hand-tuned floors are calibrated against its fixtures;
+  importing them without a local re-calibration would be importing unearned constants.
+- **Gate (only if the baseline reddens):** measured rank improvement on a pinned cross-repo
+  query set, with the floors re-derived from our corpus and their derivation recorded.
 
 ---
 

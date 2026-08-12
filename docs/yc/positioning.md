@@ -291,6 +291,43 @@ what I recall." Ours is "here is a rule a human on your team certified, and here
 is the line it came from." A regulated buyer can put ours in front of an auditor;
 they cannot do that with a probabilistic memory.
 
+**"Spotify shipped Xirp. Aren't you dead?"**
+*(Assessed 2026-08-12 from public material only — the landing page, the Backstage
+docs listing and the Portal launch post. We have not run it: it is macOS-only and
+this is a Windows shop, and it entered public beta on 10 August 2026, two days
+before this was written. Treat every "they don't" below as **not claimed in public
+material**, never as verified absent.)*
+
+Xirp is a **session manager**, not a knowledge compiler. It runs Claude Code,
+Codex and Gemini CLI as concurrent agent sessions, each in its own git worktree,
+under one surface. Its context comes from **Portal's catalog** — services,
+ownership, dependencies, wiki pages: structured data a human already curated. We
+compile claims out of *unstructured* prose, which is where team knowledge actually
+sits, and which is exactly what a half-filled catalog does not hold. Different
+input, different output.
+
+We share the problem statement — agents making fast, confident decisions that are
+operationally wrong because they do not know what they are working inside — and
+that is worth saying plainly: it is independent confirmation of the wedge from a
+company with far more usage data than we have.
+
+**The honest strategic read is that they are more likely a channel than a
+competitor.** Spotify has run this play: open-source Backstage, become the standard
+developer portal, sell Portal on top. If Xirp becomes the standard agent harness,
+whoever owns the harness owns the *context slot* inside it — and we already serve
+over MCP into harnesses. Owning the certified-claim layer that feeds a surface
+Spotify is busy standardising beats competing with Spotify on distribution, which
+we would lose. That is a positioning question, not a defensive one.
+
+**What would change our mind:** if Xirp's generated documentation ships with
+verbatim source links, a human approval step, and a revocation path, the gap
+narrows to certification alone and we should say so out loud rather than discover
+it in a sales call. Nothing in the public material claims any of the three. Citations
+are not hard to add; the accountability chain — named certifier, hash-chained
+approval, revocation as a recorded act — is the part that is hard to copy, which is
+the same reason `CLAUDE.md` invariant 2 puts the moat there and not in extraction
+quality. This competitor is a reason to hold that line, not to drift off it.
+
 **"Isn't this a feature, not a company?"**
 The feature is one certified skill. The company is the compounding corpus + the
 certification workflow + the accountability trail across a team, plus the connectors
