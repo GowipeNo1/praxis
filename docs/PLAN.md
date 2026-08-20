@@ -103,36 +103,66 @@ rather than a thing we sell. Write that outcome into this file, do not argue wit
 
 ---
 
-## §3 — The one thing to build: `praxis audit`
+## §3 — The instrument: send the extraction, not the violations
 
-Nothing else. The product is already past MVP; what is missing is a demand instrument.
+**Build nothing.** An earlier draft of this file specified a `praxis audit` command that reports
+*violations* — "14 places merged code contradicts a rule you wrote." That was wrong on the facts,
+and the repo already knew it:
 
-```
-praxis audit <repo>
-```
+- `distiller/skill_distiller.py:480 detect_drift` does **not** compare code to rules. It compares
+  prose to prose — polarity flips and value swaps between claims and skill steps.
+  `brain/governance.py:156` states the boundary: *"Drift v0 (S5) catches polarity flips only."*
+- The checker that *does* read code shape is `compiler/ast_rule.py`, and it **failed its gate**.
+  S-IN3c, 2026-07-31, ADR-0017: in-sample 1.000/1.000, held-out (flask) precision **0.700** against
+  a 1.000 bar. The failure is structural, not a tuning miss — **no threshold clears both splits**
+  (0.25–0.30 → held-out precision 0.700; 0.40 → in-sample recall 0.750). It ships wired into
+  nothing and S-NS1 stays closed on that result.
 
-Point it at a repo's merged PRs. Output a markdown file: *"You wrote 40 conventions. Here are 14
-places recent merged code contradicts one — rule permalink, violation permalink, each."*
+A violation report built on this lands in a stranger's inbox **wrong about 3 findings in 10**. This
+file already says a wrong report burns the lead permanently. We measured that it would be wrong
+three weeks before anyone proposed sending it.
 
-- Reuses `distiller/skill_distiller.py:480 detect_drift` (polarity flip + value swap) and the
-  existing extraction path. Days, not weeks.
-- It is the outreach asset — it is what goes in the cold email.
-- It tests §2 directly: if someone sees 14 of their own written rules broken and still does not
-  want enforcement, the assumption is false and we learned it in two weeks.
+**So the instrument inverts. Send the extraction and ask what it got wrong:**
 
-**The gating risk, stated up front:** PR descriptions and review threads are casual discussion, and
-measured precision on casual discussion is **0.058 and 0.0**. A report full of false positives burns
-the lead permanently and is worse than sending nothing. So:
+> *"I compiled your contributing guide and ADRs and pulled out 40 conventions your project states.
+> Here they are, with permalinks. Three I'm not confident about. Which ones did I get wrong?"*
 
-> **Every finding is read by a human and marked true/false before the report leaves the building,
-> for the first ten repos.** No exceptions, no batching, no "spot check". If the true-positive rate
-> is under ~50% on the first three repos, `audit` is not shippable as outreach and §4 falls back to
-> plain personal emails with no attachment — which is still infinitely more outreach than has ever
-> been done.
+Why this is both the honest instrument and the lazy one:
+
+- **It runs on the number we actually clear** — 0.750 on ruff, 0.525 on a held-out document
+  corpus — not 0.700 on an unshipped probe.
+- **Being wrong is the feature.** "Which did I get wrong?" turns a false positive into engagement.
+  The violation framing turns the same error into a credibility loss.
+- **The reply is the discovery call.** A maintainer correcting the extraction is a maintainer
+  reading their own conventions and telling you which ones matter — question 4 in §4, answered free.
+- **It builds nothing.** `praxis precheck`, `praxis build` and `praxis skills draft` already do it.
+
+**Ship a violation report only after ADR-0017 clause 3 is cleared**, which is exactly what S-NS1 is
+gated on. Not before, under any deadline pressure.
 
 **Everything else is cut** for the duration: the review desk, the decay watchdog, the decision
-ledger, the contradiction gate, the cited brief, S-CB0…S-CB6, the eldrion-os merge, the iTNT deck,
-new ADRs that are not load-bearing for `audit`.
+ledger, the contradiction gate, the cited brief, S-CB0…S-CB6, the eldrion-os merge, the iTNT deck.
+
+**One thing that is not cut, because it is free:** carry the sprint log's findings into the
+business documents. `SPRINTS.md` is measurably more honest than `BUSINESS_PLAN.md`, the deck and
+the applications, and none of its limits have reached them. That gap is what a diligence call finds
+first. Three specifically, all already written down and all absent from every outbound document:
+
+1. **Local certification degrades to self-attestation.** S-X3: the chain proves self-consistency,
+   *not* authorship. S-X5: quorum raises the number of identities required, not the strength of any
+   one — one operator holding the store can approve as each name in turn. S-M1: only the gateway's
+   session `sub` is authenticated. **This is the strongest hosted-only argument we have** and it is
+   better than the four product reasons in `yc/positioning.md`. Say it first, before a security
+   reviewer asks.
+2. **S-N0 is the best launch material we own and it is under-used.** An independent blind relabel
+   measured **κ=0.753, 87.5% agreement**, and found the stored labels apply two criteria the written
+   rubric never states — which establishes the recorded document precision **0.5250 is conservative,
+   not inflated.** Third-party evidence that we graded ourselves harder than our own rubric
+   required. First paragraph of the launch post.
+3. **`precheck` does not yet qualify our own ICP.** S-ICP1's density signal is thread-specific and
+   **inverts on document-structured prose** — praxis's own `docs/adr` scores lowest of everything
+   measured. So it qualifies *thread* corpora, and the ICP is docs-heavy teams. Do not present a
+   `precheck` score to a docs-heavy prospect as a qualification.
 
 ---
 
@@ -143,7 +173,7 @@ Week 1 is deliberately almost empty of building. Every later week is contingent 
 | Week | Actions | Gate |
 |---|---|---|
 | **1** (18–24 Aug) | Message Kenesis. Message all 5 warm devs. Write D1. Decide D2. Act on D3. Ship the outreach hook. | 6 messages sent, runway number written, D2 in this file |
-| **2** | `precheck` on 15 OSS repos, record every score including the bad ones. Build `audit`. Run it on the top 3. **Mark every false positive by hand.** Build a 100-name list. | 3 audited repos, TP rate measured |
+| **2** | `precheck` on 15 OSS repos, record every score including the bad ones (and note §3.3 — it does not qualify docs-heavy repos). Compile + draft the top 3. **Read every extracted convention by hand and mark the ones you doubt** — those become the "three I'm not confident about" in the email. Build a 100-name list. | 3 extractions reviewed, 100 names |
 | **3** | Host the 3 brains publicly over MCP (gateway already serves this). Fix `eldrion.in`: one sentence, three brains, one CTA. Write and post the launch: *"we measured where our own extractor fails"* — 0.058 on flask, 0.0 on express, 3 of 4 probes failed. Show HN, US morning, sit at the keyboard all day, answer every comment. | Launched. First time ever. |
 | **4** | 5 personalised emails per working day, each referencing something specific from that person's repo, audit report attached. Never stops after this week. | 25 sent, ≥3 conversations |
 | **5–6** | 25/week sustained. Every call runs the five discovery questions below. Pricing questions in every one. | 10 conversations, ≥3 installs |
@@ -181,6 +211,11 @@ Carried forward from `archive/GTM_AND_FUNDING.md` §7, plus two new ones.
 - **No new strategy document. Ever again, under this plan.** Hook-enforced (§0). Corrections go in
   this file or in `SCOREBOARD.md`.
 - **No positioning artefact ships without answering the free-markdown-file question** (§2).
+- **No new connector.** Thirteen connector modules exist; Slack, Jira and Confluence are casual-
+  discussion media — the shape measured at 0.058 and 0.0 — and per S-K4 and S-K5 neither was ever
+  tested against a real workspace or a real Jira site. That is intake built for the corpus our own
+  held-out numbers say we cannot read. Same pattern as §0's failure, one layer down.
+- **No claim ships in an outbound document that contradicts `SPRINTS.md`.** The sprint log wins.
 
 ---
 
