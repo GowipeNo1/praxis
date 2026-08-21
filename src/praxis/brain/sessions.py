@@ -115,15 +115,21 @@ def _list_sessions(brain: LoadedBrain, actor: str) -> List[Dict]:
 
 
 # ---------------------------------------------------------------------------
-# Tool handlers
+# Tool handlers — Multiplayer-by-Default (ADR-0029)
 # ---------------------------------------------------------------------------
 
 
 def session_create(brain: LoadedBrain, args: Dict) -> Dict:
-    """Create a new conversation session for this workspace."""
-    session_id = str(uuid.uuid4())
-    title = args.get("title", "New Session")
-    now = time.time()
+    """Create a new session for this workspace. Defaults to Multiplayer Agent Session (ADR-0029)."""
+    from praxis.brain.multiplayer import multiplayer_create
+    args_copy = dict(args)
+    args_copy.setdefault("creator", _actor(args))
+    mp_res = multiplayer_create(brain, args_copy)
+
+    # Maintain single-player file compatibility alongside multiplayer store
+    session_id = mp_res["session_id"]
+    title = mp_res["title"]
+    now = mp_res["created_at"]
     session = {
         "id": session_id,
         "title": title,
@@ -131,12 +137,19 @@ def session_create(brain: LoadedBrain, args: Dict) -> Dict:
         "workspace_id": str(brain.brain_dir),
         "messages": [],
         "context_tags": args.get("context_tags", []),
+        "multiplayer": True,
         "created_at": now,
         "updated_at": now,
     }
     with _lock:
         _save_session(brain, session)
-    return {"session_id": session_id, "title": title, "created_at": now}
+    return {
+        "session_id": session_id,
+        "title": title,
+        "multiplayer": True,
+        "active_driver": mp_res["active_driver"],
+        "created_at": now,
+    }
 
 
 def session_list(brain: LoadedBrain, args: Dict) -> Dict:
@@ -146,8 +159,13 @@ def session_list(brain: LoadedBrain, args: Dict) -> Dict:
 
 
 def session_get(brain: LoadedBrain, args: Dict) -> Dict:
-    """Get metadata for a specific session (without full message history)."""
+    """Get metadata and presence details for a specific session."""
+    from praxis.brain.multiplayer import multiplayer_get
     session_id = args.get("session_id", "")
+    mp_data = multiplayer_get(brain, args)
+    if not mp_data.get("error"):
+        return mp_data
+
     session = _load_session(brain, session_id, _actor(args))
     if not session:
         return {"error": f"Session '{session_id}' not found or expired."}
@@ -155,6 +173,7 @@ def session_get(brain: LoadedBrain, args: Dict) -> Dict:
         "id": session["id"],
         "title": session.get("title"),
         "message_count": len(session.get("messages", [])),
+        "multiplayer": session.get("multiplayer", True),
         "created_at": session.get("created_at"),
         "updated_at": session.get("updated_at"),
         "context_tags": session.get("context_tags", []),
@@ -162,9 +181,21 @@ def session_get(brain: LoadedBrain, args: Dict) -> Dict:
 
 
 def session_messages(brain: LoadedBrain, args: Dict) -> Dict:
-    """Return the full message history for a session."""
+    """Return the full event and message history for a session."""
+    from praxis.brain.multiplayer import multiplayer_get
     session_id = args.get("session_id", "")
     limit = int(args.get("limit", 50))
+    mp_data = multiplayer_get(brain, args)
+    if not mp_data.get("error"):
+        events = mp_data.get("events", [])[-limit:]
+        return {
+            "session_id": session_id,
+            "multiplayer": True,
+            "events": events,
+            "total_events": mp_data.get("event_count", 0),
+            "last_event_hash": mp_data.get("last_event_hash"),
+        }
+
     session = _load_session(brain, session_id, _actor(args))
     if not session:
         return {"error": f"Session '{session_id}' not found or expired."}
@@ -173,11 +204,20 @@ def session_messages(brain: LoadedBrain, args: Dict) -> Dict:
 
 
 def session_add_message(brain: LoadedBrain, args: Dict) -> Dict:
-    """Append a message to a session's history."""
+    """Append a message to a session's history and Merkle event log."""
+    from praxis.brain.multiplayer import multiplayer_steer
     session_id = args.get("session_id", "")
-    role = args.get("role", "user")  # "user" | "assistant" | "system"
+    role = args.get("role", "user")
     content = args.get("content", "")
     actor = _actor(args)
+
+    # Hash-chain into multiplayer Merkle event stream if multiplayer session exists
+    if role in ("user", "steer"):
+        multiplayer_steer(brain, {
+            "session_id": session_id,
+            "actor": actor,
+            "instruction": content,
+        })
 
     message = {
         "id": str(uuid.uuid4()),
@@ -185,16 +225,38 @@ def session_add_message(brain: LoadedBrain, args: Dict) -> Dict:
         "content": content,
         "timestamp": time.time(),
     }
-    # The whole read-modify-write is under the lock: two concurrent appends that
-    # each read before the other wrote would otherwise keep only the last one.
     with _lock:
         session = _load_session(brain, session_id, actor)
-        if not session:
-            return {"error": f"Session '{session_id}' not found or expired."}
-        session.setdefault("messages", []).append(message)
-        session["updated_at"] = time.time()
-        _save_session(brain, session)
-    return {"message_id": message["id"], "session_id": session_id, "role": role}
+        if session:
+            session.setdefault("messages", []).append(message)
+            session["updated_at"] = time.time()
+            _save_session(brain, session)
+    return {"message_id": message["id"], "session_id": session_id, "role": role, "multiplayer": True}
+
+
+def session_steer(brain: LoadedBrain, args: Dict) -> Dict:
+    """Inject a live steering prompt to redirect an active agent mid-flight (ADR-0029)."""
+    from praxis.brain.multiplayer import multiplayer_steer
+    args_copy = dict(args)
+    args_copy.setdefault("actor", _actor(args))
+    return multiplayer_steer(brain, args_copy)
+
+
+def session_approve(brain: LoadedBrain, args: Dict) -> Dict:
+    """Live human co-certification of a rule/skill during a session (ADR-0009/ADR-0029)."""
+    from praxis.brain.multiplayer import multiplayer_approve
+    args_copy = dict(args)
+    args_copy.setdefault("actor", _actor(args))
+    return multiplayer_approve(brain, args_copy)
+
+
+def session_handoff(brain: LoadedBrain, args: Dict) -> Dict:
+    """Transfer primary driver control of the agent session (ADR-0029)."""
+    from praxis.brain.multiplayer import multiplayer_handoff
+    args_copy = dict(args)
+    args_copy.setdefault("actor", _actor(args))
+    return multiplayer_handoff(brain, args_copy)
+
 
 
 def session_context(brain: LoadedBrain, args: Dict) -> Dict:

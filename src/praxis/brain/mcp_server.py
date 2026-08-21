@@ -193,7 +193,45 @@ _TOOLS = [
             },
         },
     },
+    {
+        "name": "session.steer",
+        "description": "Inject a live steering prompt to redirect an active agent mid-flight (ADR-0029).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "session_id": {"type": "string"},
+                "instruction": {"type": "string", "description": "Steering instruction to redirect the agent."},
+            },
+            "required": ["session_id", "instruction"],
+        },
+    },
+    {
+        "name": "session.approve",
+        "description": "Live human co-certification of a candidate rule or skill during a session (ADR-0009/ADR-0029).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "session_id": {"type": "string"},
+                "skill_name": {"type": "string", "description": "Name of the skill to certify."},
+                "citation_url": {"type": "string", "description": "Source citation URL."},
+            },
+            "required": ["session_id", "skill_name"],
+        },
+    },
+    {
+        "name": "session.handoff",
+        "description": "Transfer primary driver control of an active agent session to another team member (ADR-0029).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "session_id": {"type": "string"},
+                "new_driver": {"type": "string", "description": "Target participant actor ID."},
+            },
+            "required": ["session_id", "new_driver"],
+        },
+    },
 ]
+
 
 
 class BrainMCPServer:
@@ -319,7 +357,7 @@ class BrainMCPServer:
         if name == "governance.reviews":
             return _gov.governance_reviews(self._brain, arguments)
 
-        # Session tools
+        # Session tools — Multiplayer-by-Default (ADR-0029)
         if name == "session.create":
             return _ses.session_create(self._brain, arguments)
         if name == "session.list":
@@ -332,6 +370,13 @@ class BrainMCPServer:
             return _ses.session_add_message(self._brain, arguments)
         if name == "session.context":
             return _ses.session_context(self._brain, arguments)
+        if name == "session.steer":
+            return _ses.session_steer(self._brain, arguments)
+        if name == "session.approve":
+            return _ses.session_approve(self._brain, arguments)
+        if name == "session.handoff":
+            return _ses.session_handoff(self._brain, arguments)
+
 
         raise KeyError(f"Unknown tool: {name}")
 
