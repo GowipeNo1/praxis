@@ -13,9 +13,9 @@ import json
 import re
 import shutil
 import subprocess
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Dict, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 HOUSE_RULES = """\
 ## How to work
@@ -37,6 +37,64 @@ DEFAULT_ALLOWED = ("Bash(git status*)", "Bash(git diff*)", "Bash(git log*)",
                    "Bash(rtk git status*)", "Bash(rtk git diff*)", "Bash(rtk git log*)",
                    "Bash(rtk git add*)", "Bash(rtk git commit*)")
 
+# ── tool profiles: what a run may use without asking ─────────────────────────
+# Headless runs cannot prompt, so anything not allow-listed is denied. A profile
+# names a capability the founder hands the teammate for a run. `mcp` and `ecc`
+# discover the MCP servers this machine has connected (`claude mcp list`) rather
+# than hardcoding plugin names, so whatever the founder installs — ECC, graft,
+# playwright, exa, context7 — the next run can use with no code change.
+PROFILES = {
+    "web": ("WebFetch", "WebSearch"),
+    "scrape": ("Bash(praxis scrape*)", "Bash(rtk praxis scrape*)", "Bash(python -m praxis.main scrape*)",
+               "Bash(../../../.venv/Scripts/python.exe -m praxis.main scrape*)"),
+    "ecc": ("Skill", "Agent", "TodoWrite"),  # the founder's installed skills + subagents, plus every MCP server
+    "mcp": (),                                # every connected MCP server, discovered live
+}
+_PROFILES_WITH_MCP = ("mcp", "ecc")
+
+
+def mcp_servers(list_output: Optional[str] = None) -> List[str]:
+    """Permission prefixes (`mcp__<server>`) of the MCP servers connected on this machine.
+
+    Parses `claude mcp list`. claude.ai connectors (Drive, Notion, …) are skipped:
+    their tool prefix is an opaque id, and they are the founder's personal accounts,
+    not team tooling. A plugin server `plugin:ecc:chrome-devtools` is addressed as
+    `mcp__plugin_ecc_chrome-devtools`, which is how its tools are actually named.
+    """
+    if list_output is None:
+        exe = shutil.which("claude") or "claude"
+        try:
+            list_output = subprocess.run([exe, "mcp", "list"], capture_output=True, text=True,
+                                         encoding="utf-8", errors="replace", timeout=90).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return []
+    prefixes = []
+    for line in list_output.splitlines():
+        name, sep, rest = line.partition(": ")
+        if not sep or " - " not in rest or "Connected" not in rest.rsplit(" - ", 1)[-1]:
+            continue
+        if name.startswith("claude.ai ") or " " in name:
+            continue
+        prefixes.append("mcp__" + name.replace(":", "_"))
+    return prefixes
+
+
+def expand_tools(profiles: Sequence[str], *, mcp_list_output: Optional[str] = None) -> Tuple[List[str], List[str]]:
+    """Profiles → (allow, deny). An MCP server that can publish (github) is denied, not merely omitted."""
+    allow: List[str] = []
+    deny: List[str] = []
+    servers = None
+    for name in profiles:
+        if name not in PROFILES:
+            raise ValueError(f"unknown profile {name!r}; choose from {', '.join(sorted(PROFILES))}")
+        allow += PROFILES[name]
+        if name in _PROFILES_WITH_MCP:
+            if servers is None:
+                servers = mcp_servers(mcp_list_output)
+            for prefix in servers:
+                (deny if "github" in prefix.lower() else allow).append(prefix)
+    return list(dict.fromkeys(allow)), list(dict.fromkeys(deny))
+
 
 @dataclass
 class RunResult:
@@ -52,6 +110,8 @@ class RunResult:
     commits: int = 0
     denials: int = 0
     at: str = ""
+    profiles: List[str] = field(default_factory=list)
+    tools: List[str] = field(default_factory=list)
 
 
 def slug(text: str, n: int = 40) -> str:
@@ -71,11 +131,14 @@ def render_context(context: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def build_brief(task: str, context_md: str, source: str = "") -> str:
+def build_brief(task: str, context_md: str, source: str = "", tools: Sequence[str] = ()) -> str:
     parts = ["# Task", "", task, ""]
     if source:
         parts += [f"Requested in: {source}", ""]
     parts += ["# Team context (from the compiled company brain, every line cited)", "", context_md, "", HOUSE_RULES]
+    if tools:
+        parts += ["", "## Tools you may use without asking", *[f"- {t}" for t in tools],
+                  "Anything else is denied in this non-interactive run: do not stall on it, note it in your report."]
     return "\n".join(parts)
 
 
@@ -127,6 +190,7 @@ def run_headless(
     budget_usd: float = 5.0,
     timeout_s: int = 1800,
     allow: Sequence[str] = (),
+    deny: Sequence[str] = (),
     model: Optional[str] = None,
     claude: Sequence[str] = ("claude",),
 ) -> RunResult:
@@ -137,7 +201,7 @@ def run_headless(
     cmd = [*exe, "-p", "--output-format", "json", "--permission-mode", "acceptEdits",
            "--max-budget-usd", str(budget_usd),
            "--allowedTools", ",".join([*DEFAULT_ALLOWED, *allow]),
-           "--disallowedTools", ",".join(NEVER_ALLOWED)]
+           "--disallowedTools", ",".join([*NEVER_ALLOWED, *deny])]
     if model:
         cmd += ["--model", model]
     try:
@@ -169,17 +233,23 @@ def run_task(
     *,
     source: str = "",
     log_path: Optional[Path] = None,
+    profiles: Sequence[str] = (),
+    allow: Sequence[str] = (),
     **run_kwargs,
 ) -> RunResult:
     """Brief → worktree → headless run → record. Returns the branch even when the run failed."""
+    extra_allow, deny = expand_tools(profiles)
+    allow = [*allow, *extra_allow]
+    tools = [*DEFAULT_ALLOWED, *allow]
     context_md = render_context(server.call_tool("get_context", {"task": task}))
-    brief = build_brief(task, context_md, source)
+    brief = build_brief(task, context_md, source, tools=tools)
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     branch = f"praxis/{slug(task)}-{stamp}"
     base_sha = _git(repo, "rev-parse", "HEAD")
     worktree = worktree_add(repo, branch)
-    result = run_headless(brief, worktree, **run_kwargs)
+    result = run_headless(brief, worktree, allow=allow, deny=deny, **run_kwargs)
     result.task, result.source, result.branch, result.worktree = task, source, branch, str(worktree)
+    result.profiles, result.tools = list(profiles), tools
     commit_leftovers(worktree, task, result.report)
     result.commits = commits_ahead(worktree, base_sha)
     result.at = datetime.datetime.now(datetime.timezone.utc).isoformat()

@@ -23,6 +23,9 @@ dependencies = [
 # ADR-0018 hardware-key signatures. In `dev` too, so the signing suite runs in CI
 # rather than silently skipping.
 hardware = ["fido2>=1.1"]
+# Crawl4AI (Apache-2.0) + trafilatura (Apache-2.0): `praxis scrape`. Licenses read
+# from the repos on 2026-09-26; firecrawl (AGPL-3.0) was considered and excluded.
+scrape = ["crawl4ai>=0.7", "trafilatura>=2.0"]
 dev = ["pytest>=7.0", "fido2>=1.1"]
 code = ["tree-sitter-language-pack>=1.13"]
 

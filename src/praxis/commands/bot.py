@@ -30,6 +30,7 @@ _REPO_PATH = typer.Option(None, "--repo-path", help="Local clone a teammate work
 _BUDGET = typer.Option(5.0, "--budget", help="Max USD per teammate run.")
 _TIMEOUT = typer.Option(1800, "--timeout", help="Max seconds per teammate run.")
 _ALLOW = typer.Option(None, "--allow", help='Extra tools a run may use without prompting, e.g. "Bash(pytest*)".')
+_PROFILE = typer.Option(None, "--profile", help="Tool profile for runs (repeatable): web, scrape, ecc, mcp.")
 
 
 def _server():
@@ -66,10 +67,11 @@ def do(
     budget: float = _BUDGET,
     timeout: int = _TIMEOUT,
     allow: Optional[List[str]] = _ALLOW,
+    profile: Optional[List[str]] = _PROFILE,
 ) -> None:
     """Hand one task to a teammate: fresh branch in this repo, headless run, report. Never pushes."""
     result = _tm.run_task(_server(), task, repo_path.resolve(), log_path=_runs_log(),
-                          budget_usd=budget, timeout_s=timeout, allow=allow or [])
+                          budget_usd=budget, timeout_s=timeout, allow=allow or [], profiles=profile or [])
     typer.echo(_tm.render_report(result))
     typer.echo(f"\nReview it:  git -C {result.worktree} log --stat", err=True)
     raise typer.Exit(0 if result.ok else 1)
@@ -83,12 +85,14 @@ def ui(
     budget: float = _BUDGET,
     timeout: int = _TIMEOUT,
     allow: Optional[List[str]] = _ALLOW,
+    profile: Optional[List[str]] = _PROFILE,
 ) -> None:
     """Open the local web UI: ask, sweep evidence, think with a local model, hand work to a teammate."""
     from praxis.brain.ui_server import serve
 
     serve(_server(), port=port, repo_path=repo_path.resolve() if repo_path else None, model=model,
-          runs_log=_runs_log(), run_kwargs={"budget_usd": budget, "timeout_s": timeout, "allow": allow or []})
+          runs_log=_runs_log(), run_kwargs={"budget_usd": budget, "timeout_s": timeout, "allow": allow or [],
+                                            "profiles": profile or []})
 
 
 @app.command()
@@ -104,6 +108,7 @@ def watch(
     budget: float = _BUDGET,
     timeout: int = _TIMEOUT,
     allow: Optional[List[str]] = _ALLOW,
+    profile: Optional[List[str]] = _PROFILE,
 ) -> None:
     """Poll a repo's new issue/PR comments: answer `@praxis <question>`, run `@praxis do: <task>`."""
     from praxis.connectors.github_threads import GITHUB_API, _get
@@ -130,7 +135,7 @@ def watch(
             source = f"https://github.com/{repo}/issues/{number}"
             if mention["kind"] == "do":
                 body = _run(server, mention["question"], repo, repo_path, source, base, reply, token,
-                            budget, timeout, allow or [])
+                            budget, timeout, allow or [], profile or [])
             else:
                 body = _bot.render(mention["question"],
                                    server.call_tool("ask", {"question": mention["question"]}), model)
@@ -147,11 +152,11 @@ def watch(
         time.sleep(interval)
 
 
-def _run(server, task, repo, repo_path, source, base, reply, token, budget, timeout, allow) -> str:
+def _run(server, task, repo, repo_path, source, base, reply, token, budget, timeout, allow, profiles=()) -> str:
     if repo_path is None:
         return "I can answer questions here, but running tasks needs `praxis bot watch --repo-path <clone>`."
     result = _tm.run_task(server, task, repo_path.resolve(), source=source, log_path=_runs_log(),
-                          budget_usd=budget, timeout_s=timeout, allow=allow)
+                          budget_usd=budget, timeout_s=timeout, allow=allow, profiles=list(profiles))
     body = _tm.render_report(result)
     if reply and result.ok and result.commits:
         url = _tm.push_and_open_pr(repo, result, base, token)
