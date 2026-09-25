@@ -74,8 +74,8 @@ successor, and a gate — without a second agent runtime.
 
 - One person can keep several named bots working in parallel from one page, approve
   what ships, and have each bot get slightly better at *this* team's work every run.
-- **Not built, said plainly:** teach-by-demonstration (recording a session); a bot that
-  runs while the machine is off; any cross-machine sharing of bots. Threads are kept
+- **Not built, said plainly:** a bot that runs while the machine is off; any cross-machine
+  sharing of bots. (Teach-by-demonstration: see the amendment below.) Threads are kept
   in the founder's browser; run records outlive the daemon, thread prose does not.
 
 ## Enforcement points
@@ -86,3 +86,18 @@ successor, and a gate — without a second agent runtime.
   budget cap are unchanged on the streaming path.
 - `tests/test_ui_server.py`: approve is a POST behind the `X-Praxis` header; a run with
   commits lands in `review`, never `shipped`, without it.
+
+## Amendment (2026-09-26) — teach by watching
+
+8. **A bot watches the founder's own Claude Code sessions.** Every session is already a
+   transcript (`~/.claude/projects/<project>/<session>.jsonl`). *Watch* records a start
+   time; the founder does the workflow once in a `claude` session; *Stop* reads only what
+   was written inside that window — the founder's prompts and the tool calls that did the
+   work — and distills them into numbered steps (`src/praxis/brain/watch.py`). Looking-around
+   calls (reads, greps, `ls`, `git status`) are dropped; sidechains and bot runs are never a
+   source. **No model infers anything: the playbook is what the founder did.** The founder
+   edits the steps, then they become a routine (§5). A past session can be picked the same
+   way. Nothing leaves the machine.
+
+Enforcement: `tests/test_watch.py` — prompts and working calls become steps, noise does not;
+bot-run sessions are excluded; a watch window keeps only entries inside it.

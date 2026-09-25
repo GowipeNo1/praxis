@@ -214,6 +214,11 @@ details.sweep summary::-webkit-details-marker{display:none}
 .teach{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px;transition:all .25s var(--spring)}
 .teach svg{width:15px;height:15px}
 .teach:hover{color:var(--text);border-color:var(--line-2);transform:translateY(-1px)}
+.teach.rec{border-color:rgba(255,92,92,.5);color:var(--text);background:rgba(255,92,92,.06)}
+.teach.rec .rd{width:8px;height:8px;border-radius:50%;background:var(--bad);animation:pulse-red 1.2s infinite}
+.teach .wt{font-variant-numeric:tabular-nums;color:var(--muted)}
+.blob.watching::before,.blob.watching::after{animation:none;transform:scaleY(1.3)}
+@keyframes pulse-red{0%{box-shadow:0 0 0 0 rgba(255,92,92,.6)}70%{box-shadow:0 0 0 6px rgba(255,92,92,0)}100%{box-shadow:0 0 0 0 rgba(255,92,92,0)}}
 .send{margin-left:auto;width:36px;height:36px;border-radius:50%;background:var(--surface-3);color:var(--faint);display:grid;place-items:center;transition:all .25s var(--spring);transform:scale(.92)}
 .send svg{width:18px;height:18px;transition:transform .25s var(--spring)}
 .send.ready{background:var(--accent);color:var(--bg);transform:scale(1)}
@@ -302,6 +307,7 @@ dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:var(--
             <button class="mode" id="mThink" title="Phrase the answer with a local model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1.1 2.1h4.8c.1-.9.5-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></svg>Think</button>
           </div>
           <button class="teach" id="teachBtn" title="Show it how it's done: write the steps once, it repeats them on a schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>Teach</button>
+          <button class="teach" id="watchBtn" title="Follow along: press, do the workflow once in a claude session, press again — what you did becomes a playbook"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>Watch</button>
           <button class="send" id="send" disabled title="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
         </div>
       </div>
@@ -329,6 +335,8 @@ dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:var(--
 <dialog id="tdlg">
   <h3>Show <span id="tBot">the bot</span> how it's done</h3>
   <p class="sub">Write the steps once. It becomes a playbook the bot runs on a schedule, and every run comes back for your review.</p>
+  <label>From a past session (optional)</label><select id="tFrom"><option value="">— start from scratch —</option></select>
+  <div class="sub" id="tNote" style="margin:6px 0 0"></div>
   <label>Playbook name</label><input id="tName" placeholder="Weekly reporting">
   <label>Steps — one per line</label><textarea id="tSteps" rows="5" placeholder="Pull this week's numbers from data/metrics.csv&#10;Compare with last week&#10;Write reports/weekly-<date>.md with the three biggest changes"></textarea>
   <label>How often</label>
@@ -370,6 +378,7 @@ async function boot(){
   await Promise.all([loadBots(), loadRoutines()]);
   select(load('praxis.selected', 'brain'));
   refreshConnected();
+  loadWatches();
   poll();
 }
 async function loadBots(){ bots = await fetch('/api/bots').then(r => r.json()); renderRoster(); }
@@ -446,10 +455,12 @@ function select(id){
   $('dock').classList.toggle('hidden', selected === 'explore');
   $('modes').style.display = bot ? 'none' : '';
   $('teachBtn').style.display = bot ? '' : 'none';
+  $('watchBtn').style.display = bot ? '' : 'none';
   $('q').placeholder = bot ? `Give ${bot.name} a task…` : 'What do you want to know?';
   $('hint').textContent = bot ? 'Runs on your subscription in a fresh branch. Nothing is pushed until you approve it.' : '';
   const t = $('thread'); t.classList.remove('enter'); void t.offsetWidth; t.classList.add('enter'); t.classList.toggle('wide', selected === 'explore');
   if (selected === 'explore') renderExplore(); else renderThread();
+  renderWatch();
   onInput(); if (selected !== 'explore') $('q').focus();
 }
 function renderThread(){
@@ -638,7 +649,56 @@ async function send(){
 }
 
 // ── teach ──────────────────────────────────────────────────────────────
-$('teachBtn').onclick = () => { const bot = botBySlug(selected); if (!bot) return; $('tBot').textContent = bot.name; $('tName').value = ''; $('tSteps').value = ''; $('tdlg').showModal(); $('tName').focus(); };
+async function openTeach(bot, name = '', steps = [], note = ''){
+  $('tBot').textContent = bot.name; $('tName').value = name; $('tSteps').value = steps.join('\n'); $('tNote').textContent = note;
+  const sel = $('tFrom'); sel.innerHTML = '<option value="">— start from scratch —</option>';
+  $('tdlg').showModal(); (name ? $('tSteps') : $('tName')).focus();
+  try {
+    const sessions = await fetch('/api/sessions?limit=12').then(r => r.json());
+    sel.innerHTML += sessions.map(s => `<option value="${esc(s.id)}">${esc(s.project)} · ${esc((s.first_prompt || '(no prompt)').slice(0, 70))} · ${s.actions} actions</option>`).join('');
+  } catch {}
+}
+$('teachBtn').onclick = () => { const bot = botBySlug(selected); if (bot) openTeach(bot); };
+$('tFrom').onchange = async e => {
+  if (!e.target.value) return;
+  try {
+    const out = await fetch(`/api/sessions/${e.target.value}/playbook`).then(r => r.json());
+    if (out.error) throw new Error(out.error);
+    $('tName').value = $('tName').value || out.name; $('tSteps').value = out.steps.join('\n');
+    $('tNote').textContent = `From that session · ${out.sessions[0].actions} actions. Edit anything before teaching.`;
+  } catch (err) { toast(err.message); }
+};
+
+// ── watch: teach by watching ───────────────────────────────────────────
+let watches = {}, watchTimer = null;
+async function loadWatches(){
+  try { const list = await fetch('/api/watch').then(r => r.json()); watches = Object.fromEntries(list.map(w => [w.bot, w])); } catch {}
+  renderWatch();
+}
+function renderWatch(){
+  const bot = botBySlug(selected), btn = $('watchBtn'); if (!bot || !btn) return;
+  const w = watches[bot.name];
+  btn.classList.toggle('rec', !!w);
+  btn.innerHTML = w ? `<span class="rd"></span>Watching <span class="wt" id="wt">0:00</span> · Stop`
+                    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5" fill="currentColor" stroke="none"/></svg>Watch`;
+  const blob = $('who').querySelector('.blob'); if (blob) blob.classList.toggle('watching', !!w);
+  clearInterval(watchTimer);
+  if (w) watchTimer = setInterval(() => { const el = $('wt'); if (!el) return; const sec = Math.max(0, Math.floor((Date.now() - Date.parse(w.started)) / 1000)); el.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }, 500);
+}
+$('watchBtn').onclick = async () => {
+  const bot = botBySlug(selected); if (!bot) return;
+  try {
+    if (watches[bot.name]) {
+      const out = await post('/api/watch/stop', {bot: bot.name}); delete watches[bot.name]; renderWatch();
+      if (!out.steps.length) return toast("I didn't see a session. Start one with `claude` in the repo, do the workflow, then press Stop.");
+      const actions = out.sessions.reduce((a, x) => a + x.actions, 0);
+      openTeach(bot, out.name, out.steps, `Watched ${out.sessions.length} session${out.sessions.length === 1 ? '' : 's'} · ${actions} action${actions === 1 ? '' : 's'}. Edit anything before teaching.`);
+    } else {
+      const w = await post('/api/watch/start', {bot: bot.name}); watches[bot.name] = w; renderWatch();
+      toast(`${bot.name} is watching — do the workflow once in a claude session, then press Stop`);
+    }
+  } catch (e) { toast(e.message); }
+};
 $('tCancel').onclick = () => $('tdlg').close();
 $('tSave').onclick = async () => {
   const bot = botBySlug(selected); if (!bot) return;

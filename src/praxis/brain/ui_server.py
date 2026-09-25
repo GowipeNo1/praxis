@@ -37,6 +37,7 @@ from urllib.parse import parse_qs, urlparse
 from praxis.brain import bot as _bot
 from praxis.brain import bots as _bots
 from praxis.brain import teammate as _tm
+from praxis.brain import watch as _watch
 
 UI_DIR = Path(__file__).parent / "ui"
 OLLAMA_TAGS = "http://127.0.0.1:11434/api/tags"
@@ -102,6 +103,8 @@ class UIState:
         self._bot_locks: Dict[str, threading.Lock] = {}
         self._connected: Optional[Dict[str, Any]] = None
         self._connected_at = 0.0
+        self.watches: Dict[str, Dict[str, Any]] = {}  # bot name → {"started": iso}
+        self.transcripts_root: Optional[Path] = None  # tests point this at a temp dir
 
     # ── brain ──────────────────────────────────────────────────────────────
     def brain_info(self) -> Dict[str, Any]:
@@ -267,6 +270,52 @@ class UIState:
             out["run"] = self.start_run(task, bot=bot, source=f"playbook {name.strip()} (first run)")
         return out
 
+    # ── teach by watching ──────────────────────────────────────────────────
+    def _bot_session_ids(self) -> set:
+        """Sessions that were bots working, not the founder — never a playbook source."""
+        ids = {(r.get("result") or {}).get("session_id") for r in self.runs.values()}
+        if self.runs_log and self.runs_log.exists():
+            for line in self.runs_log.read_text(encoding="utf-8", errors="replace").splitlines():
+                try:
+                    ids.add(json.loads(line).get("session_id"))
+                except (ValueError, AttributeError):
+                    continue
+        return {i for i in ids if i}
+
+    def sessions(self, limit: int = 15) -> List[Dict[str, Any]]:
+        return _watch.list_sessions(limit=limit, exclude_ids=self._bot_session_ids(), root=self.transcripts_root)
+
+    def playbook_from_session(self, session_id: str) -> Dict[str, Any]:
+        path = _watch.find_session(session_id, root=self.transcripts_root)
+        if not path or session_id in self._bot_session_ids():
+            raise ValueError("no such session")
+        session = _watch.parse_session(path)
+        name, steps = _watch.distill([session])
+        return {"name": name, "steps": steps, "sessions": [{"id": session["id"], "project": Path(session["cwd"]).name if session["cwd"] else "",
+                                                             "actions": sum(1 for st in session["steps"] if st["kind"] == "action")}]}
+
+    def start_watch(self, bot: str) -> Dict[str, Any]:
+        if not self.bots.get(bot):
+            raise ValueError(f"no bot named {bot!r}")
+        name = self.bots.get(bot).name
+        self.watches[name] = {"bot": name, "started": _now()}
+        return self.watches[name]
+
+    def stop_watch(self, bot: str) -> Dict[str, Any]:
+        name = self.bots.get(bot).name if self.bots.get(bot) else bot
+        watch = self.watches.pop(name, None)
+        if not watch:
+            raise ValueError(f"{name} was not watching")
+        since = datetime.datetime.fromisoformat(watch["started"])
+        seen = _watch.list_sessions(limit=20, exclude_ids=self._bot_session_ids(), root=self.transcripts_root, modified_since=since)
+        parsed = [_watch.parse_session(_watch.find_session(s["id"], root=self.transcripts_root), since=since) for s in seen]
+        parsed = [ps for ps in parsed if ps["steps"]]
+        parsed.sort(key=lambda ps: ps["started"] or "")
+        pb_name, steps = _watch.distill(parsed) if parsed else ("", [])
+        return {"bot": name, "started": watch["started"], "stopped": _now(), "name": pb_name, "steps": steps,
+                "sessions": [{"id": ps["id"], "project": Path(ps["cwd"]).name if ps["cwd"] else "",
+                              "actions": sum(1 for st in ps["steps"] if st["kind"] == "action")} for ps in parsed]}
+
     # ── routines ───────────────────────────────────────────────────────────
     def add_routine(self, bot: str, task: str, every: str) -> Dict[str, Any]:
         if not self.bots.get(bot):
@@ -344,6 +393,15 @@ class Handler(BaseHTTPRequestHandler):
             self._json([asdict(r) for r in self.state.routines.list()])
         elif url.path == "/api/catalog":
             self._json({"categories": list(_bots.CATEGORIES), "bots": self.state.catalog()})
+        elif url.path == "/api/sessions":
+            self._json(self.state.sessions(int((q.get("limit") or ["15"])[0])))
+        elif parts[:2] == ["api", "sessions"] and parts[3:] == ["playbook"]:
+            try:
+                self._json(self.state.playbook_from_session(parts[2]))
+            except ValueError as exc:
+                self._json({"error": str(exc)}, 404)
+        elif url.path == "/api/watch":
+            self._json(list(self.state.watches.values()))
         elif url.path == "/api/connected":
             self._json(self.state.connected())
         else:
@@ -363,6 +421,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(self.state.start_run(str(body.get("task", "")), body.get("bot") or None), 202)
             if parts == ["api", "bots"] and body.get("template"):
                 return self._json(self.state.add_from_template(str(body["template"]), with_routine=bool(body.get("with_routine"))), 201)
+            if parts == ["api", "watch", "start"]:
+                return self._json(self.state.start_watch(str(body.get("bot", ""))), 201)
+            if parts == ["api", "watch", "stop"]:
+                return self._json(self.state.stop_watch(str(body.get("bot", ""))))
             if parts == ["api", "teach"]:
                 return self._json(self.state.teach(str(body.get("bot", "")), str(body.get("name", "")),
                                                    [str(x) for x in body.get("steps") or []], str(body.get("every", "weekly")),
