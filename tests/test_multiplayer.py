@@ -122,6 +122,8 @@ def test_sessions_multiplayer_default_integration(mock_brain):
     assert "event_hash" in steer_res
 
     # Messages/events retrieval
-    msgs_res = session_messages(mock_brain, {"session_id": session_id})
+    # actor is required: the session belongs to prabhakaran, and an actor who
+    # neither owns nor participates in it must not see it (test_sessions_outside_seal).
+    msgs_res = session_messages(mock_brain, {"session_id": session_id, "actor": "prabhakaran"})
     assert msgs_res["multiplayer"] is True
     assert "events" in msgs_res

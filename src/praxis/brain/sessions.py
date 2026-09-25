@@ -82,6 +82,25 @@ def _load_session(brain: LoadedBrain, session_id: str, actor: str) -> Optional[D
     return data
 
 
+def _load_multiplayer(brain: LoadedBrain, session_id: str, actor: str) -> Optional[Dict]:
+    """Read the multiplayer record for a session the actor takes part in.
+
+    Same rule as `_load_session`: someone else's session is invisible, not
+    merely forbidden. Without this the ADR-0029 multiplayer branch handed every
+    session to every caller, which on the shared gateway (one unpack dir for all
+    members) is a cross-member leak."""
+    from praxis.brain.multiplayer import multiplayer_get
+
+    mp = multiplayer_get(brain, {"session_id": session_id})
+    if mp.get("error"):
+        return None
+    if actor == mp.get("created_by"):
+        return mp
+    if any(p.get("actor") == actor for p in mp.get("participants", [])):
+        return mp
+    return None
+
+
 def _save_session(brain: LoadedBrain, session: Dict) -> None:
     """Atomic write: temp sibling then `os.replace` (atomic on POSIX and
     Windows), so a concurrent reader never sees a torn file. Callers hold
@@ -160,13 +179,13 @@ def session_list(brain: LoadedBrain, args: Dict) -> Dict:
 
 def session_get(brain: LoadedBrain, args: Dict) -> Dict:
     """Get metadata and presence details for a specific session."""
-    from praxis.brain.multiplayer import multiplayer_get
     session_id = args.get("session_id", "")
-    mp_data = multiplayer_get(brain, args)
-    if not mp_data.get("error"):
+    actor = _actor(args)
+    mp_data = _load_multiplayer(brain, session_id, actor)
+    if mp_data:
         return mp_data
 
-    session = _load_session(brain, session_id, _actor(args))
+    session = _load_session(brain, session_id, actor)
     if not session:
         return {"error": f"Session '{session_id}' not found or expired."}
     return {
@@ -182,25 +201,28 @@ def session_get(brain: LoadedBrain, args: Dict) -> Dict:
 
 def session_messages(brain: LoadedBrain, args: Dict) -> Dict:
     """Return the full event and message history for a session."""
-    from praxis.brain.multiplayer import multiplayer_get
     session_id = args.get("session_id", "")
     limit = int(args.get("limit", 50))
-    mp_data = multiplayer_get(brain, args)
-    if not mp_data.get("error"):
-        events = mp_data.get("events", [])[-limit:]
-        return {
-            "session_id": session_id,
-            "multiplayer": True,
-            "events": events,
-            "total_events": mp_data.get("event_count", 0),
-            "last_event_hash": mp_data.get("last_event_hash"),
-        }
-
-    session = _load_session(brain, session_id, _actor(args))
-    if not session:
+    actor = _actor(args)
+    session = _load_session(brain, session_id, actor)
+    mp_data = _load_multiplayer(brain, session_id, actor)
+    if session is None and mp_data is None:
         return {"error": f"Session '{session_id}' not found or expired."}
-    msgs = session.get("messages", [])[-limit:]
-    return {"session_id": session_id, "messages": msgs, "total": len(session.get("messages", []))}
+
+    # `messages`/`total` are the contract; multiplayer events are added
+    # alongside them, never instead of them.
+    msgs = (session or {}).get("messages", [])
+    result = {"session_id": session_id, "messages": msgs[-limit:], "total": len(msgs)}
+    if mp_data:
+        result.update(
+            {
+                "multiplayer": True,
+                "events": mp_data.get("events", [])[-limit:],
+                "total_events": mp_data.get("event_count", 0),
+                "last_event_hash": mp_data.get("last_event_hash"),
+            }
+        )
+    return result
 
 
 def session_add_message(brain: LoadedBrain, args: Dict) -> Dict:
@@ -210,6 +232,12 @@ def session_add_message(brain: LoadedBrain, args: Dict) -> Dict:
     role = args.get("role", "user")
     content = args.get("content", "")
     actor = _actor(args)
+
+    # Scope before writing anything: an actor who neither owns the session nor
+    # participates in it must not append a message *or* a Merkle event.
+    mp_data = _load_multiplayer(brain, session_id, actor)
+    if mp_data is None and _load_session(brain, session_id, actor) is None:
+        return {"error": f"Session '{session_id}' not found or expired."}
 
     # Hash-chain into multiplayer Merkle event stream if multiplayer session exists
     if role in ("user", "steer"):
