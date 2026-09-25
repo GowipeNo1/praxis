@@ -108,7 +108,9 @@ class TestTools:
         assert "governance.skill_drift" in names
         # Sprint 55: session tools
         assert {"session.create", "session.list", "session.get", "session.messages", "session.add_message", "session.context"}.issubset(names)
-        assert len(names) == 16
+        # ADR-0029: multiplayer session tools
+        assert {"session.steer", "session.approve", "session.handoff"}.issubset(names)
+        assert len(names) == 19
 
     def test_search_finds_matching_claim(self, brain):
         server = BrainMCPServer(brain)
@@ -209,8 +211,8 @@ class TestJsonRpcFraming:
     def test_tools_list(self, brain):
         server = BrainMCPServer(brain)
         resp = server.handle_request({"jsonrpc": "2.0", "method": "tools/list", "id": 2})
-        # 4 original + 4 governance + 6 session = 14
-        assert len(resp["result"]["tools"]) == 16
+        # 5 core + 5 governance + 6 session + 3 multiplayer (ADR-0029) = 19
+        assert len(resp["result"]["tools"]) == 19
 
     def test_tools_call_wraps_result_as_text_content(self, brain):
         server = BrainMCPServer(brain)
