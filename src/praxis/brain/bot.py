@@ -31,6 +31,17 @@ def extract_question(body: str, handle: str = DEFAULT_HANDLE) -> Optional[str]:
     return question or None
 
 
+_DO_PREFIX = re.compile(r"^do\s*:\s*", re.IGNORECASE)
+
+
+def classify(text: str) -> tuple:
+    """`do: <task>` is work for a teammate (ADR-0030); anything else is a question."""
+    match = _DO_PREFIX.match(text)
+    if match and text[match.end():].strip():
+        return "do", text[match.end():].strip()
+    return "ask", text
+
+
 def find_mentions(comments: Iterable[Dict[str, Any]], handle: str, seen: Iterable[int]) -> List[Dict]:
     """New comments that tag the bot, oldest first. Bots (including us) never trigger."""
     seen_ids = set(seen)
@@ -40,9 +51,11 @@ def find_mentions(comments: Iterable[Dict[str, Any]], handle: str, seen: Iterabl
         question = extract_question(comment.get("body") or "", handle)
         if comment.get("id") in seen_ids or question is None or user.get("type") == "Bot":
             continue
+        kind, text = classify(question)
         found.append({
             "id": comment.get("id"),
-            "question": question,
+            "kind": kind,
+            "question": text,
             "author": user.get("login", ""),
             "issue_url": comment.get("issue_url", ""),
         })

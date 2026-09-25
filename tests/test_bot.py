@@ -41,6 +41,20 @@ def test_find_mentions_skips_seen_and_bots():
     assert found[0]["question"] == "who approves migrations?"
 
 
+def test_do_mentions_are_work_everything_else_is_a_question():
+    comments = [
+        {"id": 1, "body": "@praxis do: add a --json flag to verify", "user": {"login": "ann", "type": "User"}, "issue_url": "x/7"},
+        {"id": 2, "body": "@praxis DO :  fix the flaky test", "user": {"login": "ann", "type": "User"}, "issue_url": "x/7"},
+        {"id": 3, "body": "@praxis do we require reviews?", "user": {"login": "ann", "type": "User"}, "issue_url": "x/7"},
+        {"id": 4, "body": "@praxis do:", "user": {"login": "ann", "type": "User"}, "issue_url": "x/7"},
+    ]
+    found = {m["id"]: (m["kind"], m["question"]) for m in bot.find_mentions(comments, "@praxis", seen=())}
+    assert found[1] == ("do", "add a --json flag to verify")
+    assert found[2] == ("do", "fix the flaky test")
+    assert found[3] == ("ask", "do we require reviews?")
+    assert found[4][0] == "ask"  # an empty task is not work; it gets the honest refusal path
+
+
 def test_reply_quotes_claim_verbatim_with_permalink(tmp_path):
     server = _brain(tmp_path)
     reply = bot.render("who approves schema migrations?", server.call_tool("ask", {"question": "who approves schema migrations?"}))

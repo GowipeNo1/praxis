@@ -1,0 +1,199 @@
+"""AI teammate — a headless Claude Code run that takes a task and comes back with a branch (ADR-0030).
+
+The engine is the founder's own Claude subscription (`claude -p`), not a custom agent
+loop. This module only: writes the brief (task + cited brain context + house rules),
+gives the run a fresh git worktree on its own branch, caps money and time, forbids
+`git push` at the CLI boundary, and records what happened. Finished work is a branch a
+named human reviews and merges — certification is the merge, no new mechanism.
+"""
+from __future__ import annotations
+
+import datetime
+import json
+import re
+import shutil
+import subprocess
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any, Dict, Optional, Sequence
+
+HOUSE_RULES = """\
+## How to work
+- You are a teammate on this repo, working alone on the branch you are already on. Do the whole task.
+- Read the team context above before touching code; it is the certified rules of this team, with evidence.
+- Run the repo's tests before you finish. Commit your work on this branch with a clear message.
+- Never push, never open PRs, never touch other branches — the harness does that after a human looks.
+- Finish with a short report: what you did, what you verified, and what you could not do and why.
+"""
+
+NEVER_ALLOWED = ("Bash(git push*)", "Bash(gh pr*)", "Bash(gh release*)")
+DEFAULT_ALLOWED = ("Bash(git status*)", "Bash(git diff*)", "Bash(git log*)",
+                   "Bash(git add*)", "Bash(git commit*)")
+
+
+@dataclass
+class RunResult:
+    ok: bool
+    report: str
+    task: str = ""
+    source: str = ""
+    branch: str = ""
+    worktree: str = ""
+    session_id: str = ""
+    turns: int = 0
+    cost_usd: float = 0.0
+    commits: int = 0
+    denials: int = 0
+    at: str = ""
+
+
+def slug(text: str, n: int = 40) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:n] or "task"
+
+
+def render_context(context: Dict[str, Any]) -> str:
+    """`get_context` output → cited markdown. Empty context is said, not hidden."""
+    claims = context.get("claims") or []
+    if not claims:
+        return "_The compiled brain has no certified context for this task; work from the repo itself._"
+    lines = []
+    for c in claims:
+        cite = c.get("citation") or {}
+        link = f" — {cite['markdown_link']}" if cite.get("markdown_link") else ""
+        lines.append(f"- {c.get('statement', '')}{link}")
+    return "\n".join(lines)
+
+
+def build_brief(task: str, context_md: str, source: str = "") -> str:
+    parts = ["# Task", "", task, ""]
+    if source:
+        parts += [f"Requested in: {source}", ""]
+    parts += ["# Team context (from the compiled company brain, every line cited)", "", context_md, "", HOUSE_RULES]
+    return "\n".join(parts)
+
+
+def _git(cwd: Path, *args: str) -> str:
+    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def worktree_add(repo: Path, branch: str, base: str = "HEAD") -> Path:
+    """A fresh worktree on a fresh branch, under the repo's own .claude/worktrees."""
+    path = repo / ".claude" / "worktrees" / branch.replace("/", "-")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Keep the parent checkout's status clean without touching its .gitignore.
+    exclude = Path(_git(repo, "rev-parse", "--git-common-dir")) / "info" / "exclude"
+    if not exclude.is_absolute():
+        exclude = repo / exclude
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    if ".claude/worktrees/" not in (exclude.read_text(encoding="utf-8") if exclude.exists() else ""):
+        with exclude.open("a", encoding="utf-8") as fh:
+            fh.write("\n.claude/worktrees/\n")
+    _git(repo, "worktree", "add", "-b", branch, str(path), base)
+    return path
+
+
+def commits_ahead(worktree: Path, base_sha: str) -> int:
+    return int(_git(worktree, "rev-list", "--count", f"{base_sha}..HEAD") or 0)
+
+
+def run_headless(
+    brief: str,
+    cwd: Path,
+    *,
+    budget_usd: float = 5.0,
+    timeout_s: int = 1800,
+    allow: Sequence[str] = (),
+    model: Optional[str] = None,
+    claude: Sequence[str] = ("claude",),
+) -> RunResult:
+    """One `claude -p` run over the brief. Timeouts and errors are results, never raises."""
+    exe = list(claude)
+    if len(exe) == 1 and not Path(exe[0]).exists():
+        exe = [shutil.which(exe[0]) or exe[0]]
+    cmd = [*exe, "-p", "--output-format", "json", "--permission-mode", "acceptEdits",
+           "--max-budget-usd", str(budget_usd),
+           "--allowedTools", ",".join([*DEFAULT_ALLOWED, *allow]),
+           "--disallowedTools", ",".join(NEVER_ALLOWED)]
+    if model:
+        cmd += ["--model", model]
+    try:
+        proc = subprocess.run(cmd, cwd=cwd, input=brief, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        return RunResult(ok=False, report=f"timed out after {timeout_s}s")
+    except OSError as exc:
+        return RunResult(ok=False, report=f"could not start claude: {exc}")
+    try:
+        out = json.loads(proc.stdout)
+    except json.JSONDecodeError:
+        tail = (proc.stderr or proc.stdout)[-800:]
+        return RunResult(ok=False, report=f"claude exited {proc.returncode} without a JSON result:\n{tail}")
+    return RunResult(
+        ok=not out.get("is_error", False) and proc.returncode == 0,
+        report=str(out.get("result", "")),
+        session_id=out.get("session_id", ""),
+        turns=int(out.get("num_turns", 0) or 0),
+        cost_usd=float(out.get("total_cost_usd", 0) or 0),
+        denials=len(out.get("permission_denials") or []),
+    )
+
+
+def run_task(
+    server,
+    task: str,
+    repo: Path,
+    *,
+    source: str = "",
+    log_path: Optional[Path] = None,
+    **run_kwargs,
+) -> RunResult:
+    """Brief → worktree → headless run → record. Returns the branch even when the run failed."""
+    context_md = render_context(server.call_tool("get_context", {"task": task}))
+    brief = build_brief(task, context_md, source)
+    stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
+    branch = f"praxis/{slug(task)}-{stamp}"
+    base_sha = _git(repo, "rev-parse", "HEAD")
+    worktree = worktree_add(repo, branch)
+    result = run_headless(brief, worktree, **run_kwargs)
+    result.task, result.source, result.branch, result.worktree = task, source, branch, str(worktree)
+    result.commits = commits_ahead(worktree, base_sha)
+    result.at = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    if log_path is not None:
+        record_run(result, log_path)
+    return result
+
+
+def record_run(result: RunResult, log_path: Path) -> None:
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with log_path.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(asdict(result)) + "\n")
+
+
+def render_report(result: RunResult) -> str:
+    status = "finished" if result.ok else "FAILED"
+    head = f"**Teammate run {status}** — branch `{result.branch}`, {result.commits} commit(s), " \
+           f"{result.turns} turn(s), ${result.cost_usd:.2f}"
+    if result.denials:
+        head += f", {result.denials} tool call(s) denied (allow-list them with --allow)"
+    return f"{head}\n\n{result.report.strip()}\n\n_session {result.session_id}_" if result.session_id \
+        else f"{head}\n\n{result.report.strip()}"
+
+
+def push_and_open_pr(repo_slug: str, result: RunResult, base: str, token: str) -> str:
+    """Push the run's branch and open the PR. Called only on explicit --reply. Returns the PR URL."""
+    import urllib.request
+
+    _git(Path(result.worktree), "push", "-u", "origin", result.branch)
+    body = json.dumps({
+        "title": f"praxis: {result.task[:70]}",
+        "head": result.branch,
+        "base": base,
+        "body": render_report(result) + (f"\n\nRequested in {result.source}" if result.source else ""),
+    }).encode()
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{repo_slug}/pulls", data=body, method="POST",
+        headers={"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}",
+                 "Content-Type": "application/json", "User-Agent": "praxis-bot",
+                 "X-GitHub-Api-Version": "2022-11-28"})
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        return json.loads(resp.read().decode("utf-8")).get("html_url", "")

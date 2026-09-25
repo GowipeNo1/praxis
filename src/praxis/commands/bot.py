@@ -1,12 +1,12 @@
-"""praxis bot — Eldrion's @grok: tag the company brain in a thread, get a cited answer.
+"""praxis bot — Eldrion's @grok, and the teammate behind it (ADR-0030).
 
-    praxis bot ask "who approves a migration?"            # one-shot, from the local brain
-    praxis bot watch owner/repo                           # print replies to new @praxis mentions
-    praxis bot watch owner/repo --reply                   # actually post them (needs GITHUB_TOKEN)
-    PRAXIS_BOT_MODEL=gemma4:31b praxis bot ask "..."      # add a local-Ollama phrasing pass
+    praxis bot ask "who approves a migration?"             # answer from the local brain
+    praxis bot do "add a --json flag to verify" --repo-path .   # a teammate does it on a fresh branch
+    praxis bot watch owner/repo --repo-path ~/src/repo     # answer @praxis questions, run @praxis do: tasks
+    praxis bot watch owner/repo --repo-path ... --reply    # and post answers / push branches / open PRs
 
-Runs entirely on this machine: local brain artifact, optional local Ollama over
-loopback. GitHub is polled read-only unless --reply is given.
+Runs entirely on this machine: local brain artifact, headless `claude -p` on your own
+subscription, optional local Ollama for phrasing. Nothing is pushed or posted without --reply.
 """
 from __future__ import annotations
 
@@ -15,13 +15,21 @@ import json
 import os
 import time
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 import typer
 
 from praxis.brain import bot as _bot
+from praxis.brain import teammate as _tm
 
-app = typer.Typer(help="The company brain answering when tagged in a thread — run locally.")
+app = typer.Typer(help="The company brain answering when tagged in a thread, and the teammate that does the work.")
+
+_MODEL = typer.Option(None, "--model", envvar="PRAXIS_BOT_MODEL",
+                      help="Local Ollama model for phrasing answers (optional).")
+_REPO_PATH = typer.Option(None, "--repo-path", help="Local clone a teammate works in (needed for do: tasks).")
+_BUDGET = typer.Option(5.0, "--budget", help="Max USD per teammate run.")
+_TIMEOUT = typer.Option(1800, "--timeout", help="Max seconds per teammate run.")
+_ALLOW = typer.Option(None, "--allow", help='Extra tools a run may use without prompting, e.g. "Bash(pytest*)".')
 
 
 def _server():
@@ -39,27 +47,49 @@ def _server():
     return BrainMCPServer(brain)
 
 
+def _runs_log() -> Path:
+    from praxis.paths import get_brain_dir
+    return get_brain_dir().parent / "teammate_runs.jsonl"
+
+
 @app.command()
-def ask(
-    question: str,
-    model: Optional[str] = typer.Option(None, "--model", envvar="PRAXIS_BOT_MODEL",
-                                        help="Local Ollama model for a phrasing pass (optional)."),
-) -> None:
+def ask(question: str, model: Optional[str] = _MODEL) -> None:
     """Answer one question from the local brain, evidence cited."""
     server = _server()
     typer.echo(_bot.render(question, server.call_tool("ask", {"question": question}), model))
 
 
 @app.command()
+def do(
+    task: str,
+    repo_path: Path = typer.Option(Path("."), "--repo-path"),
+    budget: float = _BUDGET,
+    timeout: int = _TIMEOUT,
+    allow: Optional[List[str]] = _ALLOW,
+) -> None:
+    """Hand one task to a teammate: fresh branch in this repo, headless run, report. Never pushes."""
+    result = _tm.run_task(_server(), task, repo_path.resolve(), log_path=_runs_log(),
+                          budget_usd=budget, timeout_s=timeout, allow=allow or [])
+    typer.echo(_tm.render_report(result))
+    typer.echo(f"\nReview it:  git -C {result.worktree} log --stat", err=True)
+    raise typer.Exit(0 if result.ok else 1)
+
+
+@app.command()
 def watch(
     repo: str = typer.Argument(..., help="owner/repo to watch for mentions."),
     handle: str = typer.Option(_bot.DEFAULT_HANDLE, "--handle"),
-    reply: bool = typer.Option(False, "--reply", help="Post replies (default: print only)."),
+    reply: bool = typer.Option(False, "--reply", help="Post answers, push branches, open PRs."),
     interval: int = typer.Option(60, "--interval", help="Poll seconds."),
     once: bool = typer.Option(False, "--once", help="One poll, then exit."),
-    model: Optional[str] = typer.Option(None, "--model", envvar="PRAXIS_BOT_MODEL"),
+    model: Optional[str] = _MODEL,
+    repo_path: Optional[Path] = _REPO_PATH,
+    base: str = typer.Option("main", "--base", help="PR base branch."),
+    budget: float = _BUDGET,
+    timeout: int = _TIMEOUT,
+    allow: Optional[List[str]] = _ALLOW,
 ) -> None:
-    """Poll a repo's new issue/PR comments for `@praxis <question>` and answer each."""
+    """Poll a repo's new issue/PR comments: answer `@praxis <question>`, run `@praxis do: <task>`."""
     from praxis.connectors.github_threads import GITHUB_API, _get
     from praxis.paths import get_brain_dir
 
@@ -78,11 +108,17 @@ def watch(
         # One call per poll: the repo-wide comments feed, oldest first since last poll.
         comments = _get(f"{GITHUB_API}/repos/{repo}/issues/comments"
                         f"?sort=updated&direction=asc&since={since}&per_page=100", token)
+        # ponytail: one run at a time, in arrival order; a queue when two people tag it in the same minute.
         for mention in _bot.find_mentions(comments, handle, seen):
             number = int(mention["issue_url"].rsplit("/", 1)[-1])
-            body = _bot.render(mention["question"],
-                               server.call_tool("ask", {"question": mention["question"]}), model)
-            typer.echo(f"\n--- #{number} @{mention['author']}: {mention['question']}\n{body}")
+            source = f"https://github.com/{repo}/issues/{number}"
+            if mention["kind"] == "do":
+                body = _run(server, mention["question"], repo, repo_path, source, base, reply, token,
+                            budget, timeout, allow or [])
+            else:
+                body = _bot.render(mention["question"],
+                                   server.call_tool("ask", {"question": mention["question"]}), model)
+            typer.echo(f"\n--- #{number} @{mention['author']} [{mention['kind']}]: {mention['question']}\n{body}")
             if reply:
                 _bot.post_comment(repo, number, body, token)
                 typer.echo(f"[praxis-bot] replied on #{number}", err=True)
@@ -93,3 +129,17 @@ def watch(
         if once:
             return
         time.sleep(interval)
+
+
+def _run(server, task, repo, repo_path, source, base, reply, token, budget, timeout, allow) -> str:
+    if repo_path is None:
+        return "I can answer questions here, but running tasks needs `praxis bot watch --repo-path <clone>`."
+    result = _tm.run_task(server, task, repo_path.resolve(), source=source, log_path=_runs_log(),
+                          budget_usd=budget, timeout_s=timeout, allow=allow)
+    body = _tm.render_report(result)
+    if reply and result.ok and result.commits:
+        url = _tm.push_and_open_pr(repo, result, base, token)
+        body += f"\n\nOpened {url} — review and merge it; that is the certification."
+    elif result.commits:
+        body += f"\n\nBranch `{result.branch}` is local at `{result.worktree}` (not pushed: no --reply)."
+    return body + f"\n\n{_bot.FOOTER}"
