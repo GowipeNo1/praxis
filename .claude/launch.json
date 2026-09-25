@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "praxis-ui",
+      "runtimeExecutable": "../../../.venv/Scripts/python.exe",
+      "runtimeArgs": ["-c", "import sys, runpy; sys.path.insert(0, 'src'); sys.argv = ['praxis', 'bot', 'ui', '--port', '8787', '--repo-path', 'F:/Desktop/praxis']; runpy.run_module('praxis.main', run_name='__main__')"],
+      "port": 8787
+    }
+  ]
+}

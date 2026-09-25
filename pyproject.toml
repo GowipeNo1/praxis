@@ -30,6 +30,9 @@ code = ["tree-sitter-language-pack>=1.13"]
 # command is owned by praxis-cli alone, so installing both cannot collide. The
 # gateway runs as `python -m praxis.cloud.gateway`.
 
+[tool.setuptools.package-data]
+praxis = ["brain/ui/*.html"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["praxis*"]

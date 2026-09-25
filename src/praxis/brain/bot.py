@@ -101,6 +101,28 @@ def _phrase(question: str, evidence: List[Dict], model: str) -> Optional[str]:
         return None
 
 
+def phrase_stream(question: str, evidence: List[Dict], model: str):
+    """`_phrase`, token by token (Ollama NDJSON) — for the UI's live typing. Failure → yields nothing."""
+    facts = "\n".join(f"- {c.get('statement', '')}" for c in evidence)
+    prompt = (
+        "Answer the question in at most three sentences using ONLY the facts below. "
+        "Do not add anything the facts do not say. If they do not answer it, say so.\n\n"
+        f"Facts:\n{facts}\n\nQuestion: {question}\nAnswer:"
+    )
+    payload = json.dumps({"model": model, "prompt": prompt, "stream": True}).encode()
+    req = urllib.request.Request(OLLAMA_URL, data=payload, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as resp:
+            for line in resp:
+                chunk = json.loads(line)
+                if chunk.get("response"):
+                    yield chunk["response"]
+                if chunk.get("done"):
+                    return
+    except Exception as exc:  # noqa: BLE001 — phrasing is optional, the cited block is not
+        sys.stderr.write(f"[praxis-bot] ollama unavailable ({exc}); no prose streamed\n")
+
+
 def post_comment(repo: str, number: int, body: str, token: str) -> Dict[str, Any]:
     """POST a reply on a GitHub issue/PR. Caller decides whether to call this at all."""
     req = urllib.request.Request(

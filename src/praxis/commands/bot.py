@@ -76,6 +76,22 @@ def do(
 
 
 @app.command()
+def ui(
+    port: int = typer.Option(8787, "--port"),
+    repo_path: Optional[Path] = _REPO_PATH,
+    model: Optional[str] = _MODEL,
+    budget: float = _BUDGET,
+    timeout: int = _TIMEOUT,
+    allow: Optional[List[str]] = _ALLOW,
+) -> None:
+    """Open the local web UI: ask, sweep evidence, think with a local model, hand work to a teammate."""
+    from praxis.brain.ui_server import serve
+
+    serve(_server(), port=port, repo_path=repo_path.resolve() if repo_path else None, model=model,
+          runs_log=_runs_log(), run_kwargs={"budget_usd": budget, "timeout_s": timeout, "allow": allow or []})
+
+
+@app.command()
 def watch(
     repo: str = typer.Argument(..., help="owner/repo to watch for mentions."),
     handle: str = typer.Option(_bot.DEFAULT_HANDLE, "--handle"),
