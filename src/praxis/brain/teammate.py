@@ -21,7 +21,9 @@ HOUSE_RULES = """\
 ## How to work
 - You are a teammate on this repo, working alone on the branch you are already on. Do the whole task.
 - Read the team context above before touching code; it is the certified rules of this team, with evidence.
-- Run the repo's tests before you finish. Commit your work on this branch with a clear message.
+- Run the repo's tests before you finish. Commit as you go with a one-line `git commit -am "..."` from the
+  directory you are already in (no `cd`, no `git -C`, no heredocs — those are denied). Anything you leave
+  uncommitted is committed by the harness with your report as the message, so never stall on a commit.
 - Never push, never open PRs, never touch other branches — the harness does that after a human looks.
 - Finish with a short report: what you did, what you verified, and what you could not do and why.
 """
@@ -96,6 +98,23 @@ def commits_ahead(worktree: Path, base_sha: str) -> int:
     return int(_git(worktree, "rev-list", "--count", f"{base_sha}..HEAD") or 0)
 
 
+def commit_leftovers(worktree: Path, task: str, report: str) -> bool:
+    """Commit whatever the run left uncommitted, so the branch always carries the work.
+
+    The first real run (2026-09-25) did the task and then had every commit denied: the
+    model prefixed each one with `cd "<worktree>" &&` or `git -C "<worktree>"`, which no
+    `git commit` allow rule matches. Allow-lists are the wrong layer for that habit;
+    the harness owning the final commit makes it irrelevant.
+    """
+    if not _git(worktree, "status", "--porcelain"):
+        return False
+    _git(worktree, "add", "-A")
+    message = f"praxis: {task[:70]}\n\n{report.strip()}\n\nCommitted by the praxis harness for the teammate run."
+    subprocess.run(["git", "commit", "-q", "-m", message], cwd=worktree,
+                   capture_output=True, text=True, check=True)
+    return True
+
+
 def run_headless(
     brief: str,
     cwd: Path,
@@ -156,6 +175,7 @@ def run_task(
     worktree = worktree_add(repo, branch)
     result = run_headless(brief, worktree, **run_kwargs)
     result.task, result.source, result.branch, result.worktree = task, source, branch, str(worktree)
+    commit_leftovers(worktree, task, result.report)
     result.commits = commits_ahead(worktree, base_sha)
     result.at = datetime.datetime.now(datetime.timezone.utc).isoformat()
     if log_path is not None:

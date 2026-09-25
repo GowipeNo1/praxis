@@ -93,6 +93,23 @@ def test_result_fields_and_denials_come_from_the_json(repo, fake_claude, tmp_pat
     assert "denied" in tm.render_report(result)
 
 
+def test_uncommitted_work_is_committed_by_the_harness(repo, tmp_path):
+    """The first real run left its edit uncommitted (every `cd … && git commit` was denied)."""
+    script = tmp_path / "leaves_work.py"
+    script.write_text(textwrap.dedent("""
+        import json, pathlib, sys
+        sys.stdin.read()
+        pathlib.Path("new.txt").write_text("done\\n")
+        print(json.dumps({"is_error": False, "result": "edited new.txt but could not commit", "session_id": "s"}))
+    """), encoding="utf-8")
+    result = tm.run_task(FakeServer([]), "write new.txt", repo, claude=[sys.executable, str(script)], timeout_s=30)
+    assert result.ok and result.commits == 1
+    wt = tm.Path(result.worktree)
+    assert subprocess.run(["git", "status", "--porcelain"], cwd=wt, capture_output=True, text=True).stdout == ""
+    log = subprocess.run(["git", "log", "-1", "--format=%s%n%b"], cwd=wt, capture_output=True, text=True).stdout
+    assert log.startswith("praxis: write new.txt") and "could not commit" in log
+
+
 def test_timeout_is_a_failure_result_not_a_hang(repo, fake_claude, tmp_path):
     result = tm.run_task(FakeServer([]), "SLEEP", repo, claude=fake_claude, timeout_s=1)
     assert not result.ok and "timed out" in result.report
