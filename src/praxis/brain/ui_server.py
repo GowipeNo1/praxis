@@ -237,6 +237,36 @@ class UIState:
         run["status"] = "discarded"
         return run
 
+    # ── catalog + teaching ─────────────────────────────────────────────────
+    def catalog(self) -> List[Dict[str, Any]]:
+        on_team = {b.slug for b in self.bots.list()}
+        return [{**t, "on_team": t["slug"] in on_team} for t in _bots.CATALOG]
+
+    def add_from_template(self, slug: str, *, with_routine: bool = False) -> Dict[str, Any]:
+        t = _bots.template(slug)
+        if not t:
+            raise ValueError(f"no template {slug!r}")
+        existing = self.bots.get(t["name"])
+        bot = existing or _bots.Bot(name=t["name"], job=t["job"], profiles=list(t["profiles"]), color=t["color"])
+        self.bots.save(bot)
+        out = {"bot": asdict(bot), "routine": None}
+        if with_routine and t.get("routine") and not any(r.bot == bot.name for r in self.routines.list()):
+            out["routine"] = asdict(self.routines.add(bot.name, t["routine"]["task"], t["routine"]["every"]))
+        return out
+
+    def teach(self, bot: str, name: str, steps: List[str], every: str, *, run_now: bool = False) -> Dict[str, Any]:
+        """A playbook the bot repeats: the text form of "show a bot how it's done"."""
+        if not self.bots.get(bot):
+            raise ValueError(f"no bot named {bot!r}")
+        if not name.strip() or not [s for s in steps if s.strip()]:
+            raise ValueError("a playbook needs a name and at least one step")
+        task = _bots.playbook_task(name.strip(), steps)
+        routine = self.routines.add(self.bots.get(bot).name, task, every)
+        out = {"routine": asdict(routine), "run": None}
+        if run_now:
+            out["run"] = self.start_run(task, bot=bot, source=f"playbook {name.strip()} (first run)")
+        return out
+
     # ── routines ───────────────────────────────────────────────────────────
     def add_routine(self, bot: str, task: str, every: str) -> Dict[str, Any]:
         if not self.bots.get(bot):
@@ -312,6 +342,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(run) if run else self._json({"error": "no such run"}, 404)
         elif url.path == "/api/routines":
             self._json([asdict(r) for r in self.state.routines.list()])
+        elif url.path == "/api/catalog":
+            self._json({"categories": list(_bots.CATEGORIES), "bots": self.state.catalog()})
         elif url.path == "/api/connected":
             self._json(self.state.connected())
         else:
@@ -329,6 +361,12 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if parts == ["api", "do"]:
                 return self._json(self.state.start_run(str(body.get("task", "")), body.get("bot") or None), 202)
+            if parts == ["api", "bots"] and body.get("template"):
+                return self._json(self.state.add_from_template(str(body["template"]), with_routine=bool(body.get("with_routine"))), 201)
+            if parts == ["api", "teach"]:
+                return self._json(self.state.teach(str(body.get("bot", "")), str(body.get("name", "")),
+                                                   [str(x) for x in body.get("steps") or []], str(body.get("every", "weekly")),
+                                                   run_now=bool(body.get("run_now"))), 201)
             if parts == ["api", "bots"]:
                 bot = _bots.Bot(name=str(body.get("name", "")).strip(), job=str(body.get("job", "")).strip(),
                                 profiles=[p for p in body.get("profiles") or [] if p in _tm.PROFILES],

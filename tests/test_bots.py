@@ -76,3 +76,24 @@ def test_routines_are_due_on_schedule_and_bump_forward(tmp_path):
     assert store.remove(r.id) and store.list() == []
     with pytest.raises(ValueError):
         store.add("x", "y", "fortnightly")
+
+
+def test_catalog_covers_every_category_with_honest_jobs_and_valid_profiles():
+    from praxis.brain import teammate as tm
+    assert {b["category"] for b in bots.CATALOG} == set(bots.CATEGORIES)
+    slugs = [b["slug"] for b in bots.CATALOG]
+    assert len(slugs) == len(set(slugs)) and len(slugs) >= 18
+    for b in bots.CATALOG:
+        assert set(b["profiles"]) <= set(tm.PROFILES) and b["color"] in bots.COLORS and b["job"].endswith(".")
+        if b["routine"]:
+            assert b["routine"]["every"] in bots.EVERY
+    # the eight jobs on x.ai/bot are all here, by name
+    for name in ("Sales Outbound", "Talent Scout", "Paid Media", "Expense Manager", "Product Performance",
+                 "Bug Reproduction", "Account Health", "Chief of Staff"):
+        assert bots.template(name), name
+
+
+def test_playbook_is_numbered_and_skips_blank_steps():
+    task = bots.playbook_task("Weekly reporting", ["open the sheet", "", "  ", "export the totals"])
+    assert task.splitlines()[1:] == ["1. open the sheet", "2. export the totals"]
+    assert 'playbook "Weekly reporting"' in task

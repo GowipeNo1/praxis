@@ -11,7 +11,8 @@
   --text:#ececec;--muted:#8b8b8b;--faint:#5a5a5a;--accent:#fff;
   --ok:#3ddc84;--bad:#ff5c5c;--warn:#f5c542;
   --teal:#4fd1c5;--orange:#f6a04d;--blue:#5aa9ff;--violet:#a78bfa;--rose:#f472b6;--lime:#a3e635;--amber:#fbbf24;--sky:#38bdf8;
-  --r:20px;--r-sm:12px;--side:300px;--ease:cubic-bezier(.2,.7,.2,1);
+  --r:20px;--r-sm:12px;--side:300px;
+  --ease:cubic-bezier(.2,.7,.2,1);--spring:cubic-bezier(.34,1.56,.64,1);
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
@@ -25,48 +26,62 @@ input,select,textarea{font:inherit;color:var(--text)}
 *::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:10px;border:2px solid var(--bg)}
 
 /* ── layout ─────────────────────────────────────────────────────────── */
-.app{display:grid;grid-template-columns:var(--side) 1fr;height:100%;transition:grid-template-columns .35s var(--ease)}
+.app{display:grid;grid-template-columns:var(--side) 1fr;height:100%;transition:grid-template-columns .4s var(--ease)}
 .app.side-closed{grid-template-columns:0 1fr}
 aside{background:var(--bg-2);border-right:1px solid var(--line);overflow:hidden;min-width:0}
 .side-in{width:var(--side);display:flex;flex-direction:column;height:100%;padding:14px 12px}
-.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;font-weight:600;letter-spacing:.02em}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 14px;font-weight:600;letter-spacing:.02em;animation:rise .5s var(--ease) both}
 .brand small{font-weight:400;color:var(--faint);margin-left:auto;font-size:12px}
 .mark{width:24px;height:24px;color:var(--accent)}
 .mark svg{width:100%;height:100%}
 .roster{flex:1;overflow:auto;display:flex;flex-direction:column;gap:4px}
 .h{color:var(--faint);font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;padding:14px 10px 6px}
-.bot-row{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;text-align:left;transition:background .15s;animation:rise .35s var(--ease) both}
-.bot-row:hover,.bot-row.active{background:var(--surface)}
+.bot-row{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;text-align:left;transition:background .2s,transform .2s var(--ease);animation:rise .45s var(--ease) both}
+.bot-row:hover{background:var(--surface);transform:translateX(2px)}
+.bot-row.active{background:var(--surface)}
+.bot-row.fresh{animation:pop .5s var(--spring) both}
 .bot-row .name{font-weight:500;font-size:14px}
 .bot-row .job{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;display:block}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);transition:background .3s}
 .dot.working{background:var(--ok);animation:pulse 1.6s infinite}
-.dot.review{background:var(--warn)}
-.newbot{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;border:1px dashed var(--line-2);border-radius:14px;color:var(--muted);transition:all .2s}
-.newbot:hover{color:var(--text);border-color:var(--text);background:var(--surface)}
+.dot.review{background:var(--warn);animation:pulse-warn 1.8s infinite}
+.explore-row{display:grid;grid-template-columns:38px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;text-align:left;color:var(--muted);transition:all .2s var(--ease)}
+.explore-row:hover,.explore-row.active{background:var(--surface);color:var(--text)}
+.explore-row .name{font-weight:500;font-size:14px;display:block}
+.explore-row .job{color:var(--faint);font-size:12px;display:block}
+.explore-row .ic{width:38px;height:38px;display:grid;place-items:center;color:var(--violet)}
+.explore-row .ic svg{width:22px;height:22px;transition:transform .5s var(--spring)}
+.explore-row:hover .ic svg{transform:rotate(20deg) scale(1.15)}
+.newbot{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-top:8px;border:1px dashed var(--line-2);border-radius:14px;color:var(--muted);transition:all .25s var(--ease)}
+.newbot:hover{color:var(--text);border-color:var(--text);background:var(--surface);transform:translateY(-1px)}
 .side-foot{padding:12px 10px 4px;color:var(--faint);font-size:12px;line-height:1.45}
 .side-foot b{color:var(--muted);font-weight:500}
 
-/* blob avatars — the Grok Bot ghosts, in CSS */
-.blob{width:38px;height:38px;position:relative;border-radius:46% 54% 48% 52% / 58% 58% 42% 42%;background:var(--c,var(--teal));transition:transform .3s var(--ease);flex:none;display:inline-block}
-.blob::before,.blob::after{content:"";position:absolute;top:38%;width:5px;height:7px;border-radius:50%;background:rgba(0,0,0,.72)}
+/* blob avatars — the Grok Bot ghosts, in CSS. They breathe, they blink, they bob when working. */
+.blob{width:38px;height:38px;position:relative;border-radius:46% 54% 48% 52% / 58% 58% 42% 42%;background:var(--c,var(--teal));flex:none;display:inline-block;animation:breathe 4.5s ease-in-out infinite;animation-delay:var(--phase,0s);transition:transform .35s var(--spring)}
+.blob::before,.blob::after{content:"";position:absolute;top:38%;width:5px;height:7px;border-radius:50%;background:rgba(0,0,0,.72);animation:blinkEyes 5.5s infinite;animation-delay:var(--phase,0s);transform-origin:center}
 .blob::before{left:30%}.blob::after{right:30%}
 .blob.sm{width:28px;height:28px}.blob.sm::before,.blob.sm::after{width:4px;height:5px}
-.blob.working{animation:bob 1.4s ease-in-out infinite}
+.blob.lg{width:56px;height:56px}.blob.lg::before,.blob.lg::after{width:7px;height:10px}
+.blob.working{animation:bob 1.3s ease-in-out infinite}
+.blob.working::before,.blob.working::after{animation:look 2.6s ease-in-out infinite}
 .blob.brain{background:var(--surface-3);display:grid;place-items:center;color:var(--accent)}
 .blob.brain::before,.blob.brain::after{display:none}
 .blob.brain svg{width:55%;height:55%}
+.bot-row:hover .blob,.card-bot:hover .blob{transform:scale(1.08) rotate(-4deg)}
 
 main{position:relative;display:flex;flex-direction:column;min-width:0;height:100%}
-.top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);min-height:64px}
-.icon-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s;flex:none}
-.icon-btn:hover{background:var(--surface);color:var(--text)}
+.top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);min-height:64px;animation:rise .5s var(--ease) both}
+.icon-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s,transform .2s var(--spring);flex:none}
+.icon-btn:hover{background:var(--surface);color:var(--text);transform:scale(1.06)}
 .icon-btn svg{width:20px;height:20px}
 .who{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
 .who .t{font-weight:600}
 .who .j{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who.enter{animation:rise .4s var(--ease) both}
 .conn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:52%}
-.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted);background:var(--bg);white-space:nowrap;animation:rise .3s var(--ease) both}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted);background:var(--bg);white-space:nowrap;animation:pop .45s var(--spring) both;transition:border-color .2s,color .2s}
+.chip:hover{border-color:var(--line-2);color:var(--text)}
 .chip .dot{width:6px;height:6px}
 .chip.ok .dot{background:var(--ok)}.chip.auth .dot{background:var(--warn)}.chip.bad .dot{background:var(--bad)}
 .chip.auth{border-color:rgba(245,197,66,.35)}
@@ -75,66 +90,83 @@ main{position:relative;display:flex;flex-direction:column;min-width:0;height:100
 
 .thread-wrap{flex:1;min-height:0;overflow:auto;padding:16px 16px 24px}
 .thread{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
-.msg{animation:rise .4s var(--ease) both}
-.msg.user{align-self:flex-end;max-width:85%;background:var(--surface-2);border-radius:18px 18px 4px 18px;padding:10px 14px;white-space:pre-wrap}
+.thread.enter{animation:viewIn .45s var(--ease) both}
+.thread.wide{max-width:1100px}
+.msg{animation:rise .45s var(--ease) both}
+.msg.user{align-self:flex-end;max-width:85%;background:var(--surface-2);border-radius:18px 18px 4px 18px;padding:10px 14px;white-space:pre-wrap;transform-origin:bottom right;animation:bubble .4s var(--spring) both}
 .msg.user .src{display:block;color:var(--faint);font-size:11.5px;margin-top:4px}
 .msg.bot{display:grid;grid-template-columns:28px 1fr;gap:12px}
 .body{min-width:0}
 .hello{color:var(--muted)}
 .status{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;min-height:22px}
 .shimmer{background:linear-gradient(90deg,var(--muted) 0%,#fff 50%,var(--muted) 100%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shimmer 1.6s linear infinite}
-.feed{display:flex;flex-direction:column;gap:5px;margin:8px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2)}
-.ev{display:grid;grid-template-columns:16px auto 1fr;gap:8px;align-items:center;font-size:13.5px;animation:rise .3s var(--ease) both;min-width:0}
-.ev i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--faint);display:grid;place-items:center;flex:none;transition:all .25s var(--ease);font-style:normal}
+
+/* the feed: a rail that fills as tool calls complete */
+.feed{position:relative;display:flex;flex-direction:column;gap:5px;margin:8px 0 10px;padding:10px 12px 10px 18px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2);overflow:hidden}
+.feed::before{content:"";position:absolute;left:8px;top:12px;bottom:12px;width:2px;background:var(--surface-3);border-radius:2px}
+.feed::after{content:"";position:absolute;left:8px;top:12px;width:2px;height:calc((100% - 24px) * var(--progress,0));background:linear-gradient(180deg,var(--ok),var(--teal));border-radius:2px;transition:height .6s var(--ease);box-shadow:0 0 12px rgba(61,220,132,.35)}
+.ev{display:grid;grid-template-columns:16px auto 1fr;gap:8px;align-items:center;font-size:13.5px;animation:rise .35s var(--ease) both;min-width:0}
+.ev i{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--faint);display:grid;place-items:center;flex:none;transition:all .25s var(--ease);font-style:normal;background:var(--bg-2)}
 .ev.live i{border-color:var(--text);border-top-color:transparent;animation:spin .8s linear infinite}
-.ev.ok i{border-color:var(--ok);background:var(--ok)}
+.ev.ok i{border-color:var(--ok);background:var(--ok);animation:checkIn .45s var(--spring) both}
 .ev.ok i::after{content:"";width:8px;height:5px;border-left:2px solid var(--bg);border-bottom:2px solid var(--bg);transform:rotate(-45deg) translate(1px,-1px)}
-.ev.bad i{border-color:var(--bad);background:var(--bad);color:var(--bg);font-size:11px;font-weight:700}
+.ev.bad i{border-color:var(--bad);background:var(--bad);color:var(--bg);font-size:11px;font-weight:700;animation:shake .4s var(--ease) both}
 .ev.bad i::after{content:"✕"}
 .ev b{font-weight:600}
 .ev span{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--mono);font-size:12px}
 .feed .more{color:var(--faint);font-size:12px}
-.report{font-size:14.5px;line-height:1.6}
+.report{font-size:14.5px;line-height:1.6;animation:rise .5s var(--ease) both}
 .report code{font-family:var(--mono);font-size:12.5px;background:var(--surface-3);padding:1px 5px;border-radius:5px}
 .report pre{background:var(--surface-3);padding:10px 12px;border-radius:10px;overflow:auto;font-size:12.5px}
 .report ul{padding-left:20px;margin:6px 0}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.meta span{font-size:12px;color:var(--muted);padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.meta span{font-size:12px;color:var(--muted);padding:4px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg);animation:pop .4s var(--spring) both}
+.meta span:nth-child(2){animation-delay:.05s}.meta span:nth-child(3){animation-delay:.1s}.meta span:nth-child(4){animation-delay:.15s}.meta span:nth-child(5){animation-delay:.2s}
 .meta span b{color:var(--text);font-weight:500}
 .meta span.ok{border-color:rgba(61,220,132,.4);color:var(--ok)}
 .meta span.bad{border-color:rgba(255,92,92,.4);color:var(--bad)}
-.card{margin-top:12px;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;background:var(--bg-2);position:relative;overflow:hidden}
-.card.review{border-color:rgba(245,197,66,.45)}
+.card{margin-top:12px;border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;background:var(--bg-2);position:relative;overflow:hidden;animation:pop .5s var(--spring) both}
+.card.review{border-color:rgba(245,197,66,.45);animation:pop .5s var(--spring) both,glowAmber 2.6s ease-in-out .5s infinite}
 .card .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
 .card .ct{margin:6px 0 4px;font-size:15px}
 .bar{height:3px;border-radius:3px;background:var(--surface-3);overflow:hidden;margin:8px 0 10px}
 .bar i{display:block;height:100%;width:38%;background:linear-gradient(90deg,transparent,var(--ok),transparent);animation:slide 1.4s var(--ease) infinite}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.btn{padding:8px 14px;border-radius:999px;border:1px solid var(--line-2);font-size:13.5px;transition:all .2s var(--ease)}
+.btn{position:relative;overflow:hidden;padding:8px 14px;border-radius:999px;border:1px solid var(--line-2);font-size:13.5px;transition:all .22s var(--spring)}
 .btn:hover{border-color:var(--text);transform:translateY(-1px)}
+.btn:active{transform:translateY(0) scale(.97)}
 .btn.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+.btn.primary:hover{transform:translateY(-1px) scale(1.03);box-shadow:0 8px 24px -10px rgba(255,255,255,.5)}
 .btn.danger{color:var(--bad)}
 .btn:disabled{opacity:.5;cursor:default;transform:none}
-.mem{display:inline-flex;align-items:flex-start;gap:8px;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--surface);font-size:12.5px;color:var(--muted);animation:pop .45s var(--ease) both;max-width:100%}
+.btn .ripple{position:absolute;border-radius:50%;background:rgba(0,0,0,.18);transform:scale(0);animation:ripple .55s ease-out forwards;pointer-events:none}
+.btn:not(.primary) .ripple{background:rgba(255,255,255,.18)}
+.mem{display:inline-flex;align-items:flex-start;gap:8px;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--surface);font-size:12.5px;color:var(--muted);animation:drop .55s var(--spring) both;max-width:100%}
 .mem b{color:var(--text);font-weight:500}
 .mem ul{margin:0;padding-left:16px}
-.hand{display:inline-flex;align-items:center;gap:8px;margin:8px 8px 0 0;padding:6px 10px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--muted);cursor:pointer;animation:rise .35s var(--ease) both}
-.hand:hover{color:var(--text);border-color:var(--line-2)}
-.sys{align-self:center;color:var(--faint);font-size:12.5px;display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);animation:pop .4s var(--ease) both}
+.hand{display:inline-flex;align-items:center;gap:8px;margin:8px 8px 0 0;padding:6px 10px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--muted);cursor:pointer;animation:rise .4s var(--ease) both;transition:all .2s}
+.hand:hover{color:var(--text);border-color:var(--line-2);transform:translateX(2px)}
+.hand.live::after{content:"";animation:dots 1.2s steps(4,end) infinite;display:inline-block;width:1.4em;text-align:left}
+.sys{align-self:center;color:var(--faint);font-size:12.5px;display:inline-flex;align-items:center;gap:8px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);animation:pop .45s var(--spring) both}
+.sys svg{transition:transform .6s var(--ease)}
+.sys:hover svg{transform:rotate(360deg)}
 .sys button{color:var(--faint)}
-.check{position:absolute;right:14px;top:12px;width:22px;height:22px;border-radius:50%;background:var(--ok);color:var(--bg);display:grid;place-items:center;animation:pop .45s var(--ease) both}
+.check{position:absolute;right:14px;top:12px;width:22px;height:22px;border-radius:50%;background:var(--ok);color:var(--bg);display:grid;place-items:center;animation:pop .5s var(--spring) both}
 .note{color:var(--muted);font-size:12.5px;margin-top:6px}
-.refusal{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;color:var(--muted);background:var(--bg-2)}
+.refusal{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;color:var(--muted);background:var(--bg-2);animation:rise .4s var(--ease) both}
 .refusal b{color:var(--text);font-weight:500}
-.signin{border:1px solid rgba(245,197,66,.45);border-radius:var(--r-sm);padding:12px 14px;color:var(--text);background:rgba(245,197,66,.06);margin-top:10px}
+.signin{border:1px solid rgba(245,197,66,.45);border-radius:var(--r-sm);padding:12px 14px;color:var(--text);background:rgba(245,197,66,.06);margin-top:10px;animation:pop .45s var(--spring) both}
 .signin small{display:block;color:var(--muted);margin-top:4px}
+.particle{position:absolute;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:8}
+.skeleton{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--surface) 0%,var(--surface-3) 50%,var(--surface) 100%);background-size:200% 100%;animation:shimmerBg 1.4s linear infinite}
 
 /* brain q&a bits */
 .prose{font-size:15.5px;line-height:1.65;white-space:pre-wrap}
 .prose.stream::after{content:"";display:inline-block;width:7px;height:16px;background:var(--text);margin-left:2px;vertical-align:-2px;animation:blink 1s steps(2) infinite}
 .ev-h{margin:14px 0 8px;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
 .cards{display:flex;flex-direction:column;gap:6px}
-.evc{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2);animation:rise .4s var(--ease) both}
+.evc{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2);animation:rise .45s var(--ease) both;transition:border-color .2s,transform .2s var(--ease)}
+.evc:hover{border-color:var(--line-2);transform:translateX(2px)}
 .evc .n{color:var(--faint);font-size:12px;padding-top:2px}
 .evc .q{font-size:14px}
 .evc .src{display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-family:var(--mono);font-size:11.5px;color:var(--muted);padding:3px 8px;border-radius:6px;background:var(--surface-3);text-decoration:none;max-width:100%}
@@ -144,52 +176,102 @@ details.sweep summary{cursor:pointer;color:var(--muted);font-size:13px;list-styl
 details.sweep summary::-webkit-details-marker{display:none}
 .steps{display:flex;flex-direction:column;gap:6px;margin:6px 0 10px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-sm);background:var(--bg-2)}
 
+/* explore gallery */
+.hero{padding:10px 4px 4px;animation:rise .5s var(--ease) both}
+.hero h1{margin:0;font-size:clamp(26px,4vw,38px);letter-spacing:-.02em;font-weight:600}
+.hero p{margin:6px 0 0;color:var(--muted);max-width:60ch}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px;animation:rise .5s .05s var(--ease) both}
+.tab{padding:7px 13px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px;transition:all .25s var(--spring)}
+.tab:hover{color:var(--text);border-color:var(--line-2);transform:translateY(-1px)}
+.tab.on{background:var(--accent);color:var(--bg);border-color:var(--accent);transform:scale(1.04)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card-bot{position:relative;border:1px solid var(--line);border-radius:var(--r);padding:16px;background:var(--bg-2);display:flex;flex-direction:column;gap:10px;animation:floatIn .55s var(--spring) both;transition:transform .3s var(--spring),border-color .25s,box-shadow .3s}
+.card-bot:hover{transform:translateY(-5px);border-color:var(--line-2);box-shadow:0 24px 50px -30px rgba(255,255,255,.25)}
+.card-bot .cat{position:absolute;right:14px;top:14px;font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.08em}
+.card-bot .nm{font-weight:600;font-size:16px;margin-top:4px}
+.card-bot .jb{color:var(--muted);font-size:13.5px;line-height:1.5;flex:1}
+.card-bot .pf{display:flex;gap:5px;flex-wrap:wrap}
+.card-bot .pf span{font-size:11px;color:var(--muted);padding:3px 8px;border-radius:999px;border:1px solid var(--line)}
+.card-bot .rt{display:flex;align-items:flex-start;gap:8px;font-size:12px;color:var(--muted);cursor:pointer}
+.card-bot .rt input{margin-top:3px;accent-color:var(--ok)}
+.card-bot .rt em{font-style:normal;color:var(--faint)}
+.card-bot .on{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-size:13px}
+.card-bot.added{border-color:rgba(61,220,132,.35);animation:pop .5s var(--spring) both}
+
 /* composer */
 .dock{padding:8px 16px 18px;background:linear-gradient(180deg,transparent,var(--bg) 30%)}
-.ask{max-width:820px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 10px;transition:border-color .25s,box-shadow .35s var(--ease)}
-.ask:focus-within{border-color:var(--line-2);box-shadow:0 12px 40px -18px rgba(255,255,255,.18)}
+.dock.hidden{display:none}
+.ask{max-width:820px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px 10px;transition:border-color .25s,box-shadow .4s var(--ease),transform .3s var(--ease)}
+.ask:focus-within{border-color:var(--line-2);box-shadow:0 12px 40px -18px rgba(255,255,255,.22),0 0 0 1px rgba(255,255,255,.04)}
 .ask textarea{width:100%;height:28px;overflow-y:hidden;resize:none;background:transparent;border:0;outline:0;font-size:16px;line-height:1.5;max-height:200px;padding:2px 4px}
 .ask textarea::placeholder{color:var(--faint)}
-.ask .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.ask .row{display:flex;align-items:center;gap:8px;margin-top:8px}
 .modes{display:flex;gap:6px;flex-wrap:wrap}
-.mode{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px;transition:all .2s var(--ease)}
+.mode{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px;transition:all .25s var(--spring)}
 .mode svg{width:15px;height:15px}
-.mode:hover{color:var(--text);border-color:var(--line-2)}
+.mode:hover{color:var(--text);border-color:var(--line-2);transform:translateY(-1px)}
 .mode.on{color:var(--bg);background:var(--accent);border-color:var(--accent)}
-.send{margin-left:auto;width:36px;height:36px;border-radius:50%;background:var(--surface-3);color:var(--faint);display:grid;place-items:center;transition:all .2s var(--ease);transform:scale(.92)}
-.send svg{width:18px;height:18px}
+.teach{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-size:13px;transition:all .25s var(--spring)}
+.teach svg{width:15px;height:15px}
+.teach:hover{color:var(--text);border-color:var(--line-2);transform:translateY(-1px)}
+.send{margin-left:auto;width:36px;height:36px;border-radius:50%;background:var(--surface-3);color:var(--faint);display:grid;place-items:center;transition:all .25s var(--spring);transform:scale(.92)}
+.send svg{width:18px;height:18px;transition:transform .25s var(--spring)}
 .send.ready{background:var(--accent);color:var(--bg);transform:scale(1)}
-.send.ready:hover{transform:scale(1.06)}
+.send.ready:hover{transform:scale(1.1)}
+.send.ready:hover svg{transform:translateY(-2px)}
+.send.busy{background:var(--surface-3);color:transparent;position:relative}
+.send.busy::after{content:"";position:absolute;inset:9px;border-radius:50%;border:2px solid var(--muted);border-top-color:transparent;animation:spin .8s linear infinite}
 .hint{color:var(--faint);font-size:12px;text-align:center;margin-top:8px}
 
-/* dialog */
-dialog{background:var(--surface);color:var(--text);border:1px solid var(--line-2);border-radius:var(--r);padding:22px;width:min(460px,92vw);animation:pop .35s var(--ease) both}
-dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px)}
-dialog h3{margin:0 0 14px;font-size:18px}
+/* dialogs */
+dialog{background:var(--surface);color:var(--text);border:1px solid var(--line-2);border-radius:var(--r);padding:22px;width:min(480px,92vw);animation:pop .4s var(--spring) both}
+dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px);animation:fade .3s both}
+dialog h3{margin:0 0 4px;font-size:18px}
+dialog .sub{color:var(--muted);font-size:13px;margin:0 0 10px}
 dialog label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
-dialog input,dialog textarea,dialog select{width:100%;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:0}
-dialog input:focus,dialog textarea:focus{border-color:var(--line-2)}
+dialog input,dialog textarea,dialog select{width:100%;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:0;transition:border-color .2s}
+dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:var(--line-2)}
 .profiles{display:flex;gap:6px;flex-wrap:wrap}
-.profiles label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:999px;cursor:pointer;color:var(--muted);font-size:13px}
-.profiles input{width:auto}
+.profiles label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:999px;cursor:pointer;color:var(--muted);font-size:13px;transition:all .2s}
+.profiles label:hover{border-color:var(--line-2);color:var(--text)}
+.profiles input{width:auto;accent-color:var(--ok)}
 .colors{display:flex;gap:8px}
-.colors .blob{width:26px;height:26px;cursor:pointer;opacity:.55}
-.colors .blob.on{opacity:1;transform:scale(1.15);outline:2px solid #fff;outline-offset:2px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--surface-2);border:1px solid var(--line-2);padding:10px 14px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:all .3s var(--ease);z-index:9;max-width:90vw}
-.toast.on{opacity:1;transform:translate(-50%,0)}
+.colors .blob{width:26px;height:26px;cursor:pointer;opacity:.55;animation:none}
+.colors .blob::before,.colors .blob::after{animation:none}
+.colors .blob.on{opacity:1;transform:scale(1.18);outline:2px solid #fff;outline-offset:2px}
+.inline{display:flex;gap:10px;align-items:center}
+.inline label{margin:0;display:inline-flex;align-items:center;gap:6px}
+.inline input[type=checkbox]{width:auto;accent-color:var(--ok)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,24px) scale(.96);background:var(--surface-2);border:1px solid var(--line-2);padding:10px 14px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:all .4s var(--spring);z-index:9;max-width:90vw}
+.toast.on{opacity:1;transform:translate(-50%,0) scale(1)}
 
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes viewIn{from{opacity:0;transform:translateY(12px) scale(.995)}to{opacity:1;transform:none}}
+@keyframes floatIn{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes bubble{from{opacity:0;transform:scale(.92) translateY(6px)}to{opacity:1;transform:none}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes shimmerBg{from{background-position:200% 0}to{background-position:-200% 0}}
 @keyframes blink{50%{opacity:0}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(61,220,132,.55)}70%{box-shadow:0 0 0 6px rgba(61,220,132,0)}100%{box-shadow:0 0 0 0 rgba(61,220,132,0)}}
+@keyframes pulse-warn{0%{box-shadow:0 0 0 0 rgba(245,197,66,.55)}70%{box-shadow:0 0 0 6px rgba(245,197,66,0)}100%{box-shadow:0 0 0 0 rgba(245,197,66,0)}}
+@keyframes glowAmber{0%,100%{box-shadow:0 0 0 0 rgba(245,197,66,0)}50%{box-shadow:0 0 34px -12px rgba(245,197,66,.45)}}
 @keyframes slide{from{transform:translateX(-120%)}to{transform:translateX(320%)}}
-@keyframes pop{from{transform:scale(.3);opacity:0}60%{transform:scale(1.12)}to{transform:scale(1);opacity:1}}
-@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes checkIn{from{transform:scale(.4)}60%{transform:scale(1.25)}to{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-2px)}75%{transform:translateX(2px)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-4px) rotate(3deg)}}
+@keyframes breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes blinkEyes{0%,91%,100%{transform:scaleY(1)}94%{transform:scaleY(.12)}}
+@keyframes look{0%,100%{transform:translateX(0)}30%{transform:translateX(-2px)}70%{transform:translateX(2px)}}
+@keyframes drop{from{opacity:0;transform:translateY(-10px) rotate(-2deg)}60%{transform:translateY(2px) rotate(.5deg)}to{opacity:1;transform:none}}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@keyframes ripple{to{transform:scale(4);opacity:0}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.feed::after{transition:none}}
 @media (max-width:820px){
   .app,.app.side-closed{grid-template-columns:1fr}
-  aside{position:fixed;inset:0 auto 0 0;z-index:5;width:var(--side);transform:translateX(-100%);transition:transform .3s var(--ease)}
+  aside{position:fixed;inset:0 auto 0 0;z-index:5;width:var(--side);transform:translateX(-100%);transition:transform .35s var(--ease)}
   .app.side-open aside{transform:none;box-shadow:20px 0 60px rgba(0,0,0,.6)}
   .conn{display:none}
   .who .j{display:none}
@@ -211,7 +293,7 @@ dialog input:focus,dialog textarea:focus{border-color:var(--line-2)}
       <div class="conn" id="conn"><span class="chip"><span class="shimmer">Checking what's connected</span></span></div>
     </header>
     <section class="thread-wrap" id="wrap"><div class="thread" id="thread"></div></section>
-    <footer class="dock">
+    <footer class="dock" id="dock">
       <div class="ask" id="ask">
         <textarea id="q" rows="1" placeholder="Give the bot a task…"></textarea>
         <div class="row">
@@ -219,6 +301,7 @@ dialog input:focus,dialog textarea:focus{border-color:var(--line-2)}
             <button class="mode" id="mEvidence" title="Sweep every matching claim, not just the answer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Evidence</button>
             <button class="mode" id="mThink" title="Phrase the answer with a local model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1.1 2.1h4.8c.1-.9.5-1.6 1.1-2.1A6 6 0 0 0 12 3z"/></svg>Think</button>
           </div>
+          <button class="teach" id="teachBtn" title="Show it how it's done: write the steps once, it repeats them on a schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>Teach</button>
           <button class="send" id="send" disabled title="Send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
         </div>
       </div>
@@ -229,6 +312,7 @@ dialog input:focus,dialog textarea:focus{border-color:var(--line-2)}
 
 <dialog id="dlg">
   <h3>New bot</h3>
+  <p class="sub">Or pick a ready-made job from Explore bots.</p>
   <label>Name</label><input id="bName" placeholder="Sales Outbound">
   <label>Job — one sentence it introduces itself with</label><textarea id="bJob" rows="2" placeholder="Generate pipeline overnight: research accounts, draft outreach in my voice, leave a review list."></textarea>
   <label>Tools it may use without asking</label>
@@ -241,12 +325,23 @@ dialog input:focus,dialog textarea:focus{border-color:var(--line-2)}
   <label>Color</label><div class="colors" id="bColors"></div>
   <div class="btns"><button class="btn primary" id="bSave">Create</button><button class="btn" id="bCancel">Cancel</button></div>
 </dialog>
+
+<dialog id="tdlg">
+  <h3>Show <span id="tBot">the bot</span> how it's done</h3>
+  <p class="sub">Write the steps once. It becomes a playbook the bot runs on a schedule, and every run comes back for your review.</p>
+  <label>Playbook name</label><input id="tName" placeholder="Weekly reporting">
+  <label>Steps — one per line</label><textarea id="tSteps" rows="5" placeholder="Pull this week's numbers from data/metrics.csv&#10;Compare with last week&#10;Write reports/weekly-<date>.md with the three biggest changes"></textarea>
+  <label>How often</label>
+  <div class="inline"><select id="tEvery"><option value="weekly">weekly</option><option value="daily">daily</option><option value="hourly">hourly</option></select><label><input type="checkbox" id="tNow" checked>run it once now</label></div>
+  <div class="btns"><button class="btn primary" id="tSave">Teach it</button><button class="btn" id="tCancel">Cancel</button></div>
+</dialog>
 <div class="toast" id="toast"></div>
 
 <script>
 (() => {
 const $ = id => document.getElementById(id);
 const MARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>';
+const SPARK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 17l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg>';
 $('markside').innerHTML = MARK;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -254,15 +349,16 @@ const sleep = ms => new Promise(r => setTimeout(r, reduced ? 0 : ms));
 const COLORS = ['teal','orange','blue','violet','rose','lime','amber','sky'];
 const H = {'Content-Type': 'application/json', 'X-Praxis': '1'};
 const post = (path, body) => fetch(path, {method: 'POST', headers: H, body: JSON.stringify(body || {})}).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
+const phase = () => `--phase:${(-Math.random() * 5).toFixed(2)}s`;  // every blob breathes and blinks on its own clock
 
 // ── state ──────────────────────────────────────────────────────────────
 let brain = {claims: 0, models: [], model: null, tasks_enabled: false};
-let bots = [], runs = {}, routines = [], selected = null, connected = null, busy = false;
+let bots = [], runs = {}, routines = [], catalog = null, selected = null, connected = null, busy = false, category = 'All', loaded = false;
 let modes = {evidence: false, think: false};
 let brainTurns = load('praxis.brain', []);
 function load(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
 function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
-const cardEls = {};  // run id → element, so feeds update in place
+const cardEls = {};
 
 // ── boot ───────────────────────────────────────────────────────────────
 async function boot(){
@@ -278,6 +374,7 @@ async function boot(){
 }
 async function loadBots(){ bots = await fetch('/api/bots').then(r => r.json()); renderRoster(); }
 async function loadRoutines(){ routines = await fetch('/api/routines').then(r => r.json()).catch(() => []); }
+async function loadCatalog(){ catalog = await fetch('/api/catalog').then(r => r.json()); }
 async function refreshConnected(){
   try { connected = await fetch('/api/connected').then(r => r.json()); } catch { connected = null; }
   renderConn();
@@ -286,6 +383,7 @@ async function poll(){
   try {
     const list = await fetch('/api/runs').then(r => r.json());
     runs = Object.fromEntries(list.map(r => [r.id, r]));
+    if (!loaded) { loaded = true; if (botBySlug(selected)) renderThread(); }
     renderRoster(); updateThread();
   } catch {}
   const live = Object.values(runs).some(r => r.status === 'running' || r.status === 'queued');
@@ -301,15 +399,21 @@ function botState(name){
   if (rs.some(r => r.status === 'review')) return 'review';
   return 'idle';
 }
+let lastRosterKey = '';
 function renderRoster(){
+  const key = JSON.stringify([selected, bots.map(b => b.name), bots.map(b => botState(b.name))]);
+  if (key === lastRosterKey) return;  // don't re-trigger entrance animations for nothing
+  const prevNames = new Set([...$('roster').querySelectorAll('.bot-row[data-id]')].map(b => b.dataset.id));
+  lastRosterKey = key;
   $('roster').innerHTML = `<div class="h">Brain</div>
     <button class="bot-row ${selected === 'brain' ? 'active' : ''}" data-id="brain"><span class="blob sm brain">${MARK}</span><span><span class="name">Company brain</span><span class="job">ask anything, every answer cited</span></span><span class="dot"></span></button>
-    <div class="h">Bots</div>` + bots.map((b, i) => { const st = botState(b.name); return `
-    <button class="bot-row ${selected === slugOf(b.name) ? 'active' : ''}" data-id="${esc(slugOf(b.name))}" style="animation-delay:${i * .04}s">
-      <span class="blob sm ${st === 'working' ? 'working' : ''}" style="--c:var(--${esc(b.color)})"></span>
-      <span style="min-width:0"><span class="name">${esc(b.name)}</span><span class="job">${esc(b.job)}</span></span><span class="dot ${st}"></span></button>`; }).join('');
+    <div class="h">Bots</div>` + bots.map((b, i) => { const st = botState(b.name), id = slugOf(b.name); return `
+    <button class="bot-row ${selected === id ? 'active' : ''} ${prevNames.size && !prevNames.has(id) ? 'fresh' : ''}" data-id="${esc(id)}" style="animation-delay:${prevNames.size ? 0 : i * .05}s">
+      <span class="blob sm ${st === 'working' ? 'working' : ''}" style="--c:var(--${esc(b.color)});${phase()}"></span>
+      <span style="min-width:0"><span class="name">${esc(b.name)}</span><span class="job">${esc(b.job)}</span></span><span class="dot ${st}"></span></button>`; }).join('') +
+    `<button class="explore-row ${selected === 'explore' ? 'active' : ''}" data-id="explore"><span class="ic">${SPARK}</span><span><span class="name">Explore bots</span><span class="job">give each bot a job</span></span><span></span></button>`;
 }
-$('roster').onclick = e => { const b = e.target.closest('.bot-row'); if (b) { select(b.dataset.id); if (innerWidth <= 820) $('app').classList.remove('side-open'); } };
+$('roster').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { select(b.dataset.id); if (innerWidth <= 820) $('app').classList.remove('side-open'); } };
 $('toggle').onclick = () => { const a = $('app'); innerWidth <= 820 ? a.classList.toggle('side-open') : a.classList.toggle('side-closed'); };
 
 // ── connected strip ────────────────────────────────────────────────────
@@ -324,32 +428,38 @@ function renderConn(){
   auth.forEach(s => chips.push(`<span class="chip auth" title="Needs authentication — sign in once, bots reuse it"><span class="dot"></span>${esc(name(s))} · <button>sign in</button></span>`));
   if (bad.length) chips.push(`<span class="chip bad" title="${esc(bad.map(name).join(', '))}"><span class="dot"></span>${bad.length} failed</span>`);
   el.innerHTML = chips.join('');
+  [...el.children].forEach((c, i) => c.style.animationDelay = (i * 70) + 'ms');
   el.querySelectorAll('.chip.auth').forEach(c => c.onclick = () => toast(c.title));
   el.querySelector('.chip.more').onclick = () => toast('Connected: ' + (ok.map(name).join(', ') || 'nothing yet'));
 }
 
-// ── selection + thread ─────────────────────────────────────────────────
+// ── selection + views ──────────────────────────────────────────────────
 function select(id){
-  selected = botBySlug(id) ? id : 'brain'; save('praxis.selected', selected);
-  renderRoster();
+  selected = id === 'explore' ? 'explore' : (botBySlug(id) ? id : 'brain'); save('praxis.selected', selected);
+  lastRosterKey = ''; renderRoster();
   const bot = botBySlug(selected);
-  $('who').innerHTML = bot
-    ? `<span class="blob" style="--c:var(--${esc(bot.color)})"></span><div style="min-width:0"><div class="t">${esc(bot.name)}</div><div class="j">${esc(bot.job)}</div></div>`
-    : `<span class="blob brain">${MARK}</span><div><div class="t">Company brain</div><div class="j">${(brain.claims||0).toLocaleString()} claims · every answer cited · nothing leaves this machine</div></div>`;
+  const who = $('who'); who.classList.remove('enter'); void who.offsetWidth; who.classList.add('enter');
+  who.innerHTML = selected === 'explore'
+    ? `<span class="explore-row" style="padding:0;background:none"><span class="ic">${SPARK}</span></span><div><div class="t">Explore bots</div><div class="j">ready-made jobs, one click to add to the team</div></div>`
+    : bot ? `<span class="blob" style="--c:var(--${esc(bot.color)});${phase()}"></span><div style="min-width:0"><div class="t">${esc(bot.name)}</div><div class="j">${esc(bot.job)}</div></div>`
+          : `<span class="blob brain">${MARK}</span><div><div class="t">Company brain</div><div class="j">${(brain.claims||0).toLocaleString()} claims · every answer cited · nothing leaves this machine</div></div>`;
+  $('dock').classList.toggle('hidden', selected === 'explore');
   $('modes').style.display = bot ? 'none' : '';
+  $('teachBtn').style.display = bot ? '' : 'none';
   $('q').placeholder = bot ? `Give ${bot.name} a task…` : 'What do you want to know?';
   $('hint').textContent = bot ? 'Runs on your subscription in a fresh branch. Nothing is pushed until you approve it.' : '';
-  renderThread();
-  onInput();
-  $('q').focus();
+  const t = $('thread'); t.classList.remove('enter'); void t.offsetWidth; t.classList.add('enter'); t.classList.toggle('wide', selected === 'explore');
+  if (selected === 'explore') renderExplore(); else renderThread();
+  onInput(); if (selected !== 'explore') $('q').focus();
 }
 function renderThread(){
   const t = $('thread'); t.innerHTML = ''; Object.keys(cardEls).forEach(k => delete cardEls[k]);
   const bot = botBySlug(selected);
   if (!bot) { renderBrainThread(); return; }
-  t.appendChild(botMsg(bot, `<div class="hello">Hey. I'm ${esc(bot.name)} — ${esc(bot.job)}<br>What do you want me around for? Give me something concrete.` +
+  t.appendChild(botMsg(bot, `<div class="hello">Hey. I'm ${esc(bot.name)} — ${esc(bot.job)}<br>What do you want me around for? Give me something concrete, or teach me a playbook.` +
     (bot.memory.length ? `<div class="mem" style="margin-top:12px"><span>I remember</span><ul>${bot.memory.slice(-5).map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>` : '') + `</div>`));
-  routines.filter(r => r.bot === bot.name).forEach(r => t.appendChild(sys(`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg> routine · ${esc(r.every)} · ${esc(r.task.slice(0, 60))} <button data-rid="${esc(r.id)}" title="Remove">✕</button>`)));
+  routines.filter(r => r.bot === bot.name).forEach(r => t.appendChild(sys(`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg> routine · ${esc(r.every)} · ${esc(r.task.replace(/^Follow the playbook /, '').slice(0, 60))} <button data-rid="${esc(r.id)}" title="Remove">✕</button>`)));
+  if (!loaded) { for (let i = 0; i < 2; i++) { const s = document.createElement('div'); s.className = 'skeleton'; s.style.width = (60 - i * 20) + '%'; t.appendChild(s); } }
   Object.values(runs).filter(r => r.bot === bot.name).sort((a, b) => a.queued.localeCompare(b.queued)).forEach(r => t.appendChild(runBlock(bot, r)));
   scroll();
 }
@@ -362,16 +472,16 @@ function updateThread(){
 }
 function botMsg(bot, html){
   const d = document.createElement('div'); d.className = 'msg bot';
-  d.innerHTML = `<span class="blob sm" style="--c:var(--${esc(bot.color)})"></span><div class="body">${html}</div>`; return d;
+  d.innerHTML = `<span class="blob sm" style="--c:var(--${esc(bot.color)});${phase()}"></span><div class="body">${html}</div>`; return d;
 }
 function sys(html){
   const d = document.createElement('div'); d.className = 'sys'; d.innerHTML = html;
-  d.querySelector('[data-rid]')?.addEventListener('click', async e => { await post(`/api/routines/${e.currentTarget.dataset.rid}/delete`); await loadRoutines(); renderThread(); });
+  d.querySelector('[data-rid]')?.addEventListener('click', async e => { await post(`/api/routines/${e.currentTarget.dataset.rid}/delete`); await loadRoutines(); renderThread(); toast('Routine removed'); });
   return d;
 }
 function runBlock(bot, r){
   const wrap = document.createElement('div'); wrap.dataset.run = r.id; cardEls[r.id] = wrap;
-  wrap.innerHTML = `<div class="msg user">${esc(r.task)}${r.source && r.source !== 'praxis bot ui' ? `<span class="src">${esc(r.source)}</span>` : ''}</div>`;
+  wrap.innerHTML = `<div class="msg user">${esc(r.task.length > 400 ? r.task.slice(0, 400) + '…' : r.task)}${r.source && r.source !== 'praxis bot ui' ? `<span class="src">${esc(r.source)}</span>` : ''}</div>`;
   const m = botMsg(bot, ''); m.style.marginTop = '14px'; wrap.appendChild(m);
   updateRun(wrap, bot, r);
   return wrap;
@@ -392,26 +502,31 @@ function updateRun(wrap, bot, r){
   else if (live) { feed.style.display = ''; if (!feed.querySelector('.more')) feed.innerHTML = `<div class="more">reading the brief…</div>`; }
   else feed.style.display = 'none';
   const rows = feed.querySelectorAll('.ev');
+  let done = 0;
   evs.forEach((e, i) => {
     let row = rows[i];
     if (!row) { row = document.createElement('div'); row.className = 'ev'; row.innerHTML = `<i></i><b>${esc(TOOL(e.tool))}</b><span title="${esc(e.summary)}">→ ${esc(e.summary)}</span>`; feed.appendChild(row); if (r.status === 'running') scroll(); }
-    row.classList.toggle('live', live && (e.ok === null || e.ok === undefined)); row.classList.toggle('ok', e.ok === true); row.classList.toggle('bad', e.ok === false);
+    const pending = e.ok === null || e.ok === undefined;
+    row.classList.toggle('live', live && pending); row.classList.toggle('ok', e.ok === true); row.classList.toggle('bad', e.ok === false);
+    if (!pending) done++;
   });
+  feed.style.setProperty('--progress', evs.length ? (done / evs.length).toFixed(3) : 0);
   if (live) { if (after.dataset.state !== 'live') { after.dataset.state = 'live'; after.innerHTML = `<div class="bar"><i></i></div><div class="note">headless Claude Code on your subscription · budget capped · it cannot push</div>`; } return; }
-  if (after.dataset.state === r.status) return;
+  if (after.dataset.state === r.status) { after.querySelectorAll('.hand').forEach(h => h.classList.toggle('live', (r.handoff_runs || []).some(id => runs[id] && (runs[id].status === 'running' || runs[id].status === 'queued')))); return; }
   after.dataset.state = r.status;
   let html = `<div class="report">${md(res.report || '')}</div>`;
   html += `<div class="meta">${res.branch ? `<span>branch <b>${esc(res.branch)}</b></span>` : ''}<span class="${res.commits ? 'ok' : ''}"><b>${res.commits || 0}</b> commit${res.commits === 1 ? '' : 's'}</span><span><b>${res.turns || 0}</b> turns</span><span>$<b>${(res.cost_usd || 0).toFixed(2)}</b></span>${res.denials ? `<span class="bad"><b>${res.denials}</b> denied</span>` : ''}${(r.hops || 0) ? `<span>hop ${r.hops}</span>` : ''}</div>`;
   if (r.learned && r.learned.length) html += `<div class="mem"><span>Updated memory for <b>${esc(bot.name)}</b></span><ul>${r.learned.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
-  if (r.handoffs && r.handoffs.length) html += `<div>${r.handoffs.map(h => `<span class="hand" data-bot="${esc(slugOf(h.bot))}"><span class="blob sm" style="--c:var(--${esc((botBySlug(slugOf(h.bot)) || {}).color || 'teal')});width:16px;height:16px"></span>Looping in ${esc(h.bot)} — ${esc(h.task)}</span>`).join('')}</div>`;
+  if (r.handoffs && r.handoffs.length) html += `<div>${r.handoffs.map(h => `<span class="hand" data-bot="${esc(slugOf(h.bot))}"><span class="blob sm" style="--c:var(--${esc((botBySlug(slugOf(h.bot)) || {}).color || 'teal')});width:16px;height:16px;${phase()}"></span>Looping in ${esc(h.bot)} — ${esc(h.task)}</span>`).join('')}</div>`;
   if (r.status === 'review') html += `<div class="card review"><div class="ch"><span>Nothing goes out until you've had a look.</span><span>${esc(res.branch || '')}</span></div><div class="ct">${res.commits} commit${res.commits === 1 ? '' : 's'} on a local branch. Approve to push it and open the PR — that is the certification.</div><div class="btns"><button class="btn primary" data-act="approve">Looks good, ship it</button><button class="btn danger" data-act="discard">Discard</button><button class="btn" data-act="routine">Run this every week</button></div><div class="err"></div></div>`;
   else if (r.status === 'shipped') html += `<div class="card"><div class="check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div><div class="ch"><span>Shipped</span></div><div class="ct"><a href="${esc(r.pr_url)}" target="_blank" rel="noopener">${esc(r.pr_url || 'pull request opened')}</a></div></div>`;
   else if (r.status === 'done') html += `<div class="btns"><button class="btn" data-act="routine">Run this every week</button><button class="btn" data-act="again">Do it again</button></div>`;
   else if (r.status === 'failed') html += `<div class="btns"><button class="btn" data-act="again">Try again</button>${res.branch ? `<button class="btn danger" data-act="discard">Discard branch</button>` : ''}</div>`;
   after.innerHTML = html;
-  after.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act, r, bot, after));
+  after.querySelectorAll('[data-act]').forEach(b => b.onclick = ev => { ripple(b, ev); act(b.dataset.act, r, bot, after); });
   after.querySelectorAll('.hand').forEach(h => h.onclick = () => select(h.dataset.bot));
   if (r.status === 'review' && wrap.dataset.told !== '1') { wrap.dataset.told = '1'; toast(`${bot.name} finished — needs your review`); }
+  if (r.status === 'shipped' && wrap.dataset.burst !== '1') { wrap.dataset.burst = '1'; burst(after.querySelector('.check') || after); }
   scroll();
 }
 async function act(kind, r, bot, after){
@@ -420,7 +535,7 @@ async function act(kind, r, bot, after){
     if (kind === 'approve') { after.querySelectorAll('button').forEach(b => b.disabled = true); const u = await post(`/api/runs/${r.id}/approve`); runs[r.id] = u; updateRun(cardEls[r.id], bot, u); toast('Pushed and PR opened'); }
     else if (kind === 'discard') { const u = await post(`/api/runs/${r.id}/discard`); runs[r.id] = u; updateRun(cardEls[r.id], bot, u); }
     else if (kind === 'routine') { const every = prompt('How often? hourly, daily or weekly', 'weekly'); if (!every) return; await post('/api/routines', {bot: bot.name, task: r.task, every: every.trim().toLowerCase()}); await loadRoutines(); toast(`Created routine — ${every}`); renderThread(); }
-    else if (kind === 'again') { const n = await post('/api/do', {task: r.task, bot: bot.name}); runs[n.id] = n; $('thread').appendChild(runBlock(bot, n)); scroll(); renderRoster(); }
+    else if (kind === 'again') { const n = await post('/api/do', {task: r.task, bot: bot.name}); runs[n.id] = n; $('thread').appendChild(runBlock(bot, n)); scroll(); lastRosterKey = ''; renderRoster(); }
   } catch (e) {
     after.querySelectorAll('button').forEach(b => b.disabled = false);
     if (err) err.innerHTML = `<div class="signin">${esc(e.message)}<small>I'll wait — nothing has left this machine.</small></div>`; else toast(e.message);
@@ -429,6 +544,25 @@ async function act(kind, r, bot, after){
 function elapsed(r){ if (!r.started) return ''; const s = Math.max(0, Math.floor((Date.now() - Date.parse(r.started)) / 1000)); return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's'; }
 function scroll(){ const c = $('wrap'); requestAnimationFrame(() => c.scrollTo({top: c.scrollHeight, behavior: reduced ? 'auto' : 'smooth'})); }
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 3200); }
+function ripple(btn, ev){
+  if (reduced) return;
+  const r = btn.getBoundingClientRect(), s = document.createElement('span'); s.className = 'ripple';
+  const size = Math.max(r.width, r.height); s.style.cssText = `width:${size}px;height:${size}px;left:${(ev?.clientX || r.left + r.width / 2) - r.left - size / 2}px;top:${(ev?.clientY || r.top + r.height / 2) - r.top - size / 2}px`;
+  btn.appendChild(s); setTimeout(() => s.remove(), 600);
+}
+function burst(anchor){
+  if (reduced || !anchor) return;
+  const r = anchor.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const colors = ['--ok', '--teal', '--lime', '--sky', '--amber'];
+  for (let i = 0; i < 14; i++) {
+    const p = document.createElement('span'); p.className = 'particle';
+    p.style.cssText = `left:${cx}px;top:${cy}px;position:fixed;background:var(${colors[i % colors.length]})`;
+    document.body.appendChild(p);
+    const a = (i / 14) * Math.PI * 2, d = 40 + Math.random() * 50;
+    p.animate([{transform: 'translate(-50%,-50%) scale(1)', opacity: 1}, {transform: `translate(${Math.cos(a) * d - 3}px, ${Math.sin(a) * d - 3}px) scale(.3)`, opacity: 0}],
+              {duration: 700 + Math.random() * 300, easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'forwards'}).onfinish = () => p.remove();
+  }
+}
 function md(s){
   let h = esc(s);
   h = h.replace(/```([\s\S]*?)```/g, (m, c) => `<pre>${c.trim()}</pre>`);
@@ -436,6 +570,46 @@ function md(s){
   h = h.replace(/^#{1,3}\s+(.+)$/gm, '<b>$1</b>');
   h = h.replace(/(^|\n)((?:- .+\n?)+)/g, (m, p, block) => p + '<ul>' + block.trim().split('\n').map(l => `<li>${l.replace(/^- /, '')}</li>`).join('') + '</ul>');
   return h.replace(/\n{2,}/g, '<br><br>').replace(/\n/g, '<br>');
+}
+
+// ── explore gallery ────────────────────────────────────────────────────
+async function renderExplore(){
+  const t = $('thread'); t.innerHTML = `<div class="hero"><h1>Give each bot a job</h1><p>Ready-made teammates for a one-person company. Each one runs on your subscription, in a fresh branch, and leaves you a review list. Nothing is sent, filed or published without you.</p></div>`;
+  if (!catalog) { const s = document.createElement('div'); s.className = 'skeleton'; s.style.width = '40%'; t.appendChild(s); await loadCatalog(); if (selected !== 'explore') return; t.lastChild.remove(); }
+  const tabs = document.createElement('div'); tabs.className = 'tabs';
+  tabs.innerHTML = ['All', ...catalog.categories].map(c => `<button class="tab ${c === category ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
+  tabs.onclick = e => { const b = e.target.closest('.tab'); if (!b) return; category = b.dataset.c; tabs.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); drawGrid(); };
+  t.appendChild(tabs);
+  const grid = document.createElement('div'); grid.className = 'grid'; grid.id = 'grid'; t.appendChild(grid);
+  drawGrid();
+  $('wrap').scrollTo({top: 0});
+}
+function drawGrid(){
+  const grid = $('grid'); if (!grid) return;
+  const items = catalog.bots.filter(b => category === 'All' || b.category === category);
+  const team = new Set(bots.map(b => slugOf(b.name)));
+  grid.innerHTML = items.map((b, i) => `<div class="card-bot ${team.has(b.slug) ? 'added' : ''}" data-slug="${esc(b.slug)}" style="animation-delay:${i * 45}ms">
+      <span class="cat">${esc(b.category)}</span>
+      <span class="blob lg" style="--c:var(--${esc(b.color)});${phase()}"></span>
+      <div class="nm">${esc(b.name)}</div>
+      <div class="jb">${esc(b.job)}</div>
+      <div class="pf">${b.profiles.map(p => `<span>${esc(p)}</span>`).join('')}</div>
+      ${b.routine ? `<label class="rt"><input type="checkbox" ${team.has(b.slug) ? 'disabled' : 'checked'}><span><em>${esc(b.routine.every)} routine:</em> ${esc(b.routine.task.slice(0, 90))}…</span></label>` : ''}
+      <div class="btns" style="margin-top:4px">${team.has(b.slug) ? `<span class="on">✓ On the team</span><button class="btn" data-open="${esc(b.slug)}">Open</button>` : `<button class="btn primary" data-add="${esc(b.slug)}">Add to team</button>`}</div>
+    </div>`).join('');
+  grid.onclick = async e => {
+    const open = e.target.closest('[data-open]'); if (open) return select(open.dataset.open);
+    const add = e.target.closest('[data-add]'); if (!add) return;
+    ripple(add, e); add.disabled = true; add.textContent = 'Adding…';
+    const card = add.closest('.card-bot'), withRoutine = card.querySelector('.rt input')?.checked || false;
+    try {
+      const out = await post('/api/bots', {template: add.dataset.add, with_routine: withRoutine});
+      await Promise.all([loadBots(), loadRoutines()]); catalog = null; await loadCatalog();
+      lastRosterKey = ''; renderRoster(); drawGrid();
+      burst(document.querySelector(`.card-bot[data-slug="${add.dataset.add}"] .blob`));
+      toast(`${out.bot.name} is on the team${out.routine ? ' — ' + out.routine.every + ' routine scheduled' : ''}`);
+    } catch (err) { toast(err.message); add.disabled = false; add.textContent = 'Add to team'; }
+  };
 }
 
 // ── composer ───────────────────────────────────────────────────────────
@@ -457,9 +631,25 @@ async function send(){
   const bot = botBySlug(selected);
   q.value = ''; onInput();
   if (!bot) return ask(v);
-  try { const r = await post('/api/do', {task: v.replace(/^do\s*:\s*/i, ''), bot: bot.name}); runs[r.id] = r; $('thread').appendChild(runBlock(bot, r)); scroll(); renderRoster(); }
+  sendBtn.classList.add('busy');
+  try { const r = await post('/api/do', {task: v.replace(/^do\s*:\s*/i, ''), bot: bot.name}); runs[r.id] = r; $('thread').appendChild(runBlock(bot, r)); scroll(); lastRosterKey = ''; renderRoster(); }
   catch (e) { $('thread').appendChild(botMsg(bot, `<div class="refusal"><b>Could not start.</b><br>${esc(e.message)}</div>`)); scroll(); }
+  finally { sendBtn.classList.remove('busy'); }
 }
+
+// ── teach ──────────────────────────────────────────────────────────────
+$('teachBtn').onclick = () => { const bot = botBySlug(selected); if (!bot) return; $('tBot').textContent = bot.name; $('tName').value = ''; $('tSteps').value = ''; $('tdlg').showModal(); $('tName').focus(); };
+$('tCancel').onclick = () => $('tdlg').close();
+$('tSave').onclick = async () => {
+  const bot = botBySlug(selected); if (!bot) return;
+  const steps = $('tSteps').value.split('\n').map(s => s.trim()).filter(Boolean);
+  try {
+    const out = await post('/api/teach', {bot: bot.name, name: $('tName').value, steps, every: $('tEvery').value, run_now: $('tNow').checked});
+    $('tdlg').close(); await loadRoutines(); toast(`Taught ${bot.name} — ${out.routine.every}${out.run ? ', running it now' : ''}`);
+    if (out.run) runs[out.run.id] = out.run;
+    renderThread(); lastRosterKey = ''; renderRoster();
+  } catch (e) { toast(e.message); }
+};
 
 // ── brain q&a ──────────────────────────────────────────────────────────
 function renderBrainThread(){
@@ -471,7 +661,7 @@ function renderBrainThread(){
 function addUser(text){ const d = document.createElement('div'); d.className = 'msg user'; d.textContent = text; $('thread').appendChild(d); scroll(); return d; }
 function addBrainMsg(){ const d = document.createElement('div'); d.className = 'msg bot'; d.innerHTML = `<span class="blob sm brain">${MARK}</span><div class="body"></div>`; $('thread').appendChild(d); scroll(); return d; }
 function ask(question){
-  busy = true; onInput(); addUser(question);
+  busy = true; onInput(); sendBtn.classList.add('busy'); addUser(question);
   const msg = addBrainMsg(), body = msg.querySelector('.body');
   const status = el('div', 'status', `<span class="shimmer">Thinking</span>`); body.appendChild(status);
   const stepsEl = modes.evidence ? el('div', 'steps') : null; if (stepsEl) body.appendChild(stepsEl);
@@ -491,7 +681,7 @@ function ask(question){
     es.close();
     if (modes.think && answer && !answer.refused) { status.remove(); if (proseEl) proseEl.classList.remove('stream'); if (!tokens && proseEl) proseEl.remove(); await renderAnswer(msg, answer, tokens ? prose : null, true, tokens ? proseEl : null); }
     brainTurns.push({q: question, a: answer, prose: tokens ? prose : null}); brainTurns = brainTurns.slice(-40); save('praxis.brain', brainTurns);
-    busy = false; onInput(); q.focus();
+    busy = false; sendBtn.classList.remove('busy'); onInput(); q.focus();
   });
 }
 function el(tag, cls, html){ const d = document.createElement(tag); d.className = cls; if (html) d.innerHTML = html; return d; }
@@ -537,7 +727,7 @@ $('newbot').onclick = () => { $('bName').value = ''; $('bJob').value = ''; $('dl
 $('bCancel').onclick = () => $('dlg').close();
 $('bSave').onclick = async () => {
   const profiles = [...$('bProfiles').querySelectorAll('input:checked')].map(i => i.value);
-  try { const b = await post('/api/bots', {name: $('bName').value, job: $('bJob').value, profiles, color: pickedColor}); $('dlg').close(); await loadBots(); select(slugOf(b.name)); toast(`${b.name} is on the team`); }
+  try { const b = await post('/api/bots', {name: $('bName').value, job: $('bJob').value, profiles, color: pickedColor}); $('dlg').close(); await loadBots(); catalog = null; select(slugOf(b.name)); toast(`${b.name} is on the team`); }
   catch (e) { toast(e.message); }
 };
 

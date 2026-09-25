@@ -174,3 +174,36 @@ def test_ask_streams_status_answer_done(live):
     assert status == 200
     assert text.index("event: status") < text.index("event: answer") < text.index("event: done")
     assert "approval from the DBA" in text
+
+
+def test_catalog_marks_who_is_on_the_team_and_templates_create_bots_with_routines(server, tmp_path):
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path)
+    cat = state.catalog()
+    assert {c["slug"] for c in cat if c["on_team"]} == {"chief-of-staff", "engineer", "researcher"}
+    out = state.add_from_template("sales-outbound", with_routine=True)
+    assert out["bot"]["name"] == "Sales Outbound" and out["bot"]["profiles"] == ["web", "scrape"]
+    assert out["routine"]["every"] == "weekly" and "prospects" in out["routine"]["task"]
+    again = state.add_from_template("sales-outbound", with_routine=True)
+    assert again["routine"] is None  # idempotent: one bot, one routine
+    with pytest.raises(ValueError, match="no template"):
+        state.add_from_template("unicorn")
+
+
+def test_teaching_a_playbook_makes_a_routine_and_can_run_it_now(server, tmp_path):
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path,
+                              runner=lambda *a, **k: tm.RunResult(ok=True, report="ok"))
+    out = state.teach("Engineer", "Weekly reporting", ["pull the numbers", "write the note"], "weekly", run_now=True)
+    assert out["routine"]["bot"] == "Engineer" and "1. pull the numbers" in out["routine"]["task"]
+    assert out["run"]["source"].startswith("playbook Weekly reporting")
+    with pytest.raises(ValueError, match="at least one step"):
+        state.teach("Engineer", "x", ["", " "], "daily")
+
+
+def test_catalog_and_teach_over_http(live):
+    status, data = _req(live, "GET", "/api/catalog")
+    assert status == 200 and json.loads(data)["categories"][0] == "Sales"
+    status, data = _req(live, "POST", "/api/bots", {"template": "talent-scout", "with_routine": True}, {"X-Praxis": "1"})
+    assert status == 201 and json.loads(data)["bot"]["name"] == "Talent Scout" and json.loads(data)["routine"]
+    status, data = _req(live, "POST", "/api/teach", {"bot": "Talent Scout", "name": "Sourcing", "steps": ["a", "b"], "every": "daily"},
+                        {"X-Praxis": "1"})
+    assert status == 201 and json.loads(data)["routine"]["every"] == "daily"
