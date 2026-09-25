@@ -28,9 +28,14 @@ HOUSE_RULES = """\
 - Finish with a short report: what you did, what you verified, and what you could not do and why.
 """
 
-NEVER_ALLOWED = ("Bash(git push*)", "Bash(gh pr*)", "Bash(gh release*)")
+# `rtk git …` variants: the founder's RTK PreToolUse hook rewrites every git command to
+# `rtk git …` before the permission check sees it, so a rule that names only `git …`
+# matches nothing. Both real runs on 2026-09-25 lost a turn to exactly this.
+NEVER_ALLOWED = ("Bash(git push*)", "Bash(rtk git push*)", "Bash(gh pr*)", "Bash(gh release*)")
 DEFAULT_ALLOWED = ("Bash(git status*)", "Bash(git diff*)", "Bash(git log*)",
-                   "Bash(git add*)", "Bash(git commit*)")
+                   "Bash(git add*)", "Bash(git commit*)",
+                   "Bash(rtk git status*)", "Bash(rtk git diff*)", "Bash(rtk git log*)",
+                   "Bash(rtk git add*)", "Bash(rtk git commit*)")
 
 
 @dataclass
