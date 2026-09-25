@@ -13,9 +13,11 @@ import json
 import re
 import shutil
 import subprocess
+import sys
+import threading
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 HOUSE_RULES = """\
 ## How to work
@@ -112,6 +114,8 @@ class RunResult:
     at: str = ""
     profiles: List[str] = field(default_factory=list)
     tools: List[str] = field(default_factory=list)
+    bot: str = ""
+    events: List[Dict[str, Any]] = field(default_factory=list)
 
 
 def slug(text: str, n: int = 40) -> str:
@@ -183,6 +187,58 @@ def commit_leftovers(worktree: Path, task: str, report: str) -> bool:
     return True
 
 
+_SUMMARY_KEYS = ("description", "command", "file_path", "path", "url", "query", "question", "pattern",
+                 "skill", "prompt", "task", "notebook_path", "entity")
+
+
+def summarize_call(name: str, inp: Dict[str, Any]) -> str:
+    """One line a person can read in a feed: the command, the path, the url, the query."""
+    for key in _SUMMARY_KEYS:
+        value = inp.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip().splitlines()[0][:100]
+    for value in inp.values():
+        if isinstance(value, str) and value.strip():
+            return value.strip().splitlines()[0][:100]
+    return ""
+
+
+def _parse_stream_line(line: str, events: List[Dict[str, Any]], on_event) -> Optional[Dict[str, Any]]:
+    """Feed one stream-json line: tool calls become events, results close them. Returns the final result, if this was it."""
+    try:
+        msg = json.loads(line)
+    except json.JSONDecodeError:
+        return None
+    if not isinstance(msg, dict):
+        return None
+    kind = msg.get("type")
+    if kind == "result" or (kind is None and "result" in msg):
+        return msg
+    message = msg.get("message")
+    if not isinstance(message, dict):  # system lines carry a plain string here; never let one kill a run
+        return None
+    content = message.get("content") or []
+    if not isinstance(content, list):
+        return None
+    for block in content:
+        if not isinstance(block, dict):
+            continue
+        if kind == "assistant" and block.get("type") == "tool_use":
+            event = {"tool": block.get("name", ""), "summary": summarize_call(block.get("name", ""), block.get("input") or {}),
+                     "ok": None, "at": datetime.datetime.now(datetime.timezone.utc).isoformat()}
+            events.append(event)
+            if on_event:
+                on_event(event)
+        elif kind == "user" and block.get("type") == "tool_result":
+            for event in reversed(events):
+                if event["ok"] is None:
+                    event["ok"] = not block.get("is_error", False)
+                    if on_event:
+                        on_event(event)
+                    break
+    return None
+
+
 def run_headless(
     brief: str,
     cwd: Path,
@@ -193,36 +249,60 @@ def run_headless(
     deny: Sequence[str] = (),
     model: Optional[str] = None,
     claude: Sequence[str] = ("claude",),
+    on_event: Optional[Callable[[Dict[str, Any]], None]] = None,
 ) -> RunResult:
-    """One `claude -p` run over the brief. Timeouts and errors are results, never raises."""
+    """One `claude -p` run over the brief, streamed so the feed is live. Timeouts and errors are results, never raises."""
     exe = list(claude)
     if len(exe) == 1 and not Path(exe[0]).exists():
         exe = [shutil.which(exe[0]) or exe[0]]
-    cmd = [*exe, "-p", "--output-format", "json", "--permission-mode", "acceptEdits",
+    cmd = [*exe, "-p", "--output-format", "stream-json", "--verbose", "--permission-mode", "acceptEdits",
            "--max-budget-usd", str(budget_usd),
            "--allowedTools", ",".join([*DEFAULT_ALLOWED, *allow]),
            "--disallowedTools", ",".join([*NEVER_ALLOWED, *deny])]
     if model:
         cmd += ["--model", model]
+    events: List[Dict[str, Any]] = []
     try:
-        proc = subprocess.run(cmd, cwd=cwd, input=brief, capture_output=True, text=True,
-                              encoding="utf-8", errors="replace", timeout=timeout_s)
-    except subprocess.TimeoutExpired:
-        return RunResult(ok=False, report=f"timed out after {timeout_s}s")
+        proc = subprocess.Popen(cmd, cwd=cwd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                                text=True, encoding="utf-8", errors="replace")
     except OSError as exc:
         return RunResult(ok=False, report=f"could not start claude: {exc}")
+    timed_out = threading.Event()
+
+    def _kill():
+        timed_out.set()
+        proc.kill()
+    timer = threading.Timer(timeout_s, _kill)
+    timer.start()
+    final = None
     try:
-        out = json.loads(proc.stdout)
-    except json.JSONDecodeError:
-        tail = (proc.stderr or proc.stdout)[-800:]
-        return RunResult(ok=False, report=f"claude exited {proc.returncode} without a JSON result:\n{tail}")
+        proc.stdin.write(brief)
+        proc.stdin.close()
+        for line in proc.stdout:
+            try:
+                got = _parse_stream_line(line, events, on_event)
+            except Exception as exc:  # noqa: BLE001 — one odd line is a log line, not a failed run
+                sys.stderr.write(f"[praxis-teammate] unparsed stream line ({exc}): {line[:120]!r}\n")
+                continue
+            if got is not None:
+                final = got
+        stderr = proc.stderr.read()
+        proc.wait()
+    finally:
+        timer.cancel()
+    if timed_out.is_set():
+        return RunResult(ok=False, report=f"timed out after {timeout_s}s", events=events)
+    if final is None:
+        return RunResult(ok=False, report=f"claude exited {proc.returncode} without a result:\n{(stderr or '')[-800:]}",
+                         events=events)
     return RunResult(
-        ok=not out.get("is_error", False) and proc.returncode == 0,
-        report=str(out.get("result", "")),
-        session_id=out.get("session_id", ""),
-        turns=int(out.get("num_turns", 0) or 0),
-        cost_usd=float(out.get("total_cost_usd", 0) or 0),
-        denials=len(out.get("permission_denials") or []),
+        ok=not final.get("is_error", False) and proc.returncode == 0,
+        report=str(final.get("result", "")),
+        session_id=final.get("session_id", ""),
+        turns=int(final.get("num_turns", 0) or 0),
+        cost_usd=float(final.get("total_cost_usd", 0) or 0),
+        denials=len(final.get("permission_denials") or []),
+        events=events,
     )
 
 
@@ -235,6 +315,9 @@ def run_task(
     log_path: Optional[Path] = None,
     profiles: Sequence[str] = (),
     allow: Sequence[str] = (),
+    bot: str = "",
+    brief_prefix: str = "",
+    extra_rules: str = "",
     **run_kwargs,
 ) -> RunResult:
     """Brief → worktree → headless run → record. Returns the branch even when the run failed."""
@@ -243,13 +326,17 @@ def run_task(
     tools = [*DEFAULT_ALLOWED, *allow]
     context_md = render_context(server.call_tool("get_context", {"task": task}))
     brief = build_brief(task, context_md, source, tools=tools)
+    if brief_prefix:
+        brief = brief_prefix.rstrip() + "\n\n" + brief
+    if extra_rules:
+        brief = brief.rstrip() + "\n\n" + extra_rules.strip() + "\n"
     stamp = datetime.datetime.now(datetime.timezone.utc).strftime("%Y%m%d-%H%M%S")
     branch = f"praxis/{slug(task)}-{stamp}"
     base_sha = _git(repo, "rev-parse", "HEAD")
     worktree = worktree_add(repo, branch)
     result = run_headless(brief, worktree, allow=allow, deny=deny, **run_kwargs)
     result.task, result.source, result.branch, result.worktree = task, source, branch, str(worktree)
-    result.profiles, result.tools = list(profiles), tools
+    result.profiles, result.tools, result.bot = list(profiles), tools, bot
     commit_leftovers(worktree, task, result.report)
     result.commits = commits_ahead(worktree, base_sha)
     result.at = datetime.datetime.now(datetime.timezone.utc).isoformat()

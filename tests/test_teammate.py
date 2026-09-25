@@ -123,3 +123,43 @@ def test_every_run_is_recorded(repo, fake_claude, tmp_path):
     assert len(rows) == 1
     assert rows[0]["task"] == "first" and rows[0]["source"].endswith("/issues/1")
     assert rows[0]["branch"].startswith("praxis/first-") and rows[0]["cost_usd"] == 0.42
+
+
+STREAMING_FAKE = textwrap.dedent("""
+    import json, sys
+    sys.stdin.read()
+    lines = [
+        {"type": "system", "subtype": "init"},
+        {"type": "system", "subtype": "hook", "message": "a plain string, as Claude Code sometimes sends"},
+        {"type": "assistant", "message": {"content": "a string body, not a list"}},
+        {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "Bash",
+            "input": {"command": "pytest -q", "description": "Run the tests"}}]}},
+        {"type": "user", "message": {"content": [{"type": "tool_result", "is_error": False}]}},
+        {"type": "assistant", "message": {"content": [{"type": "tool_use", "name": "WebFetch",
+            "input": {"url": "https://x.ai/bot"}}]}},
+        {"type": "user", "message": {"content": [{"type": "tool_result", "is_error": True}]}},
+        {"type": "result", "is_error": False, "result": "done", "session_id": "s9", "num_turns": 4,
+            "total_cost_usd": 0.5, "permission_denials": []},
+    ]
+    for l in lines:
+        print(json.dumps(l))
+""")
+
+
+def test_stream_json_tool_calls_become_a_live_feed(repo, tmp_path):
+    script = tmp_path / "streaming.py"
+    script.write_text(STREAMING_FAKE, encoding="utf-8")
+    seen = []
+    result = tm.run_task(FakeServer([]), "x", repo, claude=[sys.executable, str(script)], timeout_s=30,
+                         on_event=seen.append)
+    assert result.ok and result.session_id == "s9" and result.turns == 4
+    assert [(e["tool"], e["summary"], e["ok"]) for e in result.events] == [
+        ("Bash", "Run the tests", True), ("WebFetch", "https://x.ai/bot", False)]
+    assert len(seen) == 4  # each call announced, then closed
+
+
+def test_bot_prefix_and_rules_wrap_the_brief(repo, fake_claude):
+    result = tm.run_task(FakeServer([]), "x", repo, claude=fake_claude, timeout_s=30, bot="Engineer",
+                         brief_prefix="# You are Engineer", extra_rules="## Before you finish\n- say so")
+    assert result.bot == "Engineer"
+    assert result.report.index("# You are Engineer") < result.report.index("# Task") < result.report.index("## Before you finish")

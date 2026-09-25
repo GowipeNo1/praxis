@@ -4,7 +4,7 @@
     {
       "name": "praxis-ui",
       "runtimeExecutable": "../../../.venv/Scripts/python.exe",
-      "runtimeArgs": ["-c", "import sys, runpy; sys.path.insert(0, 'src'); sys.argv = ['praxis', 'bot', 'ui', '--port', '8787', '--repo-path', 'F:/Desktop/praxis']; runpy.run_module('praxis.main', run_name='__main__')"],
+      "runtimeArgs": ["-c", "import sys, runpy; sys.path.insert(0, 'src'); sys.argv = ['praxis', 'bot', 'ui', '--port', '8787', '--repo-path', 'F:/Desktop/praxis', '--allow', 'Bash(../../../.venv/Scripts/python.exe -m pytest*)', '--allow', 'Bash(PYTHONPATH=*)']; runpy.run_module('praxis.main', run_name='__main__')"],
       "port": 8787
     }
   ]

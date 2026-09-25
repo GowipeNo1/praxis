@@ -1,35 +1,51 @@
-"""Local web UI for the bot — the Grok-style surface over the local brain and the teammate.
+"""Local web UI — the Grok Bot-style surface over the brain, the bots, and the teammate runs.
 
-One static page (`ui/index.html`) plus a few JSON/SSE endpoints on 127.0.0.1. No auth:
-it is the founder's own machine. The one paid action (`POST /api/do`) requires the
-`X-Praxis` header, which a cross-origin page cannot send without a CORS preflight we
-never answer — so a stray tab cannot start a run on the subscription.
+One static page (`ui/index.html`) plus JSON/SSE endpoints on 127.0.0.1. No auth: it is
+the founder's own machine. Every action that spends money or ships code is a POST that
+requires the `X-Praxis` header, which a cross-origin page cannot send without a CORS
+preflight we never answer — so a stray tab cannot start a run or push a branch.
 
-    GET  /                 the page
-    GET  /api/brain        claims/entities counts, local models, whether tasks are enabled
+    GET  /                       the page
+    GET  /api/brain              claims/entities, local models, whether tasks are enabled
     GET  /api/ask?q=&think=&evidence=   SSE: status → answer → (token…) → done
-    POST /api/do {task}    202 {id}; the run happens in a thread
-    GET  /api/runs[/id]    run status + result
+    GET  /api/bots · /api/runs[?bot=] · /api/runs/<id> · /api/routines · /api/connected
+    POST /api/do {task, bot}     202 {run}; the run happens in a thread, one per bot at a time
+    POST /api/bots {name, job, profiles, color} · /api/bots/<slug>/delete
+    POST /api/runs/<id>/approve  push + open the PR (the ADR-0030 --reply step, as a button)
+    POST /api/runs/<id>/discard  remove the worktree and branch
+    POST /api/routines {bot, task, every} · /api/routines/<id>/delete
 """
 from __future__ import annotations
 
 import datetime
 import json
+import os
+import re
+import shutil
+import subprocess
 import sys
 import threading
+import time
 import urllib.request
 import uuid
-from dataclasses import asdict
+from dataclasses import asdict, fields
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 from urllib.parse import parse_qs, urlparse
 
 from praxis.brain import bot as _bot
+from praxis.brain import bots as _bots
 from praxis.brain import teammate as _tm
 
 UI_DIR = Path(__file__).parent / "ui"
 OLLAMA_TAGS = "http://127.0.0.1:11434/api/tags"
+SCHEDULER_TICK_S = 30
+CONNECTED_TTL_S = 60
+
+
+def _now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).isoformat()
 
 
 def local_models() -> List[str]:
@@ -40,20 +56,54 @@ def local_models() -> List[str]:
         return []
 
 
+def parse_mcp_list(output: str) -> List[Dict[str, str]]:
+    """`claude mcp list` → [{name, status}] with status connected | needs_auth | failed."""
+    servers = []
+    for line in output.splitlines():
+        name, sep, rest = line.partition(": ")
+        if not sep or " - " not in rest:
+            continue
+        tail = rest.rsplit(" - ", 1)[-1]
+        status = "connected" if "Connected" in tail else "needs_auth" if "authenticat" in tail.lower() else "failed"
+        servers.append({"name": name, "status": status, "personal": name.startswith("claude.ai ")})
+    return servers
+
+
+def repo_slug(worktree: Path) -> str:
+    """owner/repo from the worktree's origin, or '' when it is not on GitHub."""
+    try:
+        url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=worktree, capture_output=True,
+                             text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+    m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?$", url)
+    return m.group(1) if m else ""
+
+
 class UIState:
     """Everything the handlers need; pure enough to test without sockets."""
 
     def __init__(self, server, *, repo_path: Optional[Path] = None, runs_log: Optional[Path] = None,
-                 model: Optional[str] = None, run_kwargs: Optional[Dict] = None, runner=None):
+                 model: Optional[str] = None, run_kwargs: Optional[Dict] = None, runner=None,
+                 state_dir: Optional[Path] = None, base_branch: str = "main", mcp_list_output: Optional[str] = None):
         self.server = server
         self.repo_path = repo_path
         self.runs_log = runs_log
         self.model = model
         self.run_kwargs = run_kwargs or {}
         self.runner = runner or _tm.run_task
+        self.base_branch = base_branch
+        self.mcp_list_output = mcp_list_output
+        state_dir = Path(state_dir) if state_dir else (runs_log.parent if runs_log else Path.home() / ".praxis")
+        self.bots = _bots.BotStore(state_dir / "bots")
+        self.routines = _bots.RoutineStore(state_dir / "routines.json")
         self.runs: Dict[str, Dict[str, Any]] = {}
         self._lock = threading.Lock()
+        self._bot_locks: Dict[str, threading.Lock] = {}
+        self._connected: Optional[Dict[str, Any]] = None
+        self._connected_at = 0.0
 
+    # ── brain ──────────────────────────────────────────────────────────────
     def brain_info(self) -> Dict[str, Any]:
         m = self.server._brain.manifest
         return {
@@ -64,6 +114,7 @@ class UIState:
             "model": self.model,
             "tasks_enabled": self.repo_path is not None,
             "repo_path": str(self.repo_path) if self.repo_path else None,
+            "base_branch": self.base_branch,
         }
 
     def ask(self, question: str, *, evidence: bool = False) -> Dict[str, Any]:
@@ -76,32 +127,147 @@ class UIState:
             out["sweep"] = self.server.call_tool("search", {"query": question, "limit": 12}).get("results", [])
         return out
 
-    def start_run(self, task: str) -> Dict[str, Any]:
+    # ── what's connected ───────────────────────────────────────────────────
+    def connected(self) -> Dict[str, Any]:
+        if self._connected and time.time() - self._connected_at < CONNECTED_TTL_S:
+            return self._connected
+        output = self.mcp_list_output
+        if output is None:
+            exe = shutil.which("claude") or "claude"
+            try:
+                output = subprocess.run([exe, "mcp", "list"], capture_output=True, text=True, encoding="utf-8",
+                                        errors="replace", timeout=90).stdout
+            except (OSError, subprocess.TimeoutExpired):
+                output = ""
+        self._connected = {"servers": parse_mcp_list(output), "github_token": bool(os.environ.get("GITHUB_TOKEN")),
+                           "models": local_models(), "checked_at": _now()}
+        self._connected_at = time.time()
+        return self._connected
+
+    # ── runs ───────────────────────────────────────────────────────────────
+    def start_run(self, task: str, bot: Optional[str] = None, *, source: str = "praxis bot ui", hops: int = 0) -> Dict[str, Any]:
         if self.repo_path is None:
-            raise ValueError("tasks are off: start the UI with --repo-path <clone> to hand work to a teammate")
+            raise ValueError("tasks are off: start the UI with --repo-path <clone> to hand work to a bot")
         if not task.strip():
             raise ValueError("empty task")
-        run = {"id": uuid.uuid4().hex[:8], "task": task.strip(), "status": "running",
-               "started": datetime.datetime.now(datetime.timezone.utc).isoformat(), "result": None}
+        bot_obj = None
+        if bot:
+            bot_obj = self.bots.get(bot)
+            if bot_obj is None:
+                raise ValueError(f"no bot named {bot!r}")
+        run = {"id": uuid.uuid4().hex[:8], "bot": bot_obj.name if bot_obj else "", "task": task.strip(),
+               "status": "queued", "queued": _now(), "started": "", "finished": "", "result": None,
+               "events": [], "source": source, "hops": hops, "pr_url": "", "learned": [], "handoffs": [],
+               "handoff_runs": []}
         with self._lock:
             self.runs[run["id"]] = run
-        threading.Thread(target=self._run, args=(run,), daemon=True).start()
+        threading.Thread(target=self._run, args=(run, bot_obj), daemon=True).start()
         return run
 
-    def _run(self, run: Dict[str, Any]) -> None:
-        try:
-            result = self.runner(self.server, run["task"], self.repo_path, source="praxis bot ui",
-                                 log_path=self.runs_log, **self.run_kwargs)
-            run["result"] = asdict(result)
-            run["status"] = "done" if result.ok else "failed"
-        except Exception as exc:  # noqa: BLE001 — a crashed run is reported, not lost
-            run["result"] = {"ok": False, "report": f"harness error: {exc}"}
-            run["status"] = "failed"
-        run["finished"] = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    def _run(self, run: Dict[str, Any], bot: Optional[_bots.Bot]) -> None:
+        lock = self._bot_locks.setdefault(bot.slug if bot else "_", threading.Lock())
+        with lock:  # a bot works one task at a time; different bots work in parallel
+            run["status"], run["started"] = "running", _now()
+            try:
+                kwargs = dict(self.run_kwargs)
+                profiles = list(dict.fromkeys([*kwargs.pop("profiles", []), *(bot.profiles if bot else [])]))
+                result = self.runner(
+                    self.server, run["task"], self.repo_path, source=run["source"], log_path=self.runs_log,
+                    profiles=profiles, bot=bot.name if bot else "",
+                    brief_prefix=_bots.brief_prefix(bot) if bot else "",
+                    extra_rules=_bots.rules_for(self.bots.list()) if bot else "",
+                    on_event=lambda e: run["events"].append(e) if e.get("ok") is None else None, **kwargs)
+                run["result"] = asdict(result)
+                run["status"] = "review" if result.ok and result.commits else ("done" if result.ok else "failed")
+                if bot:
+                    self._after_bot_run(run, bot, result.report)
+            except Exception as exc:  # noqa: BLE001 — a crashed run is reported, not lost
+                run["result"] = {"ok": False, "report": f"harness error: {exc}"}
+                run["status"] = "failed"
+            run["finished"] = _now()
 
-    def list_runs(self) -> List[Dict[str, Any]]:
+    def _after_bot_run(self, run: Dict[str, Any], bot: _bots.Bot, report: str) -> None:
+        notes, handoffs = _bots.parse_report(report)
+        fresh = self.bots.get(bot.name) or bot  # re-read: another run may have taught it meanwhile
+        run["learned"] = _bots.learn(fresh, notes)
+        self.bots.save(fresh)
+        run["handoffs"] = [{"bot": b, "task": t} for b, t in handoffs]
+        if run["hops"] >= _bots.HANDOFF_MAX_HOPS:
+            return
+        for name, task in handoffs:
+            if self.bots.get(name):
+                child = self.start_run(task, bot=name, source=f"hand-off from {bot.name} (run {run['id']})",
+                                       hops=run["hops"] + 1)
+                run["handoff_runs"].append(child["id"])
+
+    def list_runs(self, bot: Optional[str] = None) -> List[Dict[str, Any]]:
         with self._lock:
-            return sorted(self.runs.values(), key=lambda r: r["started"], reverse=True)
+            runs = [r for r in self.runs.values() if not bot or r["bot"] == bot]
+        return sorted(runs, key=lambda r: r["queued"], reverse=True)
+
+    def _result_of(self, run: Dict[str, Any]) -> _tm.RunResult:
+        names = {f.name for f in fields(_tm.RunResult)}
+        return _tm.RunResult(**{k: v for k, v in (run.get("result") or {}).items() if k in names})
+
+    def approve(self, run_id: str) -> Dict[str, Any]:
+        run = self.runs.get(run_id)
+        if not run or run["status"] != "review":
+            raise ValueError("only a run in review can be approved")
+        token = os.environ.get("GITHUB_TOKEN")
+        if not token:
+            raise ValueError("Sign in to GitHub so I can open the PR: set GITHUB_TOKEN and restart the UI.")
+        result = self._result_of(run)
+        slug = repo_slug(Path(result.worktree))
+        if not slug:
+            raise ValueError("this repo's origin is not on GitHub; push the branch yourself")
+        run["pr_url"] = _tm.push_and_open_pr(slug, result, self.base_branch, token)
+        run["status"] = "shipped"
+        return run
+
+    def discard(self, run_id: str) -> Dict[str, Any]:
+        run = self.runs.get(run_id)
+        if not run or run["status"] not in ("review", "done", "failed"):
+            raise ValueError("only a finished run can be discarded")
+        result = self._result_of(run)
+        if result.worktree:
+            subprocess.run(["git", "worktree", "remove", "--force", result.worktree], cwd=self.repo_path,
+                           capture_output=True, text=True)
+        if result.branch:
+            subprocess.run(["git", "branch", "-D", result.branch], cwd=self.repo_path, capture_output=True, text=True)
+        run["status"] = "discarded"
+        return run
+
+    # ── routines ───────────────────────────────────────────────────────────
+    def add_routine(self, bot: str, task: str, every: str) -> Dict[str, Any]:
+        if not self.bots.get(bot):
+            raise ValueError(f"no bot named {bot!r}")
+        return asdict(self.routines.add(self.bots.get(bot).name, task, every))
+
+    def tick(self) -> List[str]:
+        """Start every due routine. Returns the run ids started."""
+        started = []
+        for routine in self.routines.due():
+            try:
+                run = self.start_run(routine.task, bot=routine.bot, source=f"routine {routine.id} ({routine.every})")
+            except ValueError as exc:
+                sys.stderr.write(f"[praxis-bot] routine {routine.id} skipped: {exc}\n")
+                self.routines.bump(routine.id, "")
+                continue
+            self.routines.bump(routine.id, run["id"])
+            started.append(run["id"])
+        return started
+
+    def start_scheduler(self) -> threading.Thread:
+        def loop():
+            while True:
+                time.sleep(SCHEDULER_TICK_S)
+                try:
+                    self.tick()
+                except Exception as exc:  # noqa: BLE001 — the scheduler must outlive one bad tick
+                    sys.stderr.write(f"[praxis-bot] scheduler: {exc}\n")
+        thread = threading.Thread(target=loop, daemon=True)
+        thread.start()
+        return thread
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -110,7 +276,6 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # quiet: one line per request is noise on a local UI
         pass
 
-    # ── helpers ────────────────────────────────────────────────────────────
     def _json(self, payload: Any, code: int = 200) -> None:
         body = json.dumps(payload).encode("utf-8")
         self.send_response(code)
@@ -123,9 +288,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(f"event: {event}\ndata: {json.dumps(payload)}\n\n".encode("utf-8"))
         self.wfile.flush()
 
-    # ── routes ─────────────────────────────────────────────────────────────
     def do_GET(self) -> None:  # noqa: N802
         url = urlparse(self.path)
+        parts = url.path.strip("/").split("/")
+        q = parse_qs(url.query)
         if url.path == "/":
             body = (UI_DIR / "index.html").read_bytes()
             self.send_response(200)
@@ -136,12 +302,18 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/brain":
             self._json(self.state.brain_info())
         elif url.path == "/api/ask":
-            self._ask_stream(parse_qs(url.query))
+            self._ask_stream(q)
+        elif url.path == "/api/bots":
+            self._json([asdict(b) for b in self.state.bots.list()])
         elif url.path == "/api/runs":
-            self._json(self.state.list_runs())
-        elif url.path.startswith("/api/runs/"):
-            run = self.state.runs.get(url.path.rsplit("/", 1)[-1])
-            self._json(run, 200) if run else self._json({"error": "no such run"}, 404)
+            self._json(self.state.list_runs((q.get("bot") or [None])[0]))
+        elif parts[:2] == ["api", "runs"] and len(parts) == 3:
+            run = self.state.runs.get(parts[2])
+            self._json(run) if run else self._json({"error": "no such run"}, 404)
+        elif url.path == "/api/routines":
+            self._json([asdict(r) for r in self.state.routines.list()])
+        elif url.path == "/api/connected":
+            self._json(self.state.connected())
         else:
             self._json({"error": "not found"}, 404)
 
@@ -153,11 +325,35 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(length) or b"{}")
         except json.JSONDecodeError:
             return self._json({"error": "bad json"}, 400)
-        if urlparse(self.path).path == "/api/do":
-            try:
-                return self._json(self.state.start_run(str(body.get("task", ""))), 202)
-            except ValueError as exc:
-                return self._json({"error": str(exc)}, 400)
+        parts = urlparse(self.path).path.strip("/").split("/")
+        try:
+            if parts == ["api", "do"]:
+                return self._json(self.state.start_run(str(body.get("task", "")), body.get("bot") or None), 202)
+            if parts == ["api", "bots"]:
+                bot = _bots.Bot(name=str(body.get("name", "")).strip(), job=str(body.get("job", "")).strip(),
+                                profiles=[p for p in body.get("profiles") or [] if p in _tm.PROFILES],
+                                color=str(body.get("color") or _bots.COLORS[len(self.state.bots.list()) % len(_bots.COLORS)]))
+                if not bot.name or not bot.job:
+                    raise ValueError("a bot needs a name and a job")
+                existing = self.state.bots.get(bot.name)
+                if existing:
+                    bot.memory, bot.created = existing.memory, existing.created
+                return self._json(asdict(self.state.bots.save(bot)), 201)
+            if parts[:2] == ["api", "bots"] and parts[3:] == ["delete"]:
+                return self._json({"deleted": self.state.bots.delete(parts[2])})
+            if parts[:2] == ["api", "runs"] and parts[3:] == ["approve"]:
+                return self._json(self.state.approve(parts[2]))
+            if parts[:2] == ["api", "runs"] and parts[3:] == ["discard"]:
+                return self._json(self.state.discard(parts[2]))
+            if parts == ["api", "routines"]:
+                return self._json(self.state.add_routine(str(body.get("bot", "")), str(body.get("task", "")),
+                                                         str(body.get("every", "weekly"))), 201)
+            if parts[:2] == ["api", "routines"] and parts[3:] == ["delete"]:
+                return self._json({"deleted": self.state.routines.remove(parts[2])})
+        except ValueError as exc:
+            return self._json({"error": str(exc)}, 400)
+        except Exception as exc:  # noqa: BLE001 — a push that fails is an answer, not a dead socket
+            return self._json({"error": f"{type(exc).__name__}: {exc}"}, 500)
         return self._json({"error": "not found"}, 404)
 
     def _ask_stream(self, query: Dict[str, List[str]]) -> None:
@@ -196,8 +392,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def serve(server, *, port: int = 8787, **state_kwargs) -> None:
-    """Serve the UI on 127.0.0.1 until interrupted."""
+    """Serve the UI on 127.0.0.1 until interrupted; routines tick while it runs."""
     Handler.state = UIState(server, **state_kwargs)
+    Handler.state.start_scheduler()
     httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     sys.stderr.write(f"[praxis-bot] ui: http://127.0.0.1:{httpd.server_address[1]}/\n")
     sys.stderr.flush()

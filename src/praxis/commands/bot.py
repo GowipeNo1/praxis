@@ -86,13 +86,14 @@ def ui(
     timeout: int = _TIMEOUT,
     allow: Optional[List[str]] = _ALLOW,
     profile: Optional[List[str]] = _PROFILE,
+    base: str = typer.Option("main", "--base", help="PR base branch for approved runs."),
 ) -> None:
-    """Open the local web UI: ask, sweep evidence, think with a local model, hand work to a teammate."""
+    """Open the local web UI: bots with jobs, a thread per bot, live feeds, approvals, routines, and the brain."""
     from praxis.brain.ui_server import serve
 
     serve(_server(), port=port, repo_path=repo_path.resolve() if repo_path else None, model=model,
-          runs_log=_runs_log(), run_kwargs={"budget_usd": budget, "timeout_s": timeout, "allow": allow or [],
-                                            "profiles": profile or []})
+          runs_log=_runs_log(), base_branch=base,
+          run_kwargs={"budget_usd": budget, "timeout_s": timeout, "allow": allow or [], "profiles": profile or []})
 
 
 @app.command()
