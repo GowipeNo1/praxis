@@ -6,23 +6,53 @@ presses Stop, and the bot reads what was written in between — the founder's ow
 and the tool calls that did the work — and distills them into numbered steps. The founder
 edits the steps, then they become a routine. Nothing is inferred by a model: the playbook
 is what the founder actually did, minus the looking-around (ls, cat, grep, git status).
+Steps are saved and re-sent in every routine brief, so secrets are redacted out of them.
 """
 from __future__ import annotations
 
+import collections
 import datetime
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
 
+from praxis.connectors.redact import redact
+
 MAX_STEPS = 40
-MAX_LINES = 20000
+MAX_LINES = 20000  # the LAST lines of a transcript are read: a watch window sits at its end
+SCAN_MAX = 200  # transcripts opened per listing, bot runs and empty ones included
+MTIME_SLACK = datetime.timedelta(seconds=2)  # NTFS mtime can trail a now() taken just before the write
 _NOISE = re.compile(
     r"^\s*(ls|dir|cat|head|tail|less|grep|rg|find|pwd|echo|which|where|type|wc|tree|stat|file|env|printenv|"
-    r"sed -n|git (status|log|diff|show|branch|remote|rev-parse|worktree list)|cd)\b")
+    r"sed -n|git (status|log|diff|show|branch|remote|rev-parse|worktree list)|cd|"
+    r"Get-ChildItem|Get-Content|Get-Item|Get-Location|Get-Command|Select-String|Select-Object|Where-Object|"
+    r"Sort-Object|Measure-Object|Format-Table|Format-List|Set-Location|Test-Path|Write-Host|Write-Output|gci|gc|sls)\b",
+    re.IGNORECASE)
+_QUOTED = re.compile(r"\"[^\"]*\"|'[^']*'")
+_SPLIT = re.compile(r"(\"[^\"]*\"|'[^']*')|&&|\|\||[;|\n]")  # group 1: quoted text, never a separator
+_ENV_PREFIX = re.compile(r"^\s*(?:env\s+)?(?:[A-Za-z_]\w*=\S*\s+)*")  # `env A=1 python …` runs python
+_WRITE = re.compile(r"(?<![\d&>])>>?(?!\s*(?:/dev/null|\$null|nul\b|&))", re.IGNORECASE)
 _SKIP_TOOLS = {"Read", "Glob", "Grep", "TodoWrite", "LS", "NotebookRead", "ToolSearch", "ListAgents"}
-_SKIP_PROMPT = re.compile(r"^\s*<(command-name|local-command|system-reminder|task-notification|ide_)")
+_SKIP_PROMPT = re.compile(r"^\s*(?:<(?:command-|local-command|system-reminder|task-notification|ide_|bash-std|"
+                          r"ci-monitor-|create-pr-command)|\[Request interrupted|Base directory for this skill)")
+_BASH_INPUT = re.compile(r"^\s*<bash-input>(.*?)</bash-input>", re.DOTALL)  # `!cmd` typed by the founder: real work
+# A value ends at a backtick (a step wraps its command in them); a $VAR or %VAR% is a reference, not a secret.
+_VALUE = r"(?![$%])(\"[^\"]*\"|'[^']*'|[^\s\"'`&;|]+)"
+_SECRETS = (
+    (re.compile(r"(?i)(\b[a-z][a-z0-9+.-]*://[^\s/:@`]+:)[^\s/@`]+(?=@)"), r"\1***"),  # https://user:pass@host
+    (re.compile(r"(?i)\b(bearer\s+)[\w.~+/=-]+"), r"\1***"),
+    (re.compile(r"(?i)((?:token|secret|passw(?:or)?d|api[_-]?key|access[_-]?key|private[_-]?key)\w*[\"']?\s*[=:]\s*)"
+                + _VALUE), r"\1***"),
+    (re.compile(r"(?i)(\b\w*key\w*\s*=\s*)" + _VALUE), r"\1***"),  # STRIPE_KEY=…, --key=…
+    (re.compile(r"(?i)((?<![\w-])--?[\w-]*(?:token|secret|passw(?:or)?d|pwd|key)[\w-]*[ \t]+(?!-)"  # --token x
+                r"|\bset[ \t]+[\w.-]*(?:token|secret|passw(?:or)?d|key)[\w.-]*[ \t]+)" + _VALUE), r"\1***"),
+    (re.compile(r"(?i)((?<![\w-])(?:-u|--user)[ \t=]*[\"']?[^\s:\"'`]+:)" + _VALUE), r"\1***"),  # curl -u user:pass
+    (re.compile(r"\b(?:sk-[A-Za-z0-9_-]{20,}|(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{10,}|github_pat_\w{20,}"
+                r"|AIza[0-9A-Za-z_-]{30,})"), "***"),
+)
 
 
 def transcripts_dir() -> Path:
@@ -46,13 +76,44 @@ def _text_of(content: Any) -> str:
     return ""
 
 
+def _scrub(text: str) -> str:
+    """No secret rides into a playbook: `KEY=…`, `Bearer …` and known token shapes are masked."""
+    for pattern, repl in _SECRETS:
+        text = pattern.sub(repl, text)
+    return redact(text)[0]
+
+
+def _segments(cmd: str) -> List[str]:
+    """A shell line split on && || ; | and newlines, never inside quotes."""
+    out, pos = [], 0
+    for m in _SPLIT.finditer(cmd):
+        if not m.group(1):
+            out.append(cmd[pos:m.start()])
+            pos = m.end()
+    out.append(cmd[pos:])
+    return [s.strip() for s in out if s.strip()]
+
+
+def _is_noise(cmd: str) -> bool:
+    """Only looking around: every segment is a noise verb and nothing is written to a file."""
+    for seg in _segments(cmd):
+        if _WRITE.search(_QUOTED.sub('""', seg)) or not _NOISE.match(_ENV_PREFIX.sub("", seg, count=1)):
+            return False
+    return True
+
+
 def step_for(name: str, inp: Dict[str, Any]) -> Optional[str]:
-    """One tool call → one playbook step, or None when it was only looking around."""
+    """One tool call → one playbook step (secrets masked), or None when it was only looking around."""
+    step = _describe(name, inp)
+    return _scrub(step) if step else None
+
+
+def _describe(name: str, inp: Dict[str, Any]) -> Optional[str]:
     if name in _SKIP_TOOLS:
         return None
-    if name == "Bash":
+    if name in ("Bash", "PowerShell"):
         cmd = (inp.get("command") or "").strip()
-        if not cmd or _NOISE.match(cmd):
+        if not cmd or _is_noise(cmd):
             return None
         desc = (inp.get("description") or "").strip()
         first = cmd.splitlines()[0][:160]
@@ -78,60 +139,81 @@ def step_for(name: str, inp: Dict[str, Any]) -> Optional[str]:
 def parse_session(path: Path, *, since: Optional[datetime.datetime] = None) -> Dict[str, Any]:
     """The founder's prompts and the working tool calls of one transcript, in order.
 
-    Sidechains (subagents) and meta lines are skipped; so are entries before `since`
-    when a watch window is given. Reads at most MAX_LINES lines.
+    Sidechains (subagents), meta lines, compaction summaries and harness-generated entries
+    are skipped; so are entries before `since` when a watch window is given. Only the last
+    MAX_LINES lines are read, and `truncated` says when that cut could have hidden anything.
     """
     session: Dict[str, Any] = {"id": path.stem, "cwd": "", "started": None, "last": None,
-                               "prompts": [], "steps": [], "lines": 0}
+                               "prompts": [], "steps": [], "lines": 0, "truncated": False}
     try:
         fh = path.open(encoding="utf-8", errors="replace")
     except OSError:
         return session
+    tail: collections.deque = collections.deque(maxlen=MAX_LINES)
     with fh:
-        for i, line in enumerate(fh):
-            if i >= MAX_LINES:
-                break
-            session["lines"] = i + 1
-            try:
-                entry = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if not isinstance(entry, dict) or entry.get("isSidechain") or entry.get("isMeta"):
-                continue
-            kind = entry.get("type")
-            if kind not in ("user", "assistant"):
-                continue
-            when = _ts(entry.get("timestamp"))
-            if since and when and when < since:
-                continue
-            if not session["cwd"] and entry.get("cwd"):
-                session["cwd"] = str(entry["cwd"])
-            if when:
-                session["started"] = session["started"] or when.isoformat()
-                session["last"] = when.isoformat()
-            message = entry.get("message") or {}
-            content = message.get("content") if isinstance(message, dict) else None
-            if kind == "user":
-                text = _text_of(content).strip()
-                if text and not _SKIP_PROMPT.match(text):
-                    session["prompts"].append(text)
-                    session["steps"].append({"kind": "goal", "text": text.splitlines()[0][:140]})
-            elif isinstance(content, list):
-                for block in content:
-                    if isinstance(block, dict) and block.get("type") == "tool_use":
-                        step = step_for(block.get("name", ""), block.get("input") or {})
-                        if step and not (session["steps"] and session["steps"][-1]["text"] == step):
-                            session["steps"].append({"kind": "action", "text": step})  # a retried call is one step
+        for line in fh:
+            tail.append(line)
+            session["lines"] += 1
+    first_when = None
+    for line in tail:
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(entry, dict):
+            continue
+        when = _ts(entry.get("timestamp"))
+        first_when = first_when or when
+        if (entry.get("isSidechain") or entry.get("isMeta") or entry.get("isCompactSummary")
+                or entry.get("isVisibleInTranscriptOnly")):
+            continue
+        kind = entry.get("type")
+        if kind not in ("user", "assistant"):
+            continue
+        if since and when and when < since:
+            continue
+        if not session["cwd"] and entry.get("cwd"):
+            session["cwd"] = str(entry["cwd"])
+        if when:
+            session["started"] = session["started"] or when.isoformat()
+            session["last"] = when.isoformat()
+        message = entry.get("message") or {}
+        content = message.get("content") if isinstance(message, dict) else None
+        if kind == "user":
+            text = _text_of(content).strip()
+            typed = _BASH_INPUT.match(text)
+            if typed:
+                _add_action(session, step_for("Bash", {"command": typed.group(1)}))
+            elif text and not _SKIP_PROMPT.match(text):
+                text = _scrub(text)
+                session["prompts"].append(text)
+                session["steps"].append({"kind": "goal", "text": text.splitlines()[0][:140]})
+        elif isinstance(content, list):
+            for block in content:
+                if isinstance(block, dict) and block.get("type") == "tool_use":
+                    _add_action(session, step_for(block.get("name", ""), block.get("input") or {}))
+    # lines cut before a watch window cost nothing; any other cut is said, not silent
+    session["truncated"] = len(tail) < session["lines"] and (since is None or first_when is None or first_when > since)
     return session
 
 
+def _add_action(session: Dict[str, Any], step: Optional[str]) -> None:
+    if step and not (session["steps"] and session["steps"][-1]["text"] == step):
+        session["steps"].append({"kind": "action", "text": step})  # a retried call is one step
+
+
 def distill(sessions: Iterable[Dict[str, Any]], *, max_steps: int = MAX_STEPS) -> Tuple[str, List[str]]:
-    """Sessions → (playbook name, numbered steps). Consecutive duplicates collapse; the cap is said, not silent."""
+    """Sessions → (playbook name, numbered steps). Consecutive duplicates collapse; every cap is said, not silent:
+    a transcript read only in part leads the steps with a note, so the Teach dialog shows it."""
     steps: List[str] = []
+    cut: List[str] = []
     name = ""
     for s in sessions:
+        if s.get("truncated"):
+            cut.append(f"(Only the last {MAX_LINES} of {s.get('lines')} transcript lines were read; "
+                       "anything done before them is missing)")
         if not name and s.get("prompts"):
-            first = re.split(r"(?<=[.!?])\s", s["prompts"][0].strip())[0]
+            first = re.split(r"(?<=[.!?])\s", s["prompts"][0].strip().splitlines()[0])[0]
             name = (first[:50].rstrip(" ,;:") + ("…" if len(first) > 50 else "")) or ""
         for st in s.get("steps", []):
             text = ("Goal: " + st["text"]) if st["kind"] == "goal" else st["text"]
@@ -143,13 +225,19 @@ def distill(sessions: Iterable[Dict[str, Any]], *, max_steps: int = MAX_STEPS) -
     if len(steps) > max_steps:
         dropped = len(steps) - max_steps
         steps = steps[:max_steps] + [f"(… {dropped} more actions were recorded; trim or keep them as you see fit)"]
-    return name, steps
+    return name, cut + steps
 
 
 def list_sessions(*, limit: int = 15, exclude_ids: Set[str] = frozenset(), root: Optional[Path] = None,
-                  modified_since: Optional[datetime.datetime] = None) -> List[Dict[str, Any]]:
-    """Recent transcripts, newest first, with their first prompt and how many working steps they hold."""
+                  modified_since: Optional[datetime.datetime] = None,
+                  exclude_cwd_markers: Iterable[str] = ()) -> List[Dict[str, Any]]:
+    """Recent transcripts, newest first, with their first prompt and how many working steps they hold.
+
+    A session whose cwd (slashes normalised, lowercased) contains one of
+    `exclude_cwd_markers` is left out: the server passes the bot-run worktree marker, so a
+    bot's own session is never offered as the founder's workflow."""
     root = root or transcripts_dir()
+    markers = [_norm_path(m) for m in exclude_cwd_markers]
     if not root.exists():
         return []
     files = []
@@ -160,22 +248,35 @@ def list_sessions(*, limit: int = 15, exclude_ids: Set[str] = frozenset(), root:
             mtime = datetime.datetime.fromtimestamp(path.stat().st_mtime, datetime.timezone.utc)
         except OSError:
             continue
-        if modified_since and mtime < modified_since:
+        if modified_since and mtime < modified_since - MTIME_SLACK:
             continue
         files.append((mtime, path))
     files.sort(key=lambda pair: pair[0], reverse=True)
-    out = []
-    for mtime, path in files[:limit]:
+    out: List[Dict[str, Any]] = []
+    for n, (mtime, path) in enumerate(files):  # skipped sessions never count against `limit`
+        if len(out) >= limit:
+            break
+        if n >= SCAN_MAX:
+            sys.stderr.write(f"[praxis-watch] stopped after {SCAN_MAX} transcripts; {len(files) - n} older ones "
+                             "were not read\n")
+            break
         s = parse_session(path)
         if not s["prompts"] and not s["steps"]:
+            continue
+        if markers and any(m in _norm_path(s["cwd"]) for m in markers):
             continue
         out.append({
             "id": s["id"], "project": Path(s["cwd"]).name if s["cwd"] else path.parent.name,
             "first_prompt": (s["prompts"][0].splitlines()[0][:100] if s["prompts"] else ""),
             "started": s["started"], "modified": mtime.isoformat(),
             "actions": sum(1 for st in s["steps"] if st["kind"] == "action"),
+            "truncated": s["truncated"],
         })
     return out
+
+
+def _norm_path(path: str) -> str:
+    return re.sub(r"[\\/]+", "/", path).lower()
 
 
 def find_session(session_id: str, *, root: Optional[Path] = None) -> Optional[Path]:

@@ -17,9 +17,10 @@ returns substrings of chunk.text, and evidence_url flows from metadata["url"].
 from __future__ import annotations
 
 import hashlib
+import os
 import uuid
 from pathlib import Path
-from typing import Iterator, List, Tuple
+from typing import Iterable, Iterator, List, Tuple
 
 from praxis.contracts.chunk_contract import ChunkContract
 from praxis.contracts.document_contract import DocumentContract
@@ -45,15 +46,29 @@ def _chunk_id(workspace: str, repo: str, path: str, index: int) -> str:
     return str(uuid.uuid5(_NS, f"{workspace}/{repo}/{path}/{index}"))
 
 
+def iter_repo_files(root: Path, suffixes: Iterable[str]) -> Iterator[Path]:
+    """Yield this repo's own files with these suffixes, deterministically, skipping vendor
+    dirs and nested git checkouts. A nested checkout (a `.git` file: a teammate or Claude
+    Code worktree under `.claude/worktrees/`; a `.git` dir: a clone or submodule) is an
+    unreviewed branch or someone else's tree, not this repo — walking it would seal that
+    branch's edits as claims and cite local worktree paths publicly. Every repo connector
+    (docs here; code_archaeology's `.py` walk) belongs on this one walker, so they all
+    prune the same trees."""
+    wanted = {s.lower() for s in suffixes}
+    found: List[Path] = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        here = Path(dirpath)
+        if here != root and (".git" in dirnames or ".git" in filenames):
+            dirnames[:] = []
+            continue
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
+        found += [here / f for f in filenames if Path(f).suffix.lower() in wanted]
+    yield from (p for p in sorted(found) if p.is_file())  # same order as sorted(rglob)
+
+
 def _iter_doc_files(root: Path) -> Iterator[Path]:
-    """Yield markdown files under root, deterministically, skipping vendor dirs."""
-    for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
-        if any(part in _SKIP_DIRS for part in path.relative_to(root).parts):
-            continue
-        if path.suffix.lower() in {".md", ".markdown"}:
-            yield path
+    """Markdown files under root (see iter_repo_files)."""
+    return iter_repo_files(root, (".md", ".markdown"))
 
 
 def _paragraphs(text: str) -> Iterator[Tuple[int, str]]:

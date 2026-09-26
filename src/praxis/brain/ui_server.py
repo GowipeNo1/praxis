@@ -1,29 +1,42 @@
 """Local web UI — the Grok Bot-style surface over the brain, the bots, and the teammate runs.
 
 One static page (`ui/index.html`) plus JSON/SSE endpoints on 127.0.0.1. No auth: it is
-the founder's own machine. Every action that spends money or ships code is a POST that
-requires the `X-Praxis` header, which a cross-origin page cannot send without a CORS
-preflight we never answer — so a stray tab cannot start a run or push a branch.
+the founder's own machine, so the guards are about other web pages, not other people:
+- every request must name this server in `Host` (127.0.0.1, localhost or [::1] on its own
+  port). A DNS-rebound page is same-origin with us but still sends its own hostname, so it
+  gets 403 on every GET and POST;
+- every POST needs the `X-Praxis` header (a cross-origin page cannot send it without a CORS
+  preflight we never answer) and, when the browser sends `Origin`, our own loopback origin;
+- a browser fetch of /api/* from another site (`Sec-Fetch-Site`) gets 403, so an <img> tag
+  cannot drive a GET, and no response may be framed, so no page can clickjack the buttons.
+
+Money: at most `max_concurrent` runs at once, none once today's spend on runs this UI
+started reaches `daily_cap_usd`, none while the subscription is at its usage limit, and a
+hand-off is a *proposed* run the founder starts — a report never starts one. Runs persist
+to `<state_dir>/runs.json`; whatever was queued or running when the UI stopped comes back
+`interrupted`. One UI per state dir (`ui.lock`), whatever its port: two would each hold
+their own cap, overwrite each other's runs and fire the same routines.
 
     GET  /                       the page
     GET  /api/brain              claims/entities, local models, whether tasks are enabled
     GET  /api/ask?q=&think=&evidence=   SSE: status → answer → (token…) → done
-    GET  /api/bots · /api/runs[?bot=] · /api/runs/<id> · /api/routines · /api/connected
+    GET  /api/bots · /api/runs[?bot=&events=0] · /api/runs/<id> · /api/routines · /api/connected · /api/spend
     POST /api/do {task, bot}     202 {run}; the run happens in a thread, one per bot at a time
-    POST /api/bots {name, job, profiles, color} · /api/bots/<slug>/delete
-    POST /api/runs/<id>/approve  push + open the PR (the ADR-0030 --reply step, as a button)
-    POST /api/runs/<id>/discard  remove the worktree and branch
+    POST /api/bots {name, job, profiles, color} · /api/bots/<slug>/delete · /api/bots/<slug>/forget {note}
+    POST /api/runs/<id>/approve {force?}  push + open the PR (after --gate), or keep it local for a bot that does not ship
+    POST /api/runs/<id>/discard · /cancel · /start · /dismiss   (409 while an approve or discard is in flight)
     POST /api/routines {bot, task, every} · /api/routines/<id>/delete
 """
 from __future__ import annotations
 
+import contextlib
 import datetime
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import urllib.request
@@ -43,10 +56,87 @@ UI_DIR = Path(__file__).parent / "ui"
 OLLAMA_TAGS = "http://127.0.0.1:11434/api/tags"
 SCHEDULER_TICK_S = 30
 CONNECTED_TTL_S = 60
+MAX_BODY = 1_048_576
+MAX_EVENTS = 200            # per run: the live feed, not an archive (teammate_runs.jsonl keeps the full record)
+MAX_RUNS_KEPT = 200         # finished runs beyond this are dropped, oldest first (ponytail: paginate /api/runs if it bites)
+HANDOFFS_PER_RUN = 3
+USAGE_LIMIT_RETRY_S = 3600
+GATE_TIMEOUT_S = 1800
+SESSIONS_MAX = 50
+LOOPBACK = ("127.0.0.1", "localhost", "[::1]")
+FAITHFULNESS_SUITE = "tests/test_conversation_faithfulness.py"  # ADR-0001: a repo carrying it is gated on it by default
+ACTIVE = ("proposed", "queued", "running", "review")  # waiting on the founder or working: never pruned
+DISCARDABLE = ("review", "done", "failed", "cancelled", "interrupted", "kept")
+# run_task's worktree folder: praxis-<task slug>-<UTC stamp>-<6 hex>. Only that exact shape is a bot's: the founder's own
+# Claude Code worktree named praxis-something is still the founder's work.
+_RUN_DIR = r"praxis-[a-z0-9-]+-\d{8}-\d{6}-[0-9a-f]{6}"
+_RUN_CWD = re.compile(rf"/\.claude/worktrees/{_RUN_DIR}(?:/|$)")
+
+
+class PushedNoPR(RuntimeError):
+    """The branch reached origin but GitHub did not open the PR — never 'nothing left this machine'."""
+
+
+class Busy(ValueError):
+    """An approve or discard for this run is in flight: a second click is told so (409), never 'nothing happened'."""
 
 
 def _now() -> str:
     return datetime.datetime.now(datetime.timezone.utc).isoformat()
+
+
+def _copy(obj: Any) -> Any:
+    """A snapshot taken under the lock, so a response never serialises a run mid-update."""
+    return json.loads(json.dumps(obj))
+
+
+def _local_day(iso: Any) -> Optional[datetime.date]:
+    try:
+        return datetime.datetime.fromisoformat(iso).astimezone().date()
+    except (TypeError, ValueError):
+        return None
+
+
+def _is_bot_cwd(cwd: str) -> bool:
+    return bool(_RUN_CWD.search((cwd or "").replace("\\", "/").lower()))
+
+
+def _is_bot_dir(name: str) -> bool:
+    """A session's project folder (the last part of its cwd) is one of run_task's worktrees."""
+    return bool(re.fullmatch(_RUN_DIR, re.split(r"[\\/]", name or "")[-1].lower()))
+
+
+def _prunable(run: Dict[str, Any], today: datetime.date) -> bool:
+    """Safe to drop from runs.json: nothing waits on the founder, nothing of it is left on disk (a stopped or failed
+    run that still holds a branch keeps its Discard), and it did not finish today (today's spend counts it)."""
+    res = run.get("result") or {}
+    on_disk = run["status"] not in ("shipped", "discarded", "dismissed") and (res.get("worktree") or res.get("branch"))
+    return run["status"] not in ACTIVE and not on_disk and _local_day(run.get("finished")) != today
+
+
+def _state_dir(state_dir: Optional[Path], runs_log: Optional[Path]) -> Path:
+    return Path(state_dir) if state_dir else (Path(runs_log).parent if runs_log else Path.home() / ".praxis")
+
+
+def _lock_state_dir(state_dir: Path):
+    """One UI per state dir, whatever its port. Two would each count only their own runs against the daily cap,
+    overwrite each other's runs.json and fire the same routines. Held until the returned file is closed or the
+    process exits (the OS drops the lock with it)."""
+    state_dir.mkdir(parents=True, exist_ok=True)
+    fh = open(state_dir / "ui.lock", "a+b")  # noqa: SIM115 — held for the UI's lifetime
+    try:
+        if os.name == "nt":
+            import msvcrt
+            fh.seek(0)
+            msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        fh.close()
+        raise SystemExit(f"[praxis-bot] another `praxis bot ui` is already running on {state_dir}: use that one, "
+                         "or stop it first.") from None
+    return fh
 
 
 def local_models() -> List[str]:
@@ -73,7 +163,7 @@ def parse_mcp_list(output: str) -> List[Dict[str, str]]:
 def repo_slug(worktree: Path) -> str:
     """owner/repo from the worktree's origin, or '' when it is not on GitHub."""
     try:
-        url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=worktree, capture_output=True,
+        url = subprocess.run([_tm._git_exe(), "remote", "get-url", "origin"], cwd=worktree, capture_output=True,
                              text=True, check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return ""
@@ -86,7 +176,8 @@ class UIState:
 
     def __init__(self, server, *, repo_path: Optional[Path] = None, runs_log: Optional[Path] = None,
                  model: Optional[str] = None, run_kwargs: Optional[Dict] = None, runner=None,
-                 state_dir: Optional[Path] = None, base_branch: str = "main", mcp_list_output: Optional[str] = None):
+                 state_dir: Optional[Path] = None, base_branch: str = "main", mcp_list_output: Optional[str] = None,
+                 daily_cap_usd: float = 20.0, max_concurrent: int = 2, gate_cmd: Optional[str] = None):
         self.server = server
         self.repo_path = repo_path
         self.runs_log = runs_log
@@ -95,16 +186,30 @@ class UIState:
         self.runner = runner or _tm.run_task
         self.base_branch = base_branch
         self.mcp_list_output = mcp_list_output
-        state_dir = Path(state_dir) if state_dir else (runs_log.parent if runs_log else Path.home() / ".praxis")
+        self.daily_cap_usd = float(daily_cap_usd)
+        self.max_concurrent = max(1, int(max_concurrent))
+        if gate_cmd is None and repo_path is not None and (Path(repo_path) / FAITHFULNESS_SUITE).is_file():
+            # A repo that carries the faithfulness suite never pushes a branch that breaks it (ADR-0001), --gate or
+            # not; `--gate ""` opts out. This interpreter is the checkout's own; _gate puts the worktree's src first
+            # on PYTHONPATH, so it is the run's branch that is tested.
+            gate_cmd = f'"{sys.executable}" -m pytest {FAITHFULNESS_SUITE} -q'
+        self.gate_cmd = gate_cmd
+        state_dir = _state_dir(state_dir, runs_log)
         self.bots = _bots.BotStore(state_dir / "bots")
         self.routines = _bots.RoutineStore(state_dir / "routines.json")
-        self.runs: Dict[str, Dict[str, Any]] = {}
-        self._lock = threading.Lock()
+        self.runs_path = state_dir / "runs.json"
+        self._lock = threading.RLock()
+        self._slots = threading.BoundedSemaphore(self.max_concurrent)
         self._bot_locks: Dict[str, threading.Lock] = {}
+        self._cancels: Dict[str, threading.Event] = {}
+        self._busy: set = set()  # run ids with an approve or discard in flight
+        self._paused_until = 0.0  # routines wait out the subscription's usage limit
         self._connected: Optional[Dict[str, Any]] = None
         self._connected_at = 0.0
+        self._connected_lock = threading.Lock()
         self.watches: Dict[str, Dict[str, Any]] = {}  # bot name → {"started": iso}
         self.transcripts_root: Optional[Path] = None  # tests point this at a temp dir
+        self.runs: Dict[str, Dict[str, Any]] = self._load_runs()
 
     # ── brain ──────────────────────────────────────────────────────────────
     def brain_info(self) -> Dict[str, Any]:
@@ -132,113 +237,438 @@ class UIState:
 
     # ── what's connected ───────────────────────────────────────────────────
     def connected(self) -> Dict[str, Any]:
-        if self._connected and time.time() - self._connected_at < CONNECTED_TTL_S:
+        with self._connected_lock:  # single flight: callers wait for one `claude mcp list`, never spawn their own
+            if self._connected and time.time() - self._connected_at < CONNECTED_TTL_S:
+                return self._connected
+            output = self.mcp_list_output
+            if output is None:
+                exe = _tm.which("claude")  # never a claude.cmd in the current directory
+                try:
+                    output = "" if not exe else subprocess.run([exe, "mcp", "list"], capture_output=True, text=True, encoding="utf-8",
+                                            errors="replace", timeout=90).stdout
+                except (OSError, subprocess.TimeoutExpired):
+                    output = ""
+            self._connected = {"servers": parse_mcp_list(output), "github_token": bool(os.environ.get("GITHUB_TOKEN")),
+                               "models": local_models(), "checked_at": _now()}
+            self._connected_at = time.time()
             return self._connected
-        output = self.mcp_list_output
-        if output is None:
-            exe = shutil.which("claude") or "claude"
-            try:
-                output = subprocess.run([exe, "mcp", "list"], capture_output=True, text=True, encoding="utf-8",
-                                        errors="replace", timeout=90).stdout
-            except (OSError, subprocess.TimeoutExpired):
-                output = ""
-        self._connected = {"servers": parse_mcp_list(output), "github_token": bool(os.environ.get("GITHUB_TOKEN")),
-                           "models": local_models(), "checked_at": _now()}
-        self._connected_at = time.time()
-        return self._connected
 
-    # ── runs ───────────────────────────────────────────────────────────────
-    def start_run(self, task: str, bot: Optional[str] = None, *, source: str = "praxis bot ui", hops: int = 0) -> Dict[str, Any]:
+    # ── runs: persistence ──────────────────────────────────────────────────
+    def _load_runs(self) -> Dict[str, Dict[str, Any]]:
+        """runs.json → runs. What was queued or running when the UI stopped is `interrupted`, never silently gone."""
+        try:
+            saved = json.loads(self.runs_path.read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            return {}
+        except (OSError, ValueError) as exc:
+            aside = self.runs_path.with_name(self.runs_path.name + ".corrupt")
+            sys.stderr.write(f"[praxis-bot] {self.runs_path} is unreadable ({exc}); moving it to {aside.name}\n")
+            with contextlib.suppress(OSError):
+                os.replace(self.runs_path, aside)
+            return {}
+        runs = {}
+        for run in saved if isinstance(saved, list) else []:
+            if isinstance(run, dict) and run.get("id"):
+                if run.get("status") in ("queued", "running"):
+                    run["status"], run["finished"] = "interrupted", run.get("finished") or _now()
+                runs[run["id"]] = run
+        return runs
+
+    def _save_runs(self) -> None:
+        with self._lock:  # one writer at a time; a temp file + replace, so a crash never leaves half a file
+            extra = len(self.runs) - MAX_RUNS_KEPT
+            if extra > 0:
+                today = datetime.date.today()
+                for old in sorted((r for r in self.runs.values() if _prunable(r, today)), key=lambda r: r["queued"])[:extra]:
+                    self.runs.pop(old["id"], None)
+                    self._cancels.pop(old["id"], None)
+            try:
+                self.runs_path.parent.mkdir(parents=True, exist_ok=True)
+                tmp = self.runs_path.with_name(self.runs_path.name + ".tmp")
+                tmp.write_text(json.dumps(list(self.runs.values())), encoding="utf-8")
+                os.replace(tmp, self.runs_path)
+            except OSError as exc:
+                sys.stderr.write(f"[praxis-bot] could not save runs: {exc}\n")
+
+    def _set(self, run: Dict[str, Any], **changes) -> None:
+        with self._lock:
+            run.update(changes)
+        self._save_runs()
+
+    def get_run(self, run_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            run = self.runs.get(run_id)
+            return _copy({**run, "busy": run_id in self._busy}) if run else None  # busy: a reloaded tab holds its buttons
+
+    def list_runs(self, bot: Optional[str] = None, *, events: bool = True) -> List[Dict[str, Any]]:
+        """Newest first. `events=False` leaves each run's feed out: the list stays small; /api/runs/<id> has it."""
+        with self._lock:
+            runs = _copy([{**{k: v for k, v in r.items() if events or k != "events"}, "busy": r["id"] in self._busy}
+                          for r in self.runs.values() if not bot or r["bot"] == bot])
+        return sorted(runs, key=lambda r: r["queued"], reverse=True)
+
+    # ── runs: lifecycle ────────────────────────────────────────────────────
+    def _check_startable(self, task: str, bot: Optional[str]) -> Optional[_bots.Bot]:
         if self.repo_path is None:
             raise ValueError("tasks are off: start the UI with --repo-path <clone> to hand work to a bot")
         if not task.strip():
             raise ValueError("empty task")
-        bot_obj = None
-        if bot:
-            bot_obj = self.bots.get(bot)
-            if bot_obj is None:
-                raise ValueError(f"no bot named {bot!r}")
-        run = {"id": uuid.uuid4().hex[:8], "bot": bot_obj.name if bot_obj else "", "task": task.strip(),
-               "status": "queued", "queued": _now(), "started": "", "finished": "", "result": None,
+        if not bot:
+            return None
+        found = self.bots.get(bot)
+        if found is None:
+            raise ValueError(f"no bot named {bot!r}")
+        return found
+
+    def _new_run(self, task: str, bot: Optional[_bots.Bot], *, status: str, source: str, hops: int = 0,
+                 proposed_by: str = "", run_id: Optional[str] = None, routine: str = "") -> Dict[str, Any]:
+        run = {"id": run_id or uuid.uuid4().hex[:8], "bot": bot.name if bot else "", "task": task.strip(),
+               "status": status, "queued": _now(), "started": "", "finished": "", "result": None,
                "events": [], "source": source, "hops": hops, "pr_url": "", "learned": [], "handoffs": [],
-               "handoff_runs": []}
+               "handoff_runs": [], "ships": bool(getattr(bot, "ships", True)), "proposed_by": proposed_by,
+               "error_kind": "", "routine": routine, "diffstat": ""}
         with self._lock:
             self.runs[run["id"]] = run
-        threading.Thread(target=self._run, args=(run, bot_obj), daemon=True).start()
+            self._cancels[run["id"]] = threading.Event()
         return run
 
-    def _run(self, run: Dict[str, Any], bot: Optional[_bots.Bot]) -> None:
-        lock = self._bot_locks.setdefault(bot.slug if bot else "_", threading.Lock())
-        with lock:  # a bot works one task at a time; different bots work in parallel
-            run["status"], run["started"] = "running", _now()
+    def start_run(self, task: str, bot: Optional[str] = None, *, source: str = "praxis bot ui", hops: int = 0,
+                  run_id: Optional[str] = None, routine: str = "") -> Dict[str, Any]:
+        bot_obj = self._check_startable(task, bot)
+        run = self._new_run(task, bot_obj, status="queued", source=source, hops=hops, run_id=run_id, routine=routine)
+        self._save_runs()
+        out = self.get_run(run["id"])
+        threading.Thread(target=self._run, args=(run,), name=f"praxis-run-{run['id']}", daemon=True).start()
+        return out
+
+    def _run(self, run: Dict[str, Any]) -> None:
+        cancel = self._cancels[run["id"]]
+        lock = self._bot_locks.setdefault(_bots.slug(run["bot"]) if run["bot"] else "_", threading.Lock())
+        while True:
+            self._wait_out_pause(cancel)
+            with lock, self._slots:  # a bot works one task at a time; at most max_concurrent runs at once
+                with self._lock:
+                    if cancel.is_set() or run["status"] != "queued":
+                        return  # cancelled while it waited its turn
+                    paused = time.time() < self._paused_until
+                    if not paused:
+                        run["status"], run["started"] = "running", _now()
+                if paused:
+                    continue  # the usage limit hit while it waited its turn: give the slot back and wait it out
+                bot = self.bots.get(run["bot"]) if run["bot"] else None  # the bot as it is now, not when queued
+                if run["bot"] and bot is None:
+                    return self._settle(run, "cancelled", "cancelled",
+                                        {"ok": False, "report": f"{run['bot']} was deleted before this run started; nothing ran."})
+                if sum(self._spent_today().values()) >= self.daily_cap_usd:
+                    return self._settle(run, "failed", "daily_cap", {"ok": False, "report": (
+                        f"Today's spend reached the daily cap (${self.daily_cap_usd:.2f}), so nothing ran. "
+                        "Raise it with --daily-cap, or run it again tomorrow.")})
+                with self._lock:
+                    run["ships"] = bool(getattr(bot, "ships", True))
+                self._save_runs()
+                return self._work(run, bot, cancel)
+
+    def _wait_out_pause(self, cancel: threading.Event) -> None:
+        """The subscription is at its usage limit: a queued run waits it out, still cancellable, instead of failing
+        into the same exhausted window one by one."""
+        while not cancel.is_set() and time.time() < self._paused_until:
+            cancel.wait(max(0.0, min(self._paused_until - time.time(), 60.0)))
+
+    def _work(self, run: Dict[str, Any], bot: Optional[_bots.Bot], cancel: threading.Event) -> None:
+        result = None
+        try:
+            kwargs = dict(self.run_kwargs)
+            profiles = list(dict.fromkeys([*kwargs.pop("profiles", []), *(bot.profiles if bot else [])]))
+            result = self.runner(
+                self.server, run["task"], self.repo_path, source=run["source"], log_path=self.runs_log,
+                profiles=profiles, bot=bot.name if bot else "",
+                brief_prefix=_bots.brief_prefix(bot) if bot else "",
+                extra_rules=_bots.rules_for(self.bots.list()) if bot else "",
+                on_event=lambda e: self._event(run, e), cancel=cancel, **kwargs)
+            outcome = {k: v for k, v in asdict(result).items() if k != "events"}  # the feed lives once, in run["events"]
+            error_kind = getattr(result, "error_kind", "") or ""
+            # Stopped only when the Stop stopped it: one that lands while the harness commits finished, paid-for
+            # work keeps that work's real outcome.
+            if error_kind == "cancelled" or (cancel.is_set() and not result.ok):
+                status, error_kind = "cancelled", "cancelled"
+            elif result.commits and (result.ok or error_kind == "usage_limit"):
+                status = "review"  # work the usage limit cut short was paid for: the founder decides, not the limit
+            else:
+                status = "done" if result.ok else "failed"
+        except Exception as exc:  # noqa: BLE001 — a crashed run is reported, not lost
+            outcome, status, error_kind = {"ok": False, "report": f"harness error: {exc}"}, "failed", "harness"
+        if bot and result is not None and status != "cancelled":  # a stopped run teaches nothing and hands off nothing
             try:
-                kwargs = dict(self.run_kwargs)
-                profiles = list(dict.fromkeys([*kwargs.pop("profiles", []), *(bot.profiles if bot else [])]))
-                result = self.runner(
-                    self.server, run["task"], self.repo_path, source=run["source"], log_path=self.runs_log,
-                    profiles=profiles, bot=bot.name if bot else "",
-                    brief_prefix=_bots.brief_prefix(bot) if bot else "",
-                    extra_rules=_bots.rules_for(self.bots.list()) if bot else "",
-                    on_event=lambda e: run["events"].append(e) if e.get("ok") is None else None, **kwargs)
-                run["result"] = asdict(result)
-                run["status"] = "review" if result.ok and result.commits else ("done" if result.ok else "failed")
-                if bot:
-                    self._after_bot_run(run, bot, result.report)
-            except Exception as exc:  # noqa: BLE001 — a crashed run is reported, not lost
-                run["result"] = {"ok": False, "report": f"harness error: {exc}"}
-                run["status"] = "failed"
-            run["finished"] = _now()
+                self._after_bot_run(run, bot, result.report)
+            except Exception as exc:  # noqa: BLE001 — memory or hand-offs failing never costs the run its own result
+                with self._lock:
+                    run["after_error"] = f"{type(exc).__name__}: {exc}"
+        if status == "done" and result is not None and result.worktree:
+            if _tm.remove_worktree(self.repo_path, result):
+                outcome.update(worktree="", branch="")  # nothing of it is left on disk: nothing to discard
+            else:
+                sys.stderr.write(f"[praxis-bot] run {run['id']}: could not remove {result.worktree}; Discard it from the UI\n")
+        if error_kind == "usage_limit":
+            self._wait_out_usage_limit(run)
+        self._settle(run, status, error_kind, outcome, diffstat=self._diffstat(result) if status == "review" else "")
+
+    def _diffstat(self, result: _tm.RunResult) -> str:
+        """What the branch changes, file by file, for the review card: the report is the model's word, this is git's."""
+        if not (result.worktree and result.base_sha):
+            return ""
+        try:
+            return _tm._git(Path(result.worktree), "diff", "--stat=200", "--stat-count=60", f"{result.base_sha}..HEAD")
+        except (subprocess.CalledProcessError, OSError) as exc:
+            return f"(could not list the changed files: {_tm._git_error(exc)})"
+
+    def _settle(self, run: Dict[str, Any], status: str, error_kind: str, outcome: Dict[str, Any], **extra) -> None:
+        with self._lock:
+            run.update(extra)
+            run["result"], run["error_kind"], run["finished"] = outcome, error_kind, _now()
+            run["status"] = status  # last: a poll never sees a finished run without what it finished with
+        self._save_runs()
+
+    def _event(self, run: Dict[str, Any], event: Dict[str, Any]) -> None:
+        if event.get("ok") is None:  # a new tool call; its result updates the same dict in place
+            with self._lock:
+                run["events"].append(event)
+                del run["events"][:-MAX_EVENTS]
+
+    def _wait_out_usage_limit(self, run: Dict[str, Any]) -> None:
+        """The subscription hit its usage limit: routines retry in an hour, not a full period, and none start meanwhile."""
+        self._paused_until = time.time() + USAGE_LIMIT_RETRY_S
+        if run.get("routine"):
+            try:
+                self.routines.bump(run["routine"], run["id"], delay_seconds=USAGE_LIMIT_RETRY_S)
+            except Exception as exc:  # noqa: BLE001 — the routine then keeps its full period; say so
+                sys.stderr.write(f"[praxis-bot] routine {run['routine']}: could not reschedule after the usage limit: {exc}\n")
 
     def _after_bot_run(self, run: Dict[str, Any], bot: _bots.Bot, report: str) -> None:
         notes, handoffs = _bots.parse_report(report)
-        fresh = self.bots.get(bot.name) or bot  # re-read: another run may have taught it meanwhile
-        run["learned"] = _bots.learn(fresh, notes)
-        self.bots.save(fresh)
-        run["handoffs"] = [{"bot": b, "task": t} for b, t in handoffs]
-        if run["hops"] >= _bots.HANDOFF_MAX_HOPS:
-            return
-        for name, task in handoffs:
-            if self.bots.get(name):
-                child = self.start_run(task, bot=name, source=f"hand-off from {bot.name} (run {run['id']})",
-                                       hops=run["hops"] + 1)
-                run["handoff_runs"].append(child["id"])
-
-    def list_runs(self, bot: Optional[str] = None) -> List[Dict[str, Any]]:
+        with _bots._LOCK:  # one read-modify-write: an edit or a delete that lands meanwhile is never reverted
+            fresh = self.bots.get(bot.name)  # re-read: another run may have taught it meanwhile
+            if fresh is None:
+                return  # deleted while it worked: never write it back
+            learned = _bots.learn(fresh, notes)
+            self.bots.save(fresh)
+        proposed: List[str] = []
+        if run["hops"] < _bots.HANDOFF_MAX_HOPS:
+            for name, task in handoffs:
+                target = self.bots.get(name)
+                if not target or not task.strip() or self._already_open(target.name, task.strip(), but=run["id"]):
+                    continue
+                child = self._new_run(task, target, status="proposed", hops=run["hops"] + 1, proposed_by=run["id"],
+                                      source=f"hand-off from {bot.name} (run {run['id']})")
+                proposed.append(child["id"])
+                if len(proposed) >= HANDOFFS_PER_RUN:
+                    break
         with self._lock:
-            runs = [r for r in self.runs.values() if not bot or r["bot"] == bot]
-        return sorted(runs, key=lambda r: r["queued"], reverse=True)
+            run["learned"] = learned
+            run["handoffs"] = [{"bot": b, "task": t} for b, t in handoffs]
+            run["handoff_runs"] = proposed
+
+    def _already_open(self, bot: str, task: str, *, but: str) -> bool:
+        """The same (bot, task) is already proposed, queued or running — other than the run reporting it."""
+        with self._lock:
+            return any(r["bot"] == bot and r["task"] == task and r["status"] in ("proposed", "queued", "running")
+                       and r["id"] != but for r in self.runs.values())
+
+    def _transition(self, run_id: str, allowed, message: str, **changes) -> Dict[str, Any]:
+        with self._lock:
+            run = self.runs.get(run_id)
+            if not run or run["status"] not in allowed or run_id in self._busy:
+                raise ValueError(message)
+            run.update(changes)
+        self._save_runs()
+        return run
+
+    def start_proposed(self, run_id: str) -> Dict[str, Any]:
+        """The founder starts a hand-off a report proposed. Nothing a bot writes starts a paid run on its own."""
+        with self._lock:
+            run = self.runs.get(run_id)
+            if not run or run["status"] != "proposed":
+                raise ValueError("only a proposed run can be started")
+            self._check_startable(run["task"], run["bot"] or None)
+            run.update(status="queued", queued=_now())
+            self._cancels[run_id] = threading.Event()
+        self._save_runs()
+        out = self.get_run(run_id)
+        threading.Thread(target=self._run, args=(run,), name=f"praxis-run-{run['id']}", daemon=True).start()
+        return out
+
+    def dismiss(self, run_id: str) -> Dict[str, Any]:
+        run = self._transition(run_id, ("proposed",), "only a proposed run can be dismissed",
+                               status="dismissed", finished=_now())
+        return self.get_run(run["id"])
+
+    def cancel(self, run_id: str) -> Dict[str, Any]:
+        with self._lock:
+            run = self.runs.get(run_id)
+            if not run or run["status"] not in ("queued", "running"):
+                raise ValueError("only a queued or running run can be cancelled")
+            self._cancels.setdefault(run_id, threading.Event()).set()  # a running one: the runner kills its process tree
+            if run["status"] == "queued":
+                run.update(status="cancelled", error_kind="cancelled", finished=_now(),
+                           result={"ok": False, "report": "Cancelled before it started; nothing ran."})
+        self._save_runs()
+        return self.get_run(run_id)
+
+    @contextlib.contextmanager
+    def _claim(self, run_id: str, allowed, message: str):
+        """One approve or discard per run at a time: a second one is refused, not raced — and told why."""
+        with self._lock:
+            run = self.runs.get(run_id)
+            if run_id in self._busy:
+                raise Busy("An approve or discard for this run is already in progress, and it may be pushing now. "
+                           "Wait for it to finish.")
+            if not run or run["status"] not in allowed:
+                raise ValueError(message)
+            self._busy.add(run_id)
+        try:
+            yield run
+        finally:
+            with self._lock:
+                self._busy.discard(run_id)
 
     def _result_of(self, run: Dict[str, Any]) -> _tm.RunResult:
         names = {f.name for f in fields(_tm.RunResult)}
         return _tm.RunResult(**{k: v for k, v in (run.get("result") or {}).items() if k in names})
 
-    def approve(self, run_id: str) -> Dict[str, Any]:
-        run = self.runs.get(run_id)
-        if not run or run["status"] != "review":
-            raise ValueError("only a run in review can be approved")
-        token = os.environ.get("GITHUB_TOKEN")
-        if not token:
-            raise ValueError("Sign in to GitHub so I can open the PR: set GITHUB_TOKEN and restart the UI.")
-        result = self._result_of(run)
-        slug = repo_slug(Path(result.worktree))
-        if not slug:
-            raise ValueError("this repo's origin is not on GitHub; push the branch yourself")
-        run["pr_url"] = _tm.push_and_open_pr(slug, result, self.base_branch, token)
-        run["status"] = "shipped"
-        return run
+    def _own_worktree(self, result: _tm.RunResult) -> Path:
+        """The run's worktree, and only one under this repo's .claude/worktrees — never the repo or the process cwd."""
+        root = (self.repo_path / ".claude" / "worktrees").resolve() if self.repo_path else None
+        path = Path(result.worktree).resolve() if result.worktree else None
+        if root is None or path is None or path == root or not path.is_relative_to(root):
+            raise ValueError("this run has no worktree of its own under the repo, so there is nothing to push")
+        return path
+
+    def _gate(self, worktree: Path) -> None:
+        """--gate runs in the run's worktree before anything is pushed. Red means nothing leaves the machine."""
+        if not self.gate_cmd:
+            return
+        # The gate executes code the bot wrote (tests, conftest), so every token and key stays out of its env — the
+        # Claude login too, unlike a run's env. A src/ layout goes first on PYTHONPATH so a shared editable venv tests
+        # this branch, not the main checkout.
+        env = {k: v for k, v in os.environ.items()
+               if not k.upper().endswith(("_TOKEN", "_SECRET", "_API_KEY", "_ACCESS_KEY", "_PASSWORD"))}
+        env["NoDefaultCurrentDirectoryInExePath"] = "1"  # cmd.exe must not run a pytest.bat the run committed
+        if (worktree / "src").is_dir():
+            env["PYTHONPATH"] = os.pathsep.join(p for p in (str(worktree / "src"), env.get("PYTHONPATH", "")) if p)
+        # Output to a file, not a pipe, and the whole tree tied to this process (as run_headless does): at the
+        # deadline everything the gate started is stopped, and nothing it leaves behind can hold the approve open.
+        with tempfile.TemporaryFile() as out:
+            proc = subprocess.Popen(self.gate_cmd, shell=True, cwd=worktree, env=env, stdin=subprocess.DEVNULL,
+                                    stdout=out, stderr=subprocess.STDOUT, start_new_session=True)
+            job = _tm._tie_to_this_process(proc)
+            try:
+                proc.wait(timeout=GATE_TIMEOUT_S)
+            except subprocess.TimeoutExpired:
+                _tm._kill_tree(proc, job)
+                proc.wait()
+                raise ValueError(f"The gate (`{self.gate_cmd}`) ran over {GATE_TIMEOUT_S}s and was stopped, with "
+                                 "everything it started, so nothing was pushed.") from None
+            finally:
+                if proc.poll() is None or os.name != "nt":  # POSIX: also whatever it left in its process group
+                    _tm._kill_tree(proc, job)
+                if job:
+                    _tm._kernel32().CloseHandle(job)  # kill-on-close: whatever it left running ends here
+            out.seek(0)
+            tail = out.read().decode("utf-8", "replace")[-2000:]
+        if proc.returncode != 0:
+            raise ValueError(f"The gate failed (`{self.gate_cmd}` exited {proc.returncode}), so nothing was pushed:\n{tail}")
+
+    def approve(self, run_id: str, *, force: bool = False) -> Dict[str, Any]:
+        with self._claim(run_id, ("review",), "only a run in review can be approved") as run:
+            if not run.get("ships", True):  # a bot that does not ship code: the work stays local, in its worktree
+                self._set(run, status="kept")
+                return self.get_run(run_id)
+            result = self._result_of(run)
+            worktree = self._own_worktree(result)
+            token = os.environ.get("GITHUB_TOKEN")
+            if not token:
+                raise ValueError("Sign in to GitHub so I can open the PR: set GITHUB_TOKEN and restart the UI.")
+            slug = repo_slug(worktree)
+            if not slug:
+                raise ValueError("this repo's origin is not on GitHub; push the branch yourself")
+            self._gate(worktree)
+            try:
+                url = _tm.push_and_open_pr(slug, result, self.base_branch, token, allow_unpushed_base=force)
+            except RuntimeError as exc:
+                detail = str(exc)
+                if detail.startswith("PUSHED_NO_PR:"):
+                    raise PushedNoPR(f"Pushed {result.branch}: the branch IS on origin now, but GitHub did not open the "
+                                     f"PR ({detail[len('PUSHED_NO_PR:'):].strip()}). Open it on GitHub, or approve again "
+                                     "to retry.") from exc
+                raise
+            self._set(run, pr_url=url, status="shipped")
+            if not _tm.remove_worktree(self.repo_path, result):  # on origin now: the checkout and local branch are clutter
+                sys.stderr.write(f"[praxis-bot] run {run_id}: shipped, but could not remove {result.worktree}\n")
+            return self.get_run(run_id)
 
     def discard(self, run_id: str) -> Dict[str, Any]:
-        run = self.runs.get(run_id)
-        if not run or run["status"] not in ("review", "done", "failed"):
-            raise ValueError("only a finished run can be discarded")
-        result = self._result_of(run)
-        if result.worktree:
-            subprocess.run(["git", "worktree", "remove", "--force", result.worktree], cwd=self.repo_path,
-                           capture_output=True, text=True)
-        if result.branch:
-            subprocess.run(["git", "branch", "-D", result.branch], cwd=self.repo_path, capture_output=True, text=True)
-        run["status"] = "discarded"
-        return run
+        with self._claim(run_id, DISCARDABLE, "only a finished run can be discarded") as run:
+            result = self._result_of(run)
+            if result.worktree or result.branch:
+                if self.repo_path is None:
+                    raise ValueError("start the UI with --repo-path to remove this run's worktree and branch")
+                left = "" if _tm.remove_worktree(self.repo_path, result) else self._leftover(result)
+                if left:
+                    raise ValueError(f"could not remove {left}; close anything using it and discard again")
+            self._set(run, status="discarded")
+            return self.get_run(run_id)
+
+    def _leftover(self, result: _tm.RunResult) -> str:
+        """After a failed removal: what is still there — the worktree folder, the branch — or '' for nothing."""
+        if result.worktree and Path(result.worktree).exists():
+            return result.worktree
+        if result.branch and subprocess.run([_tm._git_exe(), "rev-parse", "--verify", "--quiet", f"refs/heads/{result.branch}"],
+                                            cwd=self.repo_path, capture_output=True).returncode == 0:
+            return f"branch {result.branch}"
+        return ""
+
+    # ── spend ──────────────────────────────────────────────────────────────
+    def _spent_today(self) -> Dict[str, float]:
+        """USD per bot for runs this UI finished today (local day). Runs from `praxis bot do`/`watch` are not counted."""
+        today = datetime.date.today()
+        by_bot: Dict[str, float] = {}
+        with self._lock:
+            for r in self.runs.values():
+                cost = float((r.get("result") or {}).get("cost_usd") or 0)
+                if cost and _local_day(r.get("finished")) == today:
+                    key = r["bot"] or "(no bot)"
+                    by_bot[key] = round(by_bot.get(key, 0.0) + cost, 4)
+        return by_bot
+
+    def spend(self) -> Dict[str, Any]:
+        by_bot = self._spent_today()
+        with self._lock:
+            running = sum(1 for r in self.runs.values() if r["status"] == "running")
+        return {"today_usd": round(sum(by_bot.values()), 4), "by_bot": by_bot, "daily_cap_usd": self.daily_cap_usd,
+                "max_concurrent": self.max_concurrent, "running": running}
+
+    # ── bots ───────────────────────────────────────────────────────────────
+    def delete_bot(self, name: str) -> Dict[str, Any]:
+        """A deleted bot stops spending: its proposed and queued runs are cancelled and its routines removed."""
+        bot = self.bots.get(name)
+        deleted = self.bots.delete(name)
+        if not bot:
+            return {"deleted": deleted, "runs_cancelled": 0, "routines_removed": 0}
+        cancelled = 0
+        with self._lock:
+            for run in self.runs.values():
+                if run["bot"] == bot.name and run["status"] in ("proposed", "queued"):
+                    self._cancels.setdefault(run["id"], threading.Event()).set()
+                    run.update(status="cancelled", error_kind="cancelled", finished=_now(),
+                               result={"ok": False, "report": f"{bot.name} was deleted; nothing ran."})
+                    cancelled += 1
+        self._save_runs()
+        return {"deleted": deleted, "runs_cancelled": cancelled, "routines_removed": self.routines.remove_for_bot(bot.name)}
+
+    def forget(self, bot: str, note: str) -> Dict[str, Any]:
+        found = self.bots.get(bot)
+        if not found:
+            raise ValueError(f"no bot named {bot!r}")
+        return {"forgotten": self.bots.forget(found.name, note)}
 
     # ── catalog + teaching ─────────────────────────────────────────────────
     def catalog(self) -> List[Dict[str, Any]]:
@@ -250,7 +680,8 @@ class UIState:
         if not t:
             raise ValueError(f"no template {slug!r}")
         existing = self.bots.get(t["name"])
-        bot = existing or _bots.Bot(name=t["name"], job=t["job"], profiles=list(t["profiles"]), color=t["color"])
+        bot = existing or _bots.Bot(name=t["name"], job=t["job"], profiles=list(t["profiles"]), color=t["color"],
+                                    ships=t["ships"])
         self.bots.save(bot)
         out = {"bot": asdict(bot), "routine": None}
         if with_routine and t.get("routine") and not any(r.bot == bot.name for r in self.routines.list()):
@@ -259,21 +690,29 @@ class UIState:
 
     def teach(self, bot: str, name: str, steps: List[str], every: str, *, run_now: bool = False) -> Dict[str, Any]:
         """A playbook the bot repeats: the text form of "show a bot how it's done"."""
-        if not self.bots.get(bot):
+        found = self.bots.get(bot)
+        if not found:
             raise ValueError(f"no bot named {bot!r}")
         if not name.strip() or not [s for s in steps if s.strip()]:
             raise ValueError("a playbook needs a name and at least one step")
         task = _bots.playbook_task(name.strip(), steps)
-        routine = self.routines.add(self.bots.get(bot).name, task, every)
+        if run_now:
+            self._check_startable(task, found.name)  # everything start_run checks, before the routine is saved
+        routine = self.routines.add(found.name, task, every)
         out = {"routine": asdict(routine), "run": None}
         if run_now:
-            out["run"] = self.start_run(task, bot=bot, source=f"playbook {name.strip()} (first run)")
+            try:
+                out["run"] = self.start_run(task, bot=found.name, source=f"playbook {name.strip()} (first run)")
+            except Exception:
+                self.routines.remove(routine.id)  # a retry after the error must not leave a second copy behind
+                raise
         return out
 
     # ── teach by watching ──────────────────────────────────────────────────
     def _bot_session_ids(self) -> set:
         """Sessions that were bots working, not the founder — never a playbook source."""
-        ids = {(r.get("result") or {}).get("session_id") for r in self.runs.values()}
+        with self._lock:
+            ids = {(r.get("result") or {}).get("session_id") for r in self.runs.values()}
         if self.runs_log and self.runs_log.exists():
             for line in self.runs_log.read_text(encoding="utf-8", errors="replace").splitlines():
                 try:
@@ -283,13 +722,19 @@ class UIState:
         return {i for i in ids if i}
 
     def sessions(self, limit: int = 15) -> List[Dict[str, Any]]:
-        return _watch.list_sessions(limit=limit, exclude_ids=self._bot_session_ids(), root=self.transcripts_root)
+        # A bot's transcript lives under its worktree's cwd from its first line, so a run still in flight, or one
+        # that timed out without a session id, is excluded as surely as a finished one. Filtered on run_task's exact
+        # folder shape rather than a `praxis-` prefix, which would also hide the founder's own praxis-… worktrees.
+        found = _watch.list_sessions(limit=limit, exclude_ids=self._bot_session_ids(), root=self.transcripts_root)
+        return [s for s in found if not _is_bot_dir(s.get("project", ""))]
 
     def playbook_from_session(self, session_id: str) -> Dict[str, Any]:
         path = _watch.find_session(session_id, root=self.transcripts_root)
         if not path or session_id in self._bot_session_ids():
             raise ValueError("no such session")
         session = _watch.parse_session(path)
+        if _is_bot_cwd(session["cwd"]):
+            raise ValueError("no such session")
         name, steps = _watch.distill([session])
         return {"name": name, "steps": steps, "sessions": [{"id": session["id"], "project": Path(session["cwd"]).name if session["cwd"] else "",
                                                              "actions": sum(1 for st in session["steps"] if st["kind"] == "action")}]}
@@ -302,16 +747,23 @@ class UIState:
         return self.watches[name]
 
     def stop_watch(self, bot: str) -> Dict[str, Any]:
-        name = self.bots.get(bot).name if self.bots.get(bot) else bot
-        watch = self.watches.pop(name, None)
+        found = self.bots.get(bot)
+        name = found.name if found else bot
+        watch = self.watches.get(name)
         if not watch:
             raise ValueError(f"{name} was not watching")
         since = datetime.datetime.fromisoformat(watch["started"])
-        seen = _watch.list_sessions(limit=20, exclude_ids=self._bot_session_ids(), root=self.transcripts_root, modified_since=since)
-        parsed = [_watch.parse_session(_watch.find_session(s["id"], root=self.transcripts_root), since=since) for s in seen]
-        parsed = [ps for ps in parsed if ps["steps"]]
+        seen = _watch.list_sessions(limit=20, exclude_ids=self._bot_session_ids(), root=self.transcripts_root,
+                                    modified_since=since)  # bot sessions are dropped below, on their parsed cwd
+        parsed = []
+        for s in seen:
+            path = _watch.find_session(s["id"], root=self.transcripts_root)
+            ps = _watch.parse_session(path, since=since) if path else None
+            if ps and ps["steps"] and not _is_bot_cwd(ps["cwd"]):
+                parsed.append(ps)
         parsed.sort(key=lambda ps: ps["started"] or "")
         pb_name, steps = _watch.distill(parsed) if parsed else ("", [])
+        self.watches.pop(name, None)  # only once the playbook is in hand: a failed Stop keeps the window
         return {"bot": name, "started": watch["started"], "stopped": _now(), "name": pb_name, "steps": steps,
                 "sessions": [{"id": ps["id"], "project": Path(ps["cwd"]).name if ps["cwd"] else "",
                               "actions": sum(1 for st in ps["steps"] if st["kind"] == "action")} for ps in parsed]}
@@ -323,17 +775,44 @@ class UIState:
         return asdict(self.routines.add(self.bots.get(bot).name, task, every))
 
     def tick(self) -> List[str]:
-        """Start every due routine. Returns the run ids started."""
+        """Start every due routine. Returns the run ids started.
+
+        Each routine is rescheduled *before* its run starts: one that cannot be rescheduled
+        never starts, and one that fails to start waits a full period — never a paid run
+        every tick. One whose last run has not finished yet skips this period (never a second
+        paid copy of the same work), and routines start only into free slots: a backlog that
+        came due while the machine slept trickles in, it is never queued up all at once.
+        """
+        if time.time() < self._paused_until:
+            return []  # the usage limit: routines wait it out rather than fail into it one by one
+        with self._lock:
+            open_runs = {r["id"] for r in self.runs.values() if r["status"] in ("queued", "running")}
+        free = self.max_concurrent - len(open_runs)
         started = []
         for routine in self.routines.due():
+            if routine.last_run and routine.last_run in open_runs:
+                try:
+                    self.routines.bump(routine.id, routine.last_run)
+                    sys.stderr.write(f"[praxis-bot] routine {routine.id}: its last run {routine.last_run} is still "
+                                     "open, so this period is skipped\n")
+                except Exception as exc:  # noqa: BLE001 — it stays due and is checked again next tick
+                    sys.stderr.write(f"[praxis-bot] routine {routine.id} skipped; could not reschedule it ({exc})\n")
+                continue
+            if len(started) >= free:
+                break  # the rest stay due and start as slots free up
+            run_id = uuid.uuid4().hex[:8]
             try:
-                run = self.start_run(routine.task, bot=routine.bot, source=f"routine {routine.id} ({routine.every})")
+                self.routines.bump(routine.id, run_id)
+            except Exception as exc:  # noqa: BLE001 — unscheduled means unstarted
+                sys.stderr.write(f"[praxis-bot] routine {routine.id} not started: could not reschedule it ({exc})\n")
+                continue
+            try:
+                self.start_run(routine.task, bot=routine.bot, source=f"routine {routine.id} ({routine.every})",
+                               run_id=run_id, routine=routine.id)
             except ValueError as exc:
                 sys.stderr.write(f"[praxis-bot] routine {routine.id} skipped: {exc}\n")
-                self.routines.bump(routine.id, "")
                 continue
-            self.routines.bump(routine.id, run["id"])
-            started.append(run["id"])
+            started.append(run_id)
         return started
 
     def start_scheduler(self) -> threading.Thread:
@@ -355,6 +834,25 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # quiet: one line per request is noise on a local UI
         pass
 
+    def end_headers(self) -> None:
+        self.send_header("X-Frame-Options", "DENY")  # no page may frame the buttons (clickjacking)
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        super().end_headers()
+
+    def _forbidden(self, *, post: bool) -> str:
+        """Why this request is refused, or '' (the guards are in the module docstring)."""
+        hosts = {f"{h}:{self.server.server_address[1]}" for h in LOOPBACK}
+        if self.headers.get("Host") not in hosts:
+            return "this UI answers only to 127.0.0.1, localhost or [::1] on its own port"
+        if post and self.headers.get("Origin") is not None and self.headers.get("Origin") not in {f"http://{h}" for h in hosts}:
+            return "cross-origin request refused"
+        if (not post and urlparse(self.path).path.startswith("/api/")
+                and self.headers.get("Sec-Fetch-Site") in ("cross-site", "same-site")):
+            return "cross-site request refused"
+        if post and self.headers.get("X-Praxis") != "1":
+            return "missing X-Praxis header"
+        return ""
+
     def _json(self, payload: Any, code: int = 200) -> None:
         body = json.dumps(payload).encode("utf-8")
         self.send_response(code)
@@ -368,6 +866,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.flush()
 
     def do_GET(self) -> None:  # noqa: N802
+        why = self._forbidden(post=False)
+        if why:
+            return self._json({"error": why}, 403)
         url = urlparse(self.path)
         parts = url.path.strip("/").split("/")
         q = parse_qs(url.query)
@@ -383,18 +884,24 @@ class Handler(BaseHTTPRequestHandler):
         elif url.path == "/api/ask":
             self._ask_stream(q)
         elif url.path == "/api/bots":
-            self._json([asdict(b) for b in self.state.bots.list()])
+            self._json([{**asdict(b), "slug": b.slug} for b in self.state.bots.list()])  # the page addresses bots by this
         elif url.path == "/api/runs":
-            self._json(self.state.list_runs((q.get("bot") or [None])[0]))
+            self._json(self.state.list_runs((q.get("bot") or [None])[0], events=(q.get("events") or ["1"])[0] != "0"))
         elif parts[:2] == ["api", "runs"] and len(parts) == 3:
-            run = self.state.runs.get(parts[2])
+            run = self.state.get_run(parts[2])
             self._json(run) if run else self._json({"error": "no such run"}, 404)
         elif url.path == "/api/routines":
             self._json([asdict(r) for r in self.state.routines.list()])
         elif url.path == "/api/catalog":
             self._json({"categories": list(_bots.CATEGORIES), "bots": self.state.catalog()})
+        elif url.path == "/api/spend":
+            self._json(self.state.spend())
         elif url.path == "/api/sessions":
-            self._json(self.state.sessions(int((q.get("limit") or ["15"])[0])))
+            try:
+                limit = int((q.get("limit") or ["15"])[0])
+            except ValueError:
+                return self._json({"error": "limit must be a whole number"}, 400)
+            self._json(self.state.sessions(max(1, min(limit, SESSIONS_MAX))))
         elif parts[:2] == ["api", "sessions"] and parts[3:] == ["playbook"]:
             try:
                 self._json(self.state.playbook_from_session(parts[2]))
@@ -408,13 +915,24 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"error": "not found"}, 404)
 
     def do_POST(self) -> None:  # noqa: N802
-        if self.headers.get("X-Praxis") != "1":
-            return self._json({"error": "missing X-Praxis header"}, 403)
-        length = int(self.headers.get("Content-Length") or 0)
         try:
-            body = json.loads(self.rfile.read(length) or b"{}")
-        except json.JSONDecodeError:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = -1
+        if length < 0:
+            return self._json({"error": "bad Content-Length"}, 400)
+        if length > MAX_BODY:
+            return self._json({"error": "request body over 1 MB"}, 413)
+        raw = self.rfile.read(length)  # before any refusal: an unread body makes Windows reset the socket, losing the 403
+        why = self._forbidden(post=True)
+        if why:
+            return self._json({"error": why}, 403)
+        try:
+            body = json.loads(raw or b"{}")
+        except ValueError:
             return self._json({"error": "bad json"}, 400)
+        if not isinstance(body, dict):
+            return self._json({"error": "the body must be a JSON object"}, 400)
         parts = urlparse(self.path).path.strip("/").split("/")
         try:
             if parts == ["api", "do"]:
@@ -430,28 +948,46 @@ class Handler(BaseHTTPRequestHandler):
                                                    [str(x) for x in body.get("steps") or []], str(body.get("every", "weekly")),
                                                    run_now=bool(body.get("run_now"))), 201)
             if parts == ["api", "bots"]:
+                color = str(body.get("color") or "")
+                if color not in _bots.COLORS:  # it lands in a style attribute: a palette name, nothing else
+                    color = _bots.COLORS[len(self.state.bots.list()) % len(_bots.COLORS)]
                 bot = _bots.Bot(name=str(body.get("name", "")).strip(), job=str(body.get("job", "")).strip(),
-                                profiles=[p for p in body.get("profiles") or [] if p in _tm.PROFILES],
-                                color=str(body.get("color") or _bots.COLORS[len(self.state.bots.list()) % len(_bots.COLORS)]))
+                                profiles=[p for p in body.get("profiles") or [] if p in _tm.PROFILES], color=color)
                 if not bot.name or not bot.job:
                     raise ValueError("a bot needs a name and a job")
-                existing = self.state.bots.get(bot.name)
-                if existing:
-                    bot.memory, bot.created = existing.memory, existing.created
-                return self._json(asdict(self.state.bots.save(bot)), 201)
+                with _bots._LOCK:  # the read-modify-write a finishing run also does: neither reverts the other
+                    existing = self.state.bots.get(bot.name)
+                    if existing:
+                        bot.memory, bot.created, bot.ships = existing.memory, existing.created, existing.ships
+                    if "ships" in body:
+                        bot.ships = bool(body["ships"])
+                    saved = self.state.bots.save(bot)
+                return self._json(asdict(saved), 201)
             if parts[:2] == ["api", "bots"] and parts[3:] == ["delete"]:
-                return self._json({"deleted": self.state.bots.delete(parts[2])})
+                return self._json(self.state.delete_bot(parts[2]))
+            if parts[:2] == ["api", "bots"] and parts[3:] == ["forget"]:
+                return self._json(self.state.forget(parts[2], str(body.get("note", ""))))
             if parts[:2] == ["api", "runs"] and parts[3:] == ["approve"]:
-                return self._json(self.state.approve(parts[2]))
+                return self._json(self.state.approve(parts[2], force=bool(body.get("force"))))
             if parts[:2] == ["api", "runs"] and parts[3:] == ["discard"]:
                 return self._json(self.state.discard(parts[2]))
+            if parts[:2] == ["api", "runs"] and parts[3:] == ["cancel"]:
+                return self._json(self.state.cancel(parts[2]))
+            if parts[:2] == ["api", "runs"] and parts[3:] == ["start"]:
+                return self._json(self.state.start_proposed(parts[2]), 202)
+            if parts[:2] == ["api", "runs"] and parts[3:] == ["dismiss"]:
+                return self._json(self.state.dismiss(parts[2]))
             if parts == ["api", "routines"]:
                 return self._json(self.state.add_routine(str(body.get("bot", "")), str(body.get("task", "")),
                                                          str(body.get("every", "weekly"))), 201)
             if parts[:2] == ["api", "routines"] and parts[3:] == ["delete"]:
                 return self._json({"deleted": self.state.routines.remove(parts[2])})
+        except Busy as exc:  # before ValueError: the first click may be pushing right now
+            return self._json({"error": str(exc)}, 409)
         except ValueError as exc:
             return self._json({"error": str(exc)}, 400)
+        except PushedNoPR as exc:
+            return self._json({"error": str(exc)}, 502)
         except Exception as exc:  # noqa: BLE001 — a push that fails is an answer, not a dead socket
             return self._json({"error": f"{type(exc).__name__}: {exc}"}, 500)
         return self._json({"error": "not found"}, 404)
@@ -491,11 +1027,29 @@ class Handler(BaseHTTPRequestHandler):
                 pass
 
 
+class UIHTTPServer(ThreadingHTTPServer):
+    # On Windows SO_REUSEADDR lets a second process bind a port that is still listening: the second UI would be
+    # unreachable while its scheduler quietly ran routines. So there the bind fails instead.
+    allow_reuse_address = sys.platform != "win32"
+
+
 def serve(server, *, port: int = 8787, **state_kwargs) -> None:
     """Serve the UI on 127.0.0.1 until interrupted; routines tick while it runs."""
+    try:
+        httpd = UIHTTPServer(("127.0.0.1", port), Handler)  # bind first: a second UI stops here, before its scheduler
+    except OSError as exc:
+        raise SystemExit(f"[praxis-bot] cannot listen on 127.0.0.1:{port} ({exc}). If another `praxis bot ui` is "
+                         "running, use that one: a second would share its runs, spend cap and routines. If some other "
+                         "program holds the port, pass --port.") from exc
+    try:  # ... and on another port, here: one UI per state dir
+        lock = _lock_state_dir(_state_dir(state_kwargs.get("state_dir"), state_kwargs.get("runs_log")))
+    except SystemExit:
+        httpd.server_close()
+        raise
     Handler.state = UIState(server, **state_kwargs)
+    if Handler.state.repo_path is not None and not Handler.state.gate_cmd:
+        sys.stderr.write("[praxis-bot] no --gate: Approve pushes a run's branch without running any checks on it first\n")
     Handler.state.start_scheduler()
-    httpd = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     sys.stderr.write(f"[praxis-bot] ui: http://127.0.0.1:{httpd.server_address[1]}/\n")
     sys.stderr.flush()
     try:
@@ -504,3 +1058,4 @@ def serve(server, *, port: int = 8787, **state_kwargs) -> None:
         pass
     finally:
         httpd.server_close()
+        lock.close()

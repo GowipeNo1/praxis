@@ -17,6 +17,7 @@
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
 }
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--font);-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 a{color:inherit}
@@ -70,7 +71,7 @@ aside{background:var(--bg-2);border-right:1px solid var(--line);overflow:hidden;
 .blob.brain svg{width:55%;height:55%}
 .bot-row:hover .blob,.card-bot:hover .blob{transform:scale(1.08) rotate(-4deg)}
 
-main{position:relative;display:flex;flex-direction:column;min-width:0;height:100%}
+main{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;height:100%}
 .top{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line);min-height:64px;animation:rise .5s var(--ease) both}
 .icon-btn{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:var(--muted);transition:background .15s,color .15s,transform .2s var(--spring);flex:none}
 .icon-btn:hover{background:var(--surface);color:var(--text);transform:scale(1.06)}
@@ -144,6 +145,9 @@ main{position:relative;display:flex;flex-direction:column;min-width:0;height:100
 .mem{display:inline-flex;align-items:flex-start;gap:8px;margin-top:10px;padding:8px 10px;border-radius:10px;background:var(--surface);font-size:12.5px;color:var(--muted);animation:drop .55s var(--spring) both;max-width:100%}
 .mem b{color:var(--text);font-weight:500}
 .mem ul{margin:0;padding-left:16px}
+.mem summary{cursor:pointer;color:var(--faint)}
+.mem .forget{color:var(--faint);font-size:11px;padding:0 5px;margin-left:4px;border-radius:6px;transition:color .2s,background .2s}
+.mem .forget:hover{color:var(--text);background:var(--surface-3)}
 .hand{display:inline-flex;align-items:center;gap:8px;margin:8px 8px 0 0;padding:6px 10px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--muted);cursor:pointer;animation:rise .4s var(--ease) both;transition:all .2s}
 .hand:hover{color:var(--text);border-color:var(--line-2);transform:translateX(2px)}
 .hand.live::after{content:"";animation:dots 1.2s steps(4,end) infinite;display:inline-block;width:1.4em;text-align:left}
@@ -156,6 +160,7 @@ main{position:relative;display:flex;flex-direction:column;min-width:0;height:100
 .refusal{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;color:var(--muted);background:var(--bg-2);animation:rise .4s var(--ease) both}
 .refusal b{color:var(--text);font-weight:500}
 .signin{border:1px solid rgba(245,197,66,.45);border-radius:var(--r-sm);padding:12px 14px;color:var(--text);background:rgba(245,197,66,.06);margin-top:10px;animation:pop .45s var(--spring) both}
+.signin{white-space:pre-wrap;max-height:260px;overflow:auto}
 .signin small{display:block;color:var(--muted);margin-top:4px}
 .particle{position:absolute;width:6px;height:6px;border-radius:50%;pointer-events:none;z-index:8}
 .skeleton{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--surface) 0%,var(--surface-3) 50%,var(--surface) 100%);background-size:200% 100%;animation:shimmerBg 1.4s linear infinite}
@@ -233,7 +238,7 @@ dialog{background:var(--surface);color:var(--text);border:1px solid var(--line-2
 dialog::backdrop{background:rgba(0,0,0,.6);backdrop-filter:blur(4px);animation:fade .3s both}
 dialog h3{margin:0 0 4px;font-size:18px}
 dialog .sub{color:var(--muted);font-size:13px;margin:0 0 10px}
-dialog label{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
+dialog label,dialog .lbl{display:block;font-size:12.5px;color:var(--muted);margin:12px 0 5px}
 dialog input,dialog textarea,dialog select{width:100%;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:0;transition:border-color .2s}
 dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:var(--line-2)}
 .profiles{display:flex;gap:6px;flex-wrap:wrap}
@@ -273,11 +278,12 @@ dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:var(--
 @keyframes drop{from{opacity:0;transform:translateY(-10px) rotate(-2deg)}60%{transform:translateY(2px) rotate(.5deg)}to{opacity:1;transform:none}}
 @keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
 @keyframes ripple{to{transform:scale(4);opacity:0}}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.feed::after{transition:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.feed::after{transition:none}}
 @media (max-width:820px){
   .app,.app.side-closed{grid-template-columns:1fr}
   aside{position:fixed;inset:0 auto 0 0;z-index:5;width:var(--side);transform:translateX(-100%);transition:transform .35s var(--ease)}
   .app.side-open aside{transform:none;box-shadow:20px 0 60px rgba(0,0,0,.6)}
+  .app.side-open main::before{content:"";position:fixed;inset:0;z-index:4;background:rgba(0,0,0,.45);animation:fade .3s both}
   .conn{display:none}
   .who .j{display:none}
 }
@@ -295,6 +301,7 @@ dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:var(--
     <header class="top">
       <button class="icon-btn" id="toggle" title="Bots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
       <div class="who" id="who"></div>
+      <span class="chip ok" id="spend" hidden></span>
       <div class="conn" id="conn"><span class="chip"><span class="shimmer">Checking what's connected</span></span></div>
     </header>
     <section class="thread-wrap" id="wrap"><div class="thread" id="thread"></div></section>
@@ -319,31 +326,31 @@ dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:var(--
 <dialog id="dlg">
   <h3>New bot</h3>
   <p class="sub">Or pick a ready-made job from Explore bots.</p>
-  <label>Name</label><input id="bName" placeholder="Sales Outbound">
-  <label>Job — one sentence it introduces itself with</label><textarea id="bJob" rows="2" placeholder="Generate pipeline overnight: research accounts, draft outreach in my voice, leave a review list."></textarea>
-  <label>Tools it may use without asking</label>
-  <div class="profiles" id="bProfiles">
+  <label for="bName">Name</label><input id="bName" placeholder="Sales Outbound">
+  <label for="bJob">Job — one sentence it introduces itself with</label><textarea id="bJob" rows="2" placeholder="Generate pipeline overnight: research accounts, draft outreach in my voice, leave a review list."></textarea>
+  <div class="lbl" id="bProfilesL">Tools it may use without asking</div>
+  <div class="profiles" id="bProfiles" role="group" aria-labelledby="bProfilesL">
     <label><input type="checkbox" value="web" checked>web</label>
     <label><input type="checkbox" value="scrape">scrape</label>
     <label><input type="checkbox" value="ecc">skills + agents + MCP</label>
     <label><input type="checkbox" value="mcp">MCP only</label>
   </div>
-  <label>Color</label><div class="colors" id="bColors"></div>
+  <div class="lbl" id="bColorsL">Color</div><div class="colors" id="bColors" role="group" aria-labelledby="bColorsL"></div>
   <div class="btns"><button class="btn primary" id="bSave">Create</button><button class="btn" id="bCancel">Cancel</button></div>
 </dialog>
 
 <dialog id="tdlg">
   <h3>Show <span id="tBot">the bot</span> how it's done</h3>
   <p class="sub">Write the steps once. It becomes a playbook the bot runs on a schedule, and every run comes back for your review.</p>
-  <label>From a past session (optional)</label><select id="tFrom"><option value="">— start from scratch —</option></select>
+  <label for="tFrom">From a past session (optional)</label><select id="tFrom"><option value="">— start from scratch —</option></select>
   <div class="sub" id="tNote" style="margin:6px 0 0"></div>
-  <label>Playbook name</label><input id="tName" placeholder="Weekly reporting">
-  <label>Steps — one per line</label><textarea id="tSteps" rows="5" placeholder="Pull this week's numbers from data/metrics.csv&#10;Compare with last week&#10;Write reports/weekly-<date>.md with the three biggest changes"></textarea>
-  <label>How often</label>
+  <label for="tName">Playbook name</label><input id="tName" placeholder="Weekly reporting">
+  <label for="tSteps">Steps — one per line</label><textarea id="tSteps" rows="5" placeholder="Pull this week's numbers from data/metrics.csv&#10;Compare with last week&#10;Write reports/weekly-<date>.md with the three biggest changes"></textarea>
+  <label for="tEvery">How often</label>
   <div class="inline"><select id="tEvery"><option value="weekly">weekly</option><option value="daily">daily</option><option value="hourly">hourly</option></select><label><input type="checkbox" id="tNow" checked>run it once now</label></div>
   <div class="btns"><button class="btn primary" id="tSave">Teach it</button><button class="btn" id="tCancel">Cancel</button></div>
 </dialog>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (() => {
@@ -356,12 +363,15 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r => setTimeout(r, reduced ? 0 : ms));
 const COLORS = ['teal','orange','blue','violet','rose','lime','amber','sky'];
 const H = {'Content-Type': 'application/json', 'X-Praxis': '1'};
-const post = (path, body) => fetch(path, {method: 'POST', headers: H, body: JSON.stringify(body || {})}).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.status); return j; });
+const post = (path, body) => fetch(path, {method: 'POST', headers: H, body: JSON.stringify(body || {})}).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || r.status), {status: r.status}); return j; });
 const phase = () => `--phase:${(-Math.random() * 5).toFixed(2)}s`;  // every blob breathes and blinks on its own clock
 
 // ── state ──────────────────────────────────────────────────────────────
 let brain = {claims: 0, models: [], model: null, tasks_enabled: false};
-let bots = [], runs = {}, routines = [], catalog = null, selected = null, connected = null, busy = false, category = 'All', loaded = false;
+// the brain and the gallery get ids no bot slug can take (slugs are [a-z0-9-]), so a bot named Brain stays a bot
+const BRAIN = '@brain', EXPLORE = '@explore';
+let bots = [], runs = {}, routines = [], catalog = null, selected = null, connected = null, category = 'All', loaded = false;
+let busy = false, sending = false;  // busy: a brain answer is streaming · sending: a bot task is being posted
 let modes = {evidence: false, think: false};
 let brainTurns = load('praxis.brain', []);
 function load(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
@@ -376,13 +386,27 @@ async function boot(){
     `<br>this machine is the computer; routines run while it is on`;
   if (brain.models && brain.models.length && !brain.model) brain.model = brain.models[0];
   await Promise.all([loadBots(), loadRoutines()]);
-  select(load('praxis.selected', 'brain'));
+  const last = load('praxis.selected', BRAIN);
+  select(last === 'brain' || last === 'explore' ? '@' + last : last);
   refreshConnected();
   loadWatches();
   poll();
 }
 async function loadBots(){ bots = await fetch('/api/bots').then(r => r.json()); renderRoster(); }
 async function loadRoutines(){ routines = await fetch('/api/routines').then(r => r.json()).catch(() => []); }
+async function loadSpend(){
+  const el = $('spend'), usd = v => '$' + (Number.isInteger(v) ? v : v.toFixed(2));
+  try {
+    const s = await fetch('/api/spend').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    const today = s.today_usd || 0, cap = typeof s.daily_cap_usd === 'number' ? s.daily_cap_usd : null;  // 0 refuses every run
+    const off = cap !== null && today >= cap;
+    el.className = 'chip ' + (off ? 'bad' : cap !== null && today >= cap * .8 ? 'auth' : 'ok');
+    el.innerHTML = `<span class="dot"></span>$${today.toFixed(2)}${cap === null ? '' : ` of ${usd(cap)}`} today${off ? ' · runs off' : ''}`;
+    el.title = `Spent today on your subscription: ${Object.entries(s.by_bot || {}).map(([b, v]) => `${b} $${v.toFixed(2)}`).join(', ') || 'nothing yet'}. ` +
+      `No new run starts at the cap. ${s.running || 0} of ${s.max_concurrent || 0} running.`;
+    el.hidden = false;
+  } catch { el.hidden = true; }
+}
 async function loadCatalog(){ catalog = await fetch('/api/catalog').then(r => r.json()); }
 async function refreshConnected(){
   try { connected = await fetch('/api/connected').then(r => r.json()); } catch { connected = null; }
@@ -390,7 +414,7 @@ async function refreshConnected(){
 }
 async function poll(){
   try {
-    const list = await fetch('/api/runs').then(r => r.json());
+    const [list] = await Promise.all([fetch('/api/runs').then(r => r.json()), loadBots(), loadSpend()]);
     runs = Object.fromEntries(list.map(r => [r.id, r]));
     if (!loaded) { loaded = true; if (botBySlug(selected)) renderThread(); }
     renderRoster(); updateThread();
@@ -400,12 +424,13 @@ async function poll(){
 }
 
 // ── roster ─────────────────────────────────────────────────────────────
-const slugOf = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const botBySlug = s => bots.find(b => slugOf(b.name) === s);
+// bots are addressed by the slug GET /api/bots sends: a copy of bots.slug() here drifted and merged bots
+const botBySlug = s => bots.find(b => b.slug === s);
+const slugFor = name => (bots.find(b => b.name === name) || {}).slug || '';
 function botState(name){
   const rs = Object.values(runs).filter(r => r.bot === name);
   if (rs.some(r => r.status === 'running' || r.status === 'queued')) return 'working';
-  if (rs.some(r => r.status === 'review')) return 'review';
+  if (rs.some(r => r.status === 'review' || r.status === 'proposed')) return 'review';
   return 'idle';
 }
 let lastRosterKey = '';
@@ -414,16 +439,25 @@ function renderRoster(){
   if (key === lastRosterKey) return;  // don't re-trigger entrance animations for nothing
   const prevNames = new Set([...$('roster').querySelectorAll('.bot-row[data-id]')].map(b => b.dataset.id));
   lastRosterKey = key;
+  const focused = document.activeElement?.closest?.('#roster [data-id]')?.dataset.id;  // a rebuild must not drop keyboard focus
   $('roster').innerHTML = `<div class="h">Brain</div>
-    <button class="bot-row ${selected === 'brain' ? 'active' : ''}" data-id="brain"><span class="blob sm brain">${MARK}</span><span><span class="name">Company brain</span><span class="job">ask anything, every answer cited</span></span><span class="dot"></span></button>
-    <div class="h">Bots</div>` + bots.map((b, i) => { const st = botState(b.name), id = slugOf(b.name); return `
+    <button class="bot-row ${selected === BRAIN ? 'active' : ''}" data-id="${BRAIN}"><span class="blob sm brain">${MARK}</span><span><span class="name">Company brain</span><span class="job">ask anything, every answer cited</span></span><span class="dot"></span></button>
+    <div class="h">Bots</div>` + bots.map((b, i) => { const st = botState(b.name), id = b.slug; return `
     <button class="bot-row ${selected === id ? 'active' : ''} ${prevNames.size && !prevNames.has(id) ? 'fresh' : ''}" data-id="${esc(id)}" style="animation-delay:${prevNames.size ? 0 : i * .05}s">
       <span class="blob sm ${st === 'working' ? 'working' : ''}" style="--c:var(--${esc(b.color)});${phase()}"></span>
       <span style="min-width:0"><span class="name">${esc(b.name)}</span><span class="job">${esc(b.job)}</span></span><span class="dot ${st}"></span></button>`; }).join('') +
-    `<button class="explore-row ${selected === 'explore' ? 'active' : ''}" data-id="explore"><span class="ic">${SPARK}</span><span><span class="name">Explore bots</span><span class="job">give each bot a job</span></span><span></span></button>`;
+    `<button class="explore-row ${selected === EXPLORE ? 'active' : ''}" data-id="${EXPLORE}"><span class="ic">${SPARK}</span><span><span class="name">Explore bots</span><span class="job">give each bot a job</span></span><span></span></button>`;
+  if (focused) $('roster').querySelector(`[data-id="${CSS.escape(focused)}"]`)?.focus();
 }
-$('roster').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { select(b.dataset.id); if (innerWidth <= 820) $('app').classList.remove('side-open'); } };
-$('toggle').onclick = () => { const a = $('app'); innerWidth <= 820 ? a.classList.toggle('side-open') : a.classList.toggle('side-closed'); };
+$('roster').onclick = e => { const b = e.target.closest('[data-id]'); if (b) { select(b.dataset.id); if (mobile()) setSide(false); } };
+// the drawer: on a phone it covers its own toggle, so the backdrop and Escape close it; closed, it leaves the tab order
+const mobile = () => innerWidth <= 820, sideOpen = () => mobile() ? $('app').classList.contains('side-open') : !$('app').classList.contains('side-closed');
+function setSide(open){ const a = $('app'); if (mobile()) a.classList.toggle('side-open', open); else a.classList.toggle('side-closed', !open); syncSide(); }
+function syncSide(){ document.querySelector('aside').inert = !sideOpen(); }
+$('toggle').onclick = () => setSide(!sideOpen());
+document.querySelector('main').addEventListener('click', e => { if (e.target === e.currentTarget && mobile() && sideOpen()) setSide(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && mobile() && sideOpen()) setSide(false); });
+addEventListener('resize', syncSide); syncSide();
 
 // ── connected strip ────────────────────────────────────────────────────
 function renderConn(){
@@ -432,7 +466,7 @@ function renderConn(){
   const team = connected.servers.filter(s => !s.personal);
   const ok = team.filter(s => s.status === 'connected'), auth = team.filter(s => s.status === 'needs_auth'), bad = team.filter(s => s.status === 'failed');
   const name = s => s.name.replace(/^plugin:[^:]+:/, '');
-  const chips = [`<span class="chip ok more" title="${esc(ok.map(name).join(', '))}"><span class="dot"></span>${ok.length} tools connected</span>`];
+  const chips = [`<button class="chip ok more" title="${esc(ok.map(name).join(', '))}"><span class="dot"></span>${ok.length} tools connected</button>`];
   chips.push(connected.github_token ? `<span class="chip ok"><span class="dot"></span>GitHub</span>` : `<span class="chip auth" title="Set GITHUB_TOKEN and restart the UI so a bot can open PRs"><span class="dot"></span>GitHub · <button>sign in</button></span>`);
   auth.forEach(s => chips.push(`<span class="chip auth" title="Needs authentication — sign in once, bots reuse it"><span class="dot"></span>${esc(name(s))} · <button>sign in</button></span>`));
   if (bad.length) chips.push(`<span class="chip bad" title="${esc(bad.map(name).join(', '))}"><span class="dot"></span>${bad.length} failed</span>`);
@@ -444,31 +478,31 @@ function renderConn(){
 
 // ── selection + views ──────────────────────────────────────────────────
 function select(id){
-  selected = id === 'explore' ? 'explore' : (botBySlug(id) ? id : 'brain'); save('praxis.selected', selected);
+  selected = id === EXPLORE ? EXPLORE : (botBySlug(id) ? id : BRAIN); save('praxis.selected', selected);
   lastRosterKey = ''; renderRoster();
   const bot = botBySlug(selected);
   const who = $('who'); who.classList.remove('enter'); void who.offsetWidth; who.classList.add('enter');
-  who.innerHTML = selected === 'explore'
+  who.innerHTML = selected === EXPLORE
     ? `<span class="explore-row" style="padding:0;background:none"><span class="ic">${SPARK}</span></span><div><div class="t">Explore bots</div><div class="j">ready-made jobs, one click to add to the team</div></div>`
     : bot ? `<span class="blob" style="--c:var(--${esc(bot.color)});${phase()}"></span><div style="min-width:0"><div class="t">${esc(bot.name)}</div><div class="j">${esc(bot.job)}</div></div>`
           : `<span class="blob brain">${MARK}</span><div><div class="t">Company brain</div><div class="j">${(brain.claims||0).toLocaleString()} claims · every answer cited · nothing leaves this machine</div></div>`;
-  $('dock').classList.toggle('hidden', selected === 'explore');
+  $('dock').classList.toggle('hidden', selected === EXPLORE);
   $('modes').style.display = bot ? 'none' : '';
   $('teachBtn').style.display = bot ? '' : 'none';
   $('watchBtn').style.display = bot ? '' : 'none';
   $('q').placeholder = bot ? `Give ${bot.name} a task…` : 'What do you want to know?';
   $('hint').textContent = bot ? 'Runs on your subscription in a fresh branch. Nothing is pushed until you approve it.' : '';
-  const t = $('thread'); t.classList.remove('enter'); void t.offsetWidth; t.classList.add('enter'); t.classList.toggle('wide', selected === 'explore');
-  if (selected === 'explore') renderExplore(); else renderThread();
+  const t = $('thread'); t.classList.remove('enter'); void t.offsetWidth; t.classList.add('enter'); t.classList.toggle('wide', selected === EXPLORE);
+  if (selected === EXPLORE) renderExplore(); else renderThread();
   renderWatch();
-  onInput(); if (selected !== 'explore') $('q').focus();
+  onInput(); if (selected !== EXPLORE) $('q').focus();
 }
 function renderThread(){
   const t = $('thread'); t.innerHTML = ''; Object.keys(cardEls).forEach(k => delete cardEls[k]);
   const bot = botBySlug(selected);
   if (!bot) { renderBrainThread(); return; }
-  t.appendChild(botMsg(bot, `<div class="hello">Hey. I'm ${esc(bot.name)} — ${esc(bot.job)}<br>What do you want me around for? Give me something concrete, or teach me a playbook.` +
-    (bot.memory.length ? `<div class="mem" style="margin-top:12px"><span>I remember</span><ul>${bot.memory.slice(-5).map(m => `<li>${esc(m)}</li>`).join('')}</ul></div>` : '') + `</div>`));
+  t.appendChild(botMsg(bot, `<div class="hello">Hey. I'm ${esc(bot.name)} — ${esc(bot.job)}<br>What do you want me around for? Give me something concrete, or teach me a playbook.<div class="memwrap"></div></div>`));
+  renderMem(bot);
   routines.filter(r => r.bot === bot.name).forEach(r => t.appendChild(sys(`<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg> routine · ${esc(r.every)} · ${esc(r.task.replace(/^Follow the playbook /, '').slice(0, 60))} <button data-rid="${esc(r.id)}" title="Remove">✕</button>`)));
   if (!loaded) { for (let i = 0; i < 2; i++) { const s = document.createElement('div'); s.className = 'skeleton'; s.style.width = (60 - i * 20) + '%'; t.appendChild(s); } }
   Object.values(runs).filter(r => r.bot === bot.name).sort((a, b) => a.queued.localeCompare(b.queued)).forEach(r => t.appendChild(runBlock(bot, r)));
@@ -476,11 +510,27 @@ function renderThread(){
 }
 function updateThread(){
   const bot = botBySlug(selected); if (!bot) return;
+  renderMem(bot);
   for (const r of Object.values(runs).filter(r => r.bot === bot.name).sort((a, b) => a.queued.localeCompare(b.queued))) {
     if (cardEls[r.id]) updateRun(cardEls[r.id], bot, r);
     else { $('thread').appendChild(runBlock(bot, r)); scroll(); }
   }
 }
+// "I remember": every note the brief carries, re-drawn in place when a run teaches the bot something, each forgettable
+function renderMem(bot){
+  const box = $('thread').querySelector('.memwrap'), notes = bot.memory, key = JSON.stringify(notes);
+  if (!box || box.dataset.key === key) return;
+  box.dataset.key = key;
+  const li = m => `<li>${esc(m)}<button class="forget" data-note="${esc(m)}" title="Forget this" aria-label="Forget ${esc(m)}">✕</button></li>`;
+  const older = notes.slice(0, -5), open = box.querySelector('details')?.open ? ' open' : '';
+  box.innerHTML = notes.length ? `<div class="mem" style="margin-top:12px"><span>I remember</span><div>${older.length ? `<details${open}><summary>${older.length} older</summary><ul>${older.map(li).join('')}</ul></details>` : ''}<ul>${notes.slice(-5).map(li).join('')}</ul></div></div>` : '';
+}
+$('thread').addEventListener('click', async e => {
+  const f = e.target.closest('.forget'), bot = botBySlug(selected); if (!f || !bot) return;
+  f.disabled = true;
+  try { const out = await post(`/api/bots/${encodeURIComponent(bot.slug)}/forget`, {note: f.dataset.note}); await loadBots(); renderMem(botBySlug(selected) || bot); toast(out.forgotten === false ? 'That note was already gone' : `${bot.name} forgot that`); }
+  catch (err) { f.disabled = false; toast(err.message); }
+});
 function botMsg(bot, html){
   const d = document.createElement('div'); d.className = 'msg bot';
   d.innerHTML = `<span class="blob sm" style="--c:var(--${esc(bot.color)});${phase()}"></span><div class="body">${html}</div>`; return d;
@@ -499,57 +549,91 @@ function runBlock(bot, r){
 }
 const TOOL = n => n.startsWith('mcp__') ? n.replace(/^mcp__(plugin_)?/, '').replace(/^(ecc|everything-claude-code)_/, '').replace('__', ' · ') :
   ({Bash: 'Terminal', Read: 'Files', Edit: 'Files', Write: 'Files', MultiEdit: 'Files', Glob: 'Files', Grep: 'Search', WebFetch: 'Web', WebSearch: 'Web', Skill: 'Skill', Agent: 'Agent', Task: 'Agent', TodoWrite: 'Plan'}[n] || n);
+const LABEL = {proposed: 'Suggested hand-off — waiting for you', queued: 'Waiting for my turn', running: 'Working in a fresh worktree', done: 'Done', review: 'Done — needs your review',
+  failed: 'Run failed', shipped: 'Shipped', kept: 'Kept on a local branch', discarded: 'Discarded', cancelled: 'Stopped', interrupted: 'Interrupted — the UI stopped mid-run', dismissed: 'Dismissed'};
+const WHY = {usage_limit: 'Paused: subscription usage limit', daily_cap: "Not started: today's daily spend cap is reached", budget: "Stopped: hit this run's budget cap",
+  timeout: 'Stopped: ran out of time', cancelled: 'Stopped by you', harness: 'The harness hit an error — see the report', claude_error: 'Claude Code reported an error'};
+const CHECK = '<div class="check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>';
 function updateRun(wrap, bot, r){
   const body = wrap.querySelector('.msg.bot .body'), blob = wrap.querySelector('.msg.bot .blob');
   const live = r.status === 'running' || r.status === 'queued';
   blob.classList.toggle('working', live);
-  const res = r.result || {};
+  const res = r.result || {}, why = WHY[r.error_kind || res.error_kind];
   if (!body.dataset.built) { body.dataset.built = '1'; body.innerHTML = `<div class="status"></div><div class="feed" style="display:none"></div><div class="after"></div>`; }
   const status = body.querySelector('.status'), feed = body.querySelector('.feed'), after = body.querySelector('.after');
-  const label = {queued: 'Waiting for my turn', running: 'Working in a fresh worktree', done: 'Done', review: 'Done — needs your review', failed: 'Run failed', shipped: 'Shipped', discarded: 'Discarded'}[r.status] || r.status;
-  status.innerHTML = live ? `<span class="shimmer">${label}</span><span style="color:var(--faint);font-size:12px">${elapsed(r)}</span>` : `<span>${label}</span>`;
+  const label = (r.status === 'failed' || r.status === 'cancelled') && why ? why : LABEL[r.status] || r.status;
+  status.innerHTML = live ? `<span class="shimmer">${label}</span><span style="color:var(--faint);font-size:12px">${elapsed(r)}</span>` : `<span>${esc(label)}</span>`;
   const evs = r.events || [];
   if (evs.length) { feed.style.display = ''; feed.querySelector('.more')?.remove(); }
   else if (live) { feed.style.display = ''; if (!feed.querySelector('.more')) feed.innerHTML = `<div class="more">reading the brief…</div>`; }
   else feed.style.display = 'none';
-  const rows = feed.querySelectorAll('.ev');
+  const rows = new Map([...feed.querySelectorAll('.ev')].map(x => [x.dataset.id, x])), seen = new Set();
   let done = 0;
   evs.forEach((e, i) => {
-    let row = rows[i];
-    if (!row) { row = document.createElement('div'); row.className = 'ev'; row.innerHTML = `<i></i><b>${esc(TOOL(e.tool))}</b><span title="${esc(e.summary)}">→ ${esc(e.summary)}</span>`; feed.appendChild(row); if (r.status === 'running') scroll(); }
+    const id = e.id || e.at || String(i); seen.add(id);  // by tool call, not position: the server drops the oldest past MAX_EVENTS
+    let row = rows.get(id);
+    if (!row) { row = document.createElement('div'); row.className = 'ev'; row.dataset.id = id; row.innerHTML = `<i></i><b>${esc(TOOL(e.tool))}</b><span title="${esc(e.summary)}">→ ${esc(e.summary)}</span>`; feed.appendChild(row); if (r.status === 'running') scroll(); }
     const pending = e.ok === null || e.ok === undefined;
     row.classList.toggle('live', live && pending); row.classList.toggle('ok', e.ok === true); row.classList.toggle('bad', e.ok === false);
     if (!pending) done++;
   });
+  rows.forEach((row, id) => { if (!seen.has(id)) row.remove(); });
   feed.style.setProperty('--progress', evs.length ? (done / evs.length).toFixed(3) : 0);
-  if (live) { if (after.dataset.state !== 'live') { after.dataset.state = 'live'; after.innerHTML = `<div class="bar"><i></i></div><div class="note">headless Claude Code on your subscription · budget capped · it cannot push</div>`; } return; }
-  if (after.dataset.state === r.status) { after.querySelectorAll('.hand').forEach(h => h.classList.toggle('live', (r.handoff_runs || []).some(id => runs[id] && (runs[id].status === 'running' || runs[id].status === 'queued')))); return; }
+  if (live) {
+    if (after.dataset.state !== 'live') {
+      after.dataset.state = 'live';
+      after.innerHTML = `<div class="bar"><i></i></div><div class="note">headless Claude Code on your subscription · budget capped · it cannot push</div><div class="btns"><button class="btn danger" data-act="cancel">Stop</button></div><div class="err"></div>`;
+      bind(after, r, bot);
+    }
+    return;
+  }
+  if (after.dataset.state === r.status) { after.querySelectorAll('.hand').forEach(h => { const st = (runs[h.dataset.kid] || {}).status; h.classList.toggle('live', st === 'running' || st === 'queued'); }); return; }
   after.dataset.state = r.status;
-  let html = `<div class="report">${md(res.report || '')}</div>`;
-  html += `<div class="meta">${res.branch ? `<span>branch <b>${esc(res.branch)}</b></span>` : ''}<span class="${res.commits ? 'ok' : ''}"><b>${res.commits || 0}</b> commit${res.commits === 1 ? '' : 's'}</span><span><b>${res.turns || 0}</b> turns</span><span>$<b>${(res.cost_usd || 0).toFixed(2)}</b></span>${res.denials ? `<span class="bad"><b>${res.denials}</b> denied</span>` : ''}${(r.hops || 0) ? `<span>hop ${r.hops}</span>` : ''}</div>`;
+  let html = '';
+  if (r.result) html += `<div class="report">${md(res.report || '')}</div><div class="meta">${res.branch ? `<span>branch <b>${esc(res.branch)}</b></span>` : ''}<span class="${res.commits ? 'ok' : ''}"><b>${res.commits || 0}</b> commit${res.commits === 1 ? '' : 's'}</span><span><b>${res.turns || 0}</b> turns</span><span>$<b>${(res.cost_usd || 0).toFixed(2)}</b></span>${res.denials ? `<span class="bad"><b>${res.denials}</b> denied</span>` : ''}${(r.hops || 0) ? `<span>hop ${r.hops}</span>` : ''}</div>`;
   if (r.learned && r.learned.length) html += `<div class="mem"><span>Updated memory for <b>${esc(bot.name)}</b></span><ul>${r.learned.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
-  if (r.handoffs && r.handoffs.length) html += `<div>${r.handoffs.map(h => `<span class="hand" data-bot="${esc(slugOf(h.bot))}"><span class="blob sm" style="--c:var(--${esc((botBySlug(slugOf(h.bot)) || {}).color || 'teal')});width:16px;height:16px;${phase()}"></span>Looping in ${esc(h.bot)} — ${esc(h.task)}</span>`).join('')}</div>`;
-  if (r.status === 'review') html += `<div class="card review"><div class="ch"><span>Nothing goes out until you've had a look.</span><span>${esc(res.branch || '')}</span></div><div class="ct">${res.commits} commit${res.commits === 1 ? '' : 's'} on a local branch. Approve to push it and open the PR — that is the certification.</div><div class="btns"><button class="btn primary" data-act="approve">Looks good, ship it</button><button class="btn danger" data-act="discard">Discard</button><button class="btn" data-act="routine">Run this every week</button></div><div class="err"></div></div>`;
-  else if (r.status === 'shipped') html += `<div class="card"><div class="check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div><div class="ch"><span>Shipped</span></div><div class="ct"><a href="${esc(r.pr_url)}" target="_blank" rel="noopener">${esc(r.pr_url || 'pull request opened')}</a></div></div>`;
-  else if (r.status === 'done') html += `<div class="btns"><button class="btn" data-act="routine">Run this every week</button><button class="btn" data-act="again">Do it again</button></div>`;
-  else if (r.status === 'failed') html += `<div class="btns"><button class="btn" data-act="again">Try again</button>${res.branch ? `<button class="btn danger" data-act="discard">Discard branch</button>` : ''}</div>`;
-  after.innerHTML = html;
-  after.querySelectorAll('[data-act]').forEach(b => b.onclick = ev => { ripple(b, ev); act(b.dataset.act, r, bot, after); });
+  // a chip only for a hand-off the server proposed as a run; the others (no such bot, already open, past the limits) say so
+  const kids = (r.handoff_runs || []).map(id => runs[id]).filter(Boolean);
+  const loose = (r.handoffs || []).filter(h => !kids.some(k => k.bot.toLowerCase() === h.bot.toLowerCase() && k.task === h.task.trim()));
+  if (kids.length || loose.length) html += `<div>${kids.map(k => `<button class="hand" data-bot="${esc(slugFor(k.bot))}" data-kid="${esc(k.id)}"><span class="blob sm" style="--c:var(--${esc((bots.find(b => b.name === k.bot) || {}).color || 'teal')});width:16px;height:16px;${phase()}"></span>Suggested for ${esc(k.bot)} — ${esc(k.task)}</button>`).join('')}` +
+    `${loose.map(h => `<div class="note">Suggested for ${esc(h.bot)} — ${esc(h.task)} · not proposed: ${bots.some(b => b.name.toLowerCase() === h.bot.toLowerCase()) ? 'already open, or past the hand-off limits' : 'no bot by that name'}</div>`).join('')}</div>`;
+  const ships = r.ships !== false, tree = !!(res.branch || res.worktree);
+  const discard = text => tree ? `<button class="btn danger" data-act="discard">${text}</button>` : '';
+  if (r.status === 'review') html += `<div class="card review"><div class="ch"><span>${ships ? "Nothing goes out until you've had a look." : `${esc(bot.name)} keeps its work on this machine.`}</span><span>${esc(res.branch || '')}</span></div><div class="ct">${res.commits} commit${res.commits === 1 ? '' : 's'} on a local branch. ${ships ? 'Approve to push it and open the PR — that is the certification.' : 'Approve to keep the branch here — nothing is pushed.'}</div><div class="btns"><button class="btn primary" data-act="approve">${ships ? 'Looks good, ship it' : 'Looks good, keep it'}</button><button class="btn danger" data-act="discard">Discard</button><button class="btn" data-act="routine">Run this every week</button></div></div>`;
+  else if (r.status === 'proposed') html += `<div class="card review"><div class="ch"><span>${esc((runs[r.proposed_by] || {}).bot || 'A teammate')} suggested this for ${esc(bot.name)}</span></div><div class="ct">Start it? It runs on your subscription, in a fresh branch.</div><div class="btns"><button class="btn primary" data-act="start">Start</button><button class="btn" data-act="dismiss">Dismiss</button></div></div>`;
+  else if (r.status === 'shipped') html += `<div class="card">${CHECK}<div class="ch"><span>Shipped</span></div><div class="ct"><a href="${esc(r.pr_url)}" target="_blank" rel="noopener">${esc(r.pr_url || 'pull request opened')}</a></div></div>`;  // approving already removed the local copy
+  else if (r.status === 'kept') html += `<div class="card">${CHECK}<div class="ch"><span>Kept</span></div><div class="ct">On the local branch <b>${esc(res.branch || '')}</b> — nothing was pushed.</div></div><div class="btns">${discard('Discard')}</div>`;
+  else if (r.status === 'done') html += `<div class="btns"><button class="btn" data-act="routine">Run this every week</button><button class="btn" data-act="again">Do it again</button>${discard('Discard')}</div>`;
+  else if (['failed', 'cancelled', 'interrupted'].includes(r.status)) html += `<div class="btns"><button class="btn" data-act="again">Try again</button>${discard('Discard branch')}</div>`;
+  after.innerHTML = html + `<div class="err"></div>`;
+  bind(after, r, bot);
   after.querySelectorAll('.hand').forEach(h => h.onclick = () => select(h.dataset.bot));
   if (r.status === 'review' && wrap.dataset.told !== '1') { wrap.dataset.told = '1'; toast(`${bot.name} finished — needs your review`); }
   if (r.status === 'shipped' && wrap.dataset.burst !== '1') { wrap.dataset.burst = '1'; burst(after.querySelector('.check') || after); }
   scroll();
 }
-async function act(kind, r, bot, after){
-  const err = after.querySelector('.err');
+function bind(after, r, bot){ after.querySelectorAll('[data-act]').forEach(b => b.onclick = ev => { ripple(b, ev); act(b.dataset.act, r, bot, after, b); }); }
+function show(bot, u){ if (!u || !u.id) return; runs[u.id] = u; if (cardEls[u.id]) updateRun(cardEls[u.id], bot, u); lastRosterKey = ''; renderRoster(); }
+async function act(kind, r, bot, after, btn){
+  const every = kind === 'routine' ? prompt('How often? hourly, daily or weekly', 'weekly') : ''; if (kind === 'routine' && !every) return;
+  const err = after.querySelector('.err'), btns = [...after.querySelectorAll('button')];
+  btns.forEach(b => b.disabled = true);  // one click, one request: these start paid runs and push code
+  if (err) err.innerHTML = '';
   try {
-    if (kind === 'approve') { after.querySelectorAll('button').forEach(b => b.disabled = true); const u = await post(`/api/runs/${r.id}/approve`); runs[r.id] = u; updateRun(cardEls[r.id], bot, u); toast('Pushed and PR opened'); }
-    else if (kind === 'discard') { const u = await post(`/api/runs/${r.id}/discard`); runs[r.id] = u; updateRun(cardEls[r.id], bot, u); }
-    else if (kind === 'routine') { const every = prompt('How often? hourly, daily or weekly', 'weekly'); if (!every) return; await post('/api/routines', {bot: bot.name, task: r.task, every: every.trim().toLowerCase()}); await loadRoutines(); toast(`Created routine — ${every}`); renderThread(); }
-    else if (kind === 'again') { const n = await post('/api/do', {task: r.task, bot: bot.name}); runs[n.id] = n; $('thread').appendChild(runBlock(bot, n)); scroll(); lastRosterKey = ''; renderRoster(); }
+    if (kind === 'approve' || kind === 'force') { const u = await post(`/api/runs/${r.id}/approve`, kind === 'force' ? {force: true} : {}); show(bot, u); toast(u.status === 'kept' ? 'Kept on a local branch — nothing pushed' : 'Pushed and PR opened'); }
+    else if (['discard', 'cancel', 'start', 'dismiss'].includes(kind)) { if (kind === 'cancel') btn.textContent = 'Stopping…'; show(bot, await post(`/api/runs/${r.id}/${kind}`)); }
+    else if (kind === 'routine') { await post('/api/routines', {bot: bot.name, task: r.task, every: every.trim().toLowerCase()}); await loadRoutines(); toast(`Created routine — ${every}`); renderThread(); }
+    else if (kind === 'again') { const n = await post('/api/do', {task: r.task, bot: bot.name}); btn.replaceWith(el('span', 'note', 'Started — see below')); btns.forEach(b => b.disabled = false); runs[n.id] = n; $('thread').appendChild(runBlock(bot, n)); scroll(); lastRosterKey = ''; renderRoster(); }
   } catch (e) {
-    after.querySelectorAll('button').forEach(b => b.disabled = false);
-    if (err) err.innerHTML = `<div class="signin">${esc(e.message)}<small>I'll wait — nothing has left this machine.</small></div>`; else toast(e.message);
+    btns.forEach(b => b.disabled = false); if (kind === 'cancel') btn.textContent = 'Stop';
+    // only a 4xx is a refusal before anything happened; a 5xx or a dropped connection may have pushed
+    const sub = e.status >= 400 && e.status < 500 ? "I'll wait — nothing has left this machine." : e.status === 502 ? '' : 'The UI server did not answer cleanly — check its terminal before trying again.';
+    if (!err) return toast(e.message);
+    err.innerHTML = `<div class="signin">${esc(e.message)}${sub ? `<small>${sub}</small>` : ''}</div>`;
+    if (kind === 'approve' && e.status === 400 && /with force/i.test(e.message)) {
+      err.insertAdjacentHTML('beforeend', `<div class="btns"><button class="btn danger" data-act="force">Push those commits too</button></div>`);
+      err.querySelector('[data-act=force]').onclick = ev => { ripple(ev.currentTarget, ev); act('force', r, bot, after, ev.currentTarget); };
+    }
   }
 }
 function elapsed(r){ if (!r.started) return ''; const s = Math.max(0, Math.floor((Date.now() - Date.parse(r.started)) / 1000)); return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's'; }
@@ -586,7 +670,7 @@ function md(s){
 // ── explore gallery ────────────────────────────────────────────────────
 async function renderExplore(){
   const t = $('thread'); t.innerHTML = `<div class="hero"><h1>Give each bot a job</h1><p>Ready-made teammates for a one-person company. Each one runs on your subscription, in a fresh branch, and leaves you a review list. Nothing is sent, filed or published without you.</p></div>`;
-  if (!catalog) { const s = document.createElement('div'); s.className = 'skeleton'; s.style.width = '40%'; t.appendChild(s); await loadCatalog(); if (selected !== 'explore') return; t.lastChild.remove(); }
+  if (!catalog) { const s = document.createElement('div'); s.className = 'skeleton'; s.style.width = '40%'; t.appendChild(s); await loadCatalog(); if (selected !== EXPLORE) return; t.lastChild.remove(); }
   const tabs = document.createElement('div'); tabs.className = 'tabs';
   tabs.innerHTML = ['All', ...catalog.categories].map(c => `<button class="tab ${c === category ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
   tabs.onclick = e => { const b = e.target.closest('.tab'); if (!b) return; category = b.dataset.c; tabs.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === b)); drawGrid(); };
@@ -598,14 +682,14 @@ async function renderExplore(){
 function drawGrid(){
   const grid = $('grid'); if (!grid) return;
   const items = catalog.bots.filter(b => category === 'All' || b.category === category);
-  const team = new Set(bots.map(b => slugOf(b.name)));
+  const team = new Set(bots.map(b => b.slug));
   grid.innerHTML = items.map((b, i) => `<div class="card-bot ${team.has(b.slug) ? 'added' : ''}" data-slug="${esc(b.slug)}" style="animation-delay:${i * 45}ms">
       <span class="cat">${esc(b.category)}</span>
       <span class="blob lg" style="--c:var(--${esc(b.color)});${phase()}"></span>
       <div class="nm">${esc(b.name)}</div>
       <div class="jb">${esc(b.job)}</div>
       <div class="pf">${b.profiles.map(p => `<span>${esc(p)}</span>`).join('')}</div>
-      ${b.routine ? `<label class="rt"><input type="checkbox" ${team.has(b.slug) ? 'disabled' : 'checked'}><span><em>${esc(b.routine.every)} routine:</em> ${esc(b.routine.task.slice(0, 90))}…</span></label>` : ''}
+      ${b.routine ? `<label class="rt"><input type="checkbox" ${team.has(b.slug) ? 'disabled' : ''}><span><em>${esc(b.routine.every)} routine:</em> ${esc(b.routine.task.slice(0, 90))}…</span></label>` : ''}
       <div class="btns" style="margin-top:4px">${team.has(b.slug) ? `<span class="on">✓ On the team</span><button class="btn" data-open="${esc(b.slug)}">Open</button>` : `<button class="btn primary" data-add="${esc(b.slug)}">Add to team</button>`}</div>
     </div>`).join('');
   grid.onclick = async e => {
@@ -627,10 +711,15 @@ function drawGrid(){
 const q = $('q'), sendBtn = $('send');
 function onInput(){
   q.style.height = '0px'; const h = Math.min(Math.max(q.scrollHeight, 28), 200); q.style.height = h + 'px'; q.style.overflowY = h >= 200 ? 'auto' : 'hidden';
-  const v = q.value.trim(); sendBtn.disabled = !v || busy; sendBtn.classList.toggle('ready', !!v && !busy);
+  const v = q.value.trim(), blocked = botBySlug(selected) ? sending : busy;
+  sendBtn.disabled = !v || blocked; sendBtn.classList.toggle('ready', !!v && !blocked); sendBtn.classList.toggle('busy', blocked);
 }
 q.addEventListener('input', onInput);
-q.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+const phoneKeys = () => mobile() || matchMedia('(pointer: coarse)').matches;  // return is a new line there, not a paid send
+q.addEventListener('keydown', e => {
+  if (e.isComposing || e.keyCode === 229) return;  // this Enter confirms an IME candidate, it is not a send
+  if (e.key === 'Enter' && !e.shiftKey && (e.ctrlKey || e.metaKey || !phoneKeys())) { e.preventDefault(); send(); }
+});
 sendBtn.onclick = send;
 for (const k of ['Evidence', 'Think']) $('m' + k).onclick = () => {
   const key = k.toLowerCase();
@@ -638,35 +727,43 @@ for (const k of ['Evidence', 'Think']) $('m' + k).onclick = () => {
   modes[key] = !modes[key]; $('m' + k).classList.toggle('on', modes[key]); q.focus();
 };
 async function send(){
-  const v = q.value.trim(); if (!v || busy) return;
-  const bot = botBySlug(selected);
-  q.value = ''; onInput();
+  const v = q.value.trim(), bot = botBySlug(selected);
+  if (!v || (bot ? sending : busy)) return;
+  q.value = '';
   if (!bot) return ask(v);
-  sendBtn.classList.add('busy');
+  sending = true; onInput();
   try { const r = await post('/api/do', {task: v.replace(/^do\s*:\s*/i, ''), bot: bot.name}); runs[r.id] = r; $('thread').appendChild(runBlock(bot, r)); scroll(); lastRosterKey = ''; renderRoster(); }
   catch (e) { $('thread').appendChild(botMsg(bot, `<div class="refusal"><b>Could not start.</b><br>${esc(e.message)}</div>`)); scroll(); }
-  finally { sendBtn.classList.remove('busy'); }
+  finally { sending = false; onInput(); }
 }
 
 // ── teach ──────────────────────────────────────────────────────────────
+// the dialog owns its bot: the roster can change while it opens, the playbook still goes to the bot it names
+let teachBot = '', autoName = '', openSeq = 0, pickSeq = 0;
+const SCRATCH = '<option value="">— start from scratch —</option>';
 async function openTeach(bot, name = '', steps = [], note = ''){
-  $('tBot').textContent = bot.name; $('tName').value = name; $('tSteps').value = steps.join('\n'); $('tNote').textContent = note;
-  const sel = $('tFrom'); sel.innerHTML = '<option value="">— start from scratch —</option>';
+  const seq = ++openSeq; pickSeq++; teachBot = bot.name;
+  $('tBot').textContent = bot.name; $('tName').value = autoName = name; $('tSteps').value = steps.join('\n'); $('tNote').textContent = note;
+  const sel = $('tFrom'); sel.innerHTML = SCRATCH;
   $('tdlg').showModal(); (name ? $('tSteps') : $('tName')).focus();
   try {
     const sessions = await fetch('/api/sessions?limit=12').then(r => r.json());
-    sel.innerHTML += sessions.map(s => `<option value="${esc(s.id)}">${esc(s.project)} · ${esc((s.first_prompt || '(no prompt)').slice(0, 70))} · ${s.actions} actions</option>`).join('');
+    if (seq !== openSeq) return;  // closed and reopened meanwhile: the newer dialog fills its own list
+    sel.innerHTML = SCRATCH + sessions.map(s => `<option value="${esc(s.id)}">${esc(s.project)} · ${esc((s.first_prompt || '(no prompt)').slice(0, 70))} · ${s.actions} actions</option>`).join('');
   } catch {}
 }
 $('teachBtn').onclick = () => { const bot = botBySlug(selected); if (bot) openTeach(bot); };
 $('tFrom').onchange = async e => {
-  if (!e.target.value) return;
+  const id = e.target.value, seq = ++pickSeq;
+  // a name the founder typed stays; one we filled in follows the latest pick
+  const fill = (name, steps, note) => { if ($('tName').value === autoName) $('tName').value = autoName = name; $('tSteps').value = steps.join('\n'); $('tNote').textContent = note; };
+  if (!id) return fill('', [], '');
   try {
-    const out = await fetch(`/api/sessions/${e.target.value}/playbook`).then(r => r.json());
+    const out = await fetch(`/api/sessions/${encodeURIComponent(id)}/playbook`).then(r => r.json());
+    if (seq !== pickSeq) return;  // a later pick already answered
     if (out.error) throw new Error(out.error);
-    $('tName').value = $('tName').value || out.name; $('tSteps').value = out.steps.join('\n');
-    $('tNote').textContent = `From that session · ${out.sessions[0].actions} actions. Edit anything before teaching.`;
-  } catch (err) { toast(err.message); }
+    fill(out.name, out.steps, `From that session · ${out.sessions[0].actions} actions. Edit anything before teaching.`);
+  } catch (err) { if (seq === pickSeq) toast(err.message); }
 };
 
 // ── watch: teach by watching ───────────────────────────────────────────
@@ -686,7 +783,8 @@ function renderWatch(){
   if (w) watchTimer = setInterval(() => { const el = $('wt'); if (!el) return; const sec = Math.max(0, Math.floor((Date.now() - Date.parse(w.started)) / 1000)); el.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0'); }, 500);
 }
 $('watchBtn').onclick = async () => {
-  const bot = botBySlug(selected); if (!bot) return;
+  const bot = botBySlug(selected), btn = $('watchBtn'); if (!bot || btn.disabled) return;
+  btn.disabled = true;
   try {
     if (watches[bot.name]) {
       const out = await post('/api/watch/stop', {bot: bot.name}); delete watches[bot.name]; renderWatch();
@@ -697,51 +795,64 @@ $('watchBtn').onclick = async () => {
       const w = await post('/api/watch/start', {bot: bot.name}); watches[bot.name] = w; renderWatch();
       toast(`${bot.name} is watching — do the workflow once in a claude session, then press Stop`);
     }
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(e.message); await loadWatches(); }  // e.g. the UI restarted and forgot the watch
+  finally { btn.disabled = false; }
 };
 $('tCancel').onclick = () => $('tdlg').close();
 $('tSave').onclick = async () => {
-  const bot = botBySlug(selected); if (!bot) return;
+  const bot = teachBot, btn = $('tSave'); if (!bot || btn.disabled) return;
   const steps = $('tSteps').value.split('\n').map(s => s.trim()).filter(Boolean);
+  btn.disabled = true;  // one click, one routine
   try {
-    const out = await post('/api/teach', {bot: bot.name, name: $('tName').value, steps, every: $('tEvery').value, run_now: $('tNow').checked});
-    $('tdlg').close(); await loadRoutines(); toast(`Taught ${bot.name} — ${out.routine.every}${out.run ? ', running it now' : ''}`);
+    const out = await post('/api/teach', {bot, name: $('tName').value, steps, every: $('tEvery').value, run_now: $('tNow').checked});
+    $('tdlg').close(); await loadRoutines(); toast(`Taught ${bot} — ${out.routine.every}${out.run ? ', running it now' : ''}`);
     if (out.run) runs[out.run.id] = out.run;
     renderThread(); lastRosterKey = ''; renderRoster();
   } catch (e) { toast(e.message); }
+  finally { btn.disabled = false; }
 };
 
 // ── brain q&a ──────────────────────────────────────────────────────────
+let liveAsk = null;  // the answer still streaming: re-attached if the founder leaves the brain and comes back
 function renderBrainThread(){
   const t = $('thread');
   if (!brainTurns.length) t.innerHTML = `<div class="msg bot"><span class="blob sm brain">${MARK}</span><div class="body hello">Ask the compiled company brain. Every answer is quoted verbatim with its evidence, or refused. Try: <i>what does the faithfulness gate require before a commit?</i></div></div>`;
   for (const turn of brainTurns) { addUser(turn.q); const m = addBrainMsg(); renderAnswer(m, turn.a, turn.prose, true); }
+  if (liveAsk) t.append(liveAsk.user, liveAsk.msg);
   scroll();
 }
 function addUser(text){ const d = document.createElement('div'); d.className = 'msg user'; d.textContent = text; $('thread').appendChild(d); scroll(); return d; }
 function addBrainMsg(){ const d = document.createElement('div'); d.className = 'msg bot'; d.innerHTML = `<span class="blob sm brain">${MARK}</span><div class="body"></div>`; $('thread').appendChild(d); scroll(); return d; }
 function ask(question){
-  busy = true; onInput(); sendBtn.classList.add('busy'); addUser(question);
-  const msg = addBrainMsg(), body = msg.querySelector('.body');
+  const think = modes.think, evidence = modes.evidence;  // this question's modes: toggling mid-answer must not change how it ends
+  busy = true; onInput();
+  const user = addUser(question), msg = addBrainMsg(), body = msg.querySelector('.body');
+  liveAsk = {user, msg};
+  const follow = () => { if (msg.isConnected) scroll(); };  // never yank another view's thread
   const status = el('div', 'status', `<span class="shimmer">Thinking</span>`); body.appendChild(status);
-  const stepsEl = modes.evidence ? el('div', 'steps') : null; if (stepsEl) body.appendChild(stepsEl);
+  const stepsEl = evidence ? el('div', 'steps') : null; if (stepsEl) body.appendChild(stepsEl);
   const steps = stepsEl ? runSteps(stepsEl, [`Scanning ${(brain.claims||0).toLocaleString()} claims`, 'Ranking matches', 'Checking the question is grounded']) : null;
-  const params = new URLSearchParams({q: question, evidence: modes.evidence ? '1' : '0', think: modes.think ? '1' : '0', model: modes.think ? (brain.model || '') : ''});
+  const params = new URLSearchParams({q: question, evidence: evidence ? '1' : '0', think: think ? '1' : '0', model: think ? (brain.model || '') : ''});
   const es = new EventSource('/api/ask?' + params);
   let answer = null, prose = '', proseEl = null, tokens = 0;
+  const end = () => { es.close(); liveAsk = null; busy = false; onInput(); if (selected === BRAIN) q.focus(); };
   es.addEventListener('status', e => { status.innerHTML = `<span class="shimmer">${esc(JSON.parse(e.data).text)}</span>`; });
   es.addEventListener('answer', async e => {
     answer = JSON.parse(e.data); if (steps) await steps.finish();
-    if (!modes.think || answer.refused) { status.remove(); await renderAnswer(msg, answer, null, false); }
+    if (!think || answer.refused) { status.remove(); await renderAnswer(msg, answer, null, false); }
     else { proseEl = el('div', 'prose stream'); body.insertBefore(proseEl, status); }
   });
-  es.addEventListener('token', e => { prose += JSON.parse(e.data).text; tokens++; if (proseEl) { proseEl.textContent = prose; scroll(); } });
-  es.addEventListener('error', e => { try { status.innerHTML = `<span style="color:var(--bad)">${esc(JSON.parse(e.data).text)}</span>`; } catch { status.textContent = 'stream closed'; } });
+  es.addEventListener('token', e => { prose += JSON.parse(e.data).text; tokens++; if (proseEl) { proseEl.textContent = prose; follow(); } });
+  es.addEventListener('error', e => {
+    // no data = the connection itself failed; left alone, EventSource would reconnect and ask the question again
+    if (!e.data) { status.innerHTML = `<span style="color:var(--bad)">connection lost — ask again</span>`; proseEl?.classList.remove('stream'); return end(); }
+    try { status.innerHTML = `<span style="color:var(--bad)">${esc(JSON.parse(e.data).text)}</span>`; } catch { status.textContent = 'stream closed'; }
+  });
   es.addEventListener('done', async () => {
     es.close();
-    if (modes.think && answer && !answer.refused) { status.remove(); if (proseEl) proseEl.classList.remove('stream'); if (!tokens && proseEl) proseEl.remove(); await renderAnswer(msg, answer, tokens ? prose : null, true, tokens ? proseEl : null); }
+    if (think && answer && !answer.refused) { status.remove(); if (proseEl) proseEl.classList.remove('stream'); if (!tokens && proseEl) proseEl.remove(); await renderAnswer(msg, answer, tokens ? prose : null, true, tokens ? proseEl : null); }
     brainTurns.push({q: question, a: answer, prose: tokens ? prose : null}); brainTurns = brainTurns.slice(-40); save('praxis.brain', brainTurns);
-    busy = false; sendBtn.classList.remove('busy'); onInput(); q.focus();
+    end();
   });
 }
 function el(tag, cls, html){ const d = document.createElement(tag); d.className = cls; if (html) d.innerHTML = html; return d; }
@@ -761,7 +872,7 @@ async function renderAnswer(msg, a, prose, instant, existingProse){
   body.appendChild(el('div', 'ev-h', `Evidence, verbatim · ${a.evidence.length}`));
   const list = el('div', 'cards'); body.appendChild(list); a.evidence.forEach((c, i) => list.appendChild(card(c, i, instant)));
   if (a.sweep && a.sweep.length) { const d = el('details', 'sweep', `<summary>Sweep · ${a.sweep.length} matching claims</summary>`); const l = el('div', 'cards'); a.sweep.forEach((c, i) => l.appendChild(card(c, i, true))); d.appendChild(l); body.appendChild(d); }
-  scroll();
+  if (msg.isConnected) scroll();
 }
 function card(c, i, instant){
   const url = c.evidence_url || '', name = url.split('#')[0].split('/').pop() || 'source', lines = url.includes('#') ? url.split('#')[1] : '';
@@ -776,19 +887,22 @@ async function typewrite(elm, text){
   if (reduced) { elm.textContent = text; return; }
   const words = text.split(/(\s+)/); let out = '';
   for (const w of words) { out += w; elm.textContent = out; if (w.trim()) await sleep(Math.min(26, 1800 / words.length)); }
-  scroll();
+  if (elm.isConnected) scroll();
 }
 
 // ── new bot dialog ─────────────────────────────────────────────────────
 let pickedColor = 'teal';
-$('bColors').innerHTML = COLORS.map(c => `<span class="blob ${c === 'teal' ? 'on' : ''}" data-c="${c}" style="--c:var(--${c})"></span>`).join('');
-$('bColors').onclick = e => { const b = e.target.closest('.blob'); if (!b) return; pickedColor = b.dataset.c; $('bColors').querySelectorAll('.blob').forEach(x => x.classList.toggle('on', x === b)); };
+$('bColors').innerHTML = COLORS.map(c => `<button type="button" class="blob ${c === 'teal' ? 'on' : ''}" data-c="${c}" style="--c:var(--${c})" aria-label="${c}" aria-pressed="${c === 'teal'}"></button>`).join('');
+$('bColors').onclick = e => { const b = e.target.closest('.blob'); if (!b) return; pickedColor = b.dataset.c; $('bColors').querySelectorAll('.blob').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
 $('newbot').onclick = () => { $('bName').value = ''; $('bJob').value = ''; $('dlg').showModal(); $('bName').focus(); };
 $('bCancel').onclick = () => $('dlg').close();
 $('bSave').onclick = async () => {
+  const btn = $('bSave'); if (btn.disabled) return;
   const profiles = [...$('bProfiles').querySelectorAll('input:checked')].map(i => i.value);
-  try { const b = await post('/api/bots', {name: $('bName').value, job: $('bJob').value, profiles, color: pickedColor}); $('dlg').close(); await loadBots(); catalog = null; select(slugOf(b.name)); toast(`${b.name} is on the team`); }
+  btn.disabled = true;  // one click, one bot
+  try { const b = await post('/api/bots', {name: $('bName').value, job: $('bJob').value, profiles, color: pickedColor}); $('dlg').close(); await loadBots(); catalog = null; select(slugFor(b.name)); toast(`${b.name} is on the team`); }
   catch (e) { toast(e.message); }
+  finally { btn.disabled = false; }
 };
 
 boot();

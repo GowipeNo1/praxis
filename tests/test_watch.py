@@ -1,6 +1,7 @@
 """Teach by watching: transcripts become playbooks — prompts and working calls in, looking-around out."""
 import datetime
 import json
+import os
 
 import pytest
 
@@ -84,7 +85,8 @@ def state(tmp_path):
 
 def test_watch_start_stop_hands_back_an_editable_playbook_from_the_window(state, tmp_path):
     root = state.transcripts_root
-    _write_session(root, "F--Desktop-acme", "cccc3333-0000-0000-0000-000000000005", FOUNDER)  # old: before the watch
+    old = _write_session(root, "F--Desktop-acme", "cccc3333-0000-0000-0000-000000000005", FOUNDER)  # old: before the watch
+    os.utime(old, (old.stat().st_mtime - 60, old.stat().st_mtime - 60))  # last touched a minute before Watch
     started = state.start_watch("Engineer")
     assert started["bot"] == "Engineer" and state.watches["Engineer"]
     since = datetime.datetime.fromisoformat(started["started"])
@@ -109,11 +111,147 @@ def test_playbook_from_a_past_session_but_never_from_a_bot_run(state):
     out = state.playbook_from_session("eeee5555-0000-0000-0000-000000000007")
     assert out["steps"][0].startswith("Goal:") and out["sessions"][0]["actions"] == 4
     run = state.start_run("x", bot="Engineer")
-    for _ in range(50):
-        if state.runs[run["id"]]["status"] != "running":
+    for _ in range(200):  # until it settled: a queued run has not recorded its session id yet
+        if state.get_run(run["id"])["finished"]:  # under the lock: finished and status land together
             break
         import time; time.sleep(0.05)
+    assert state.get_run(run["id"])["status"] == "done"
     _write_session(root, "F--Desktop-acme", "bbbb2222-0000-0000-0000-000000000009", FOUNDER)
     with pytest.raises(ValueError, match="no such session"):
         state.playbook_from_session("bbbb2222-0000-0000-0000-000000000009")
     assert "bbbb2222-0000-0000-0000-000000000009" not in {s["id"] for s in state.sessions()}
+
+
+# ── review fixes (findings 26, 27, 60, 76, 78, 86) ────────────────────────────
+@pytest.mark.parametrize("tool,cmd", [
+    ("Bash", "cd /f/work/acme && python scripts/totals.py --week"),
+    ("Bash", "env PYTHONPATH=src python -m acme.report"),
+    ("Bash", "echo 'total: 42' > reports/weekly.md"),
+    ("Bash", "git status && git commit -am 'weekly report'"),
+    ("PowerShell", "npm run release"),
+    ("PowerShell", "Get-Content a.txt | Set-Content b.txt"),
+])
+def test_real_work_behind_a_looking_around_word_is_kept(tool, cmd):
+    assert watch.step_for(tool, {"command": cmd}) == f"Run `{cmd}`"
+
+
+@pytest.mark.parametrize("tool,cmd", [
+    ("Bash", "ls data"), ("Bash", "cd repo && ls -la | head"), ("Bash", "git status; git log -3"),
+    ("Bash", "ls data 2>/dev/null"), ("Bash", "grep '>' notes.md"), ("Bash", "env"),
+    ("PowerShell", "Get-ChildItem -Recurse | Select-String foo"), ("PowerShell", "Set-Location src"),
+])
+def test_looking_around_is_still_noise(tool, cmd):
+    assert watch.step_for(tool, {"command": cmd}) is None
+
+
+def test_a_watch_inside_a_long_session_reads_the_end_and_a_cut_is_said(tmp_path, monkeypatch):
+    monkeypatch.setattr(watch, "MAX_LINES", 50)
+    filler = [_line("user", f"old prompt {i}", 0) for i in range(80)]
+    window = [_line("user", "Ship the changelog", 30),
+              _line("assistant", [{"type": "tool_use", "name": "Bash", "input": {"command": "npm run changelog"}}], 31)]
+    path = _write_session(tmp_path, "F--Desktop-acme", "ffff6666-0000-0000-0000-000000000010", filler + window)
+    s = watch.parse_session(path, since=T0 + datetime.timedelta(minutes=29))
+    assert [st["text"] for st in s["steps"]] == ["Ship the changelog", "Run `npm run changelog`"]
+    assert s["truncated"] is False and s["lines"] == 82  # the cut lines were all before the window
+    whole = watch.parse_session(path)
+    assert whole["truncated"] is True and whole["prompts"][-1] == "Ship the changelog"
+    assert watch.list_sessions(root=tmp_path)[0]["truncated"] is True
+
+
+def test_harness_entries_are_not_the_founders_goals(tmp_path):
+    lines = [
+        _line("user", "<command-message>sprint is running…</command-message>\n<command-name>/sprint</command-name>", 0),
+        _line("user", "Base directory for this skill: C:\\skills\\sprint\n\n# Sprint", 0),
+        _line("user", "This session is being continued from a previous conversation.", 0,
+              isCompactSummary=True, isVisibleInTranscriptOnly=True),
+        _line("user", "[Request interrupted by user for tool use]", 1),
+        _line("user", "<bash-stdout>ok</bash-stdout>", 1),
+        _line("user", "<bash-input>npm run release</bash-input>", 1),
+        _line("user", "Ship the release notes", 2),
+    ]
+    s = watch.parse_session(_write_session(tmp_path, "F--Desktop-acme", "abcd7777-0000-0000-0000-000000000011", lines))
+    assert s["prompts"] == ["Ship the release notes"]
+    assert [st["text"] for st in s["steps"]] == ["Run `npm run release`", "Ship the release notes"]
+    assert watch.distill([s])[0] == "Ship the release notes"
+
+
+def test_a_session_whose_mtime_lags_the_watch_start_is_still_found(tmp_path):
+    lagging = _write_session(tmp_path, "F--Desktop-acme", "abcd8888-0000-0000-0000-000000000012", FOUNDER)
+    old = _write_session(tmp_path, "F--Desktop-acme", "abcd9999-0000-0000-0000-000000000013", FOUNDER)
+    since = datetime.datetime.now(datetime.timezone.utc)
+    os.utime(lagging, (since.timestamp() - 0.5, since.timestamp() - 0.5))  # NTFS mtime can trail now() by ~1 ms
+    os.utime(old, (since.timestamp() - 3600, since.timestamp() - 3600))
+    assert [s["id"] for s in watch.list_sessions(root=tmp_path, modified_since=since)] == [lagging.stem]
+
+
+def test_secrets_never_ride_into_a_playbook(tmp_path):
+    gh = "ghp_" + "A1b2" * 9
+    step = watch.step_for("Bash", {"command": f"export GITHUB_TOKEN={gh} && praxis bot ui"})
+    assert gh not in step and step.startswith("Run `export GITHUB_TOKEN=")
+    step = watch.step_for("Bash", {"command": 'curl -H "Authorization: Bearer sk-ant-api03-XYZXYZXYZXYZXYZXYZ" https://api.example.com/v1/x'})
+    assert "sk-ant" not in step and "api.example.com" in step
+    assert "hunter2" not in watch.step_for("WebFetch", {"url": "https://x.example/cb?token=hunter2&a=1"})
+    s = watch.parse_session(_write_session(tmp_path, "F--Desktop-acme", "abcdaaaa-0000-0000-0000-000000000014",
+                                           [_line("user", f"push with {gh} please", 0)]))
+    assert gh not in s["prompts"][0] and gh not in s["steps"][0]["text"]
+
+
+def test_a_playbook_name_is_one_line():
+    assert watch.distill([{"prompts": ["fix the build\nthen deploy it"], "steps": []}])[0] == "fix the build"
+
+
+def test_sessions_run_inside_a_bot_worktree_are_excluded_by_cwd(tmp_path):
+    bot_line = json.dumps({"type": "user", "timestamp": T0.isoformat(), "cwd": "F:\\Desktop\\acme\\.claude\\worktrees\\praxis-run-1",
+                           "message": {"role": "user", "content": "do the task"}})
+    _write_session(tmp_path, "F--Desktop-acme", "abcdbbbb-0000-0000-0000-000000000015", FOUNDER)
+    _write_session(tmp_path, "F--Desktop-acme--claude-worktrees-praxis-run-1", "abcdcccc-0000-0000-0000-000000000016", [bot_line])
+    listed = watch.list_sessions(root=tmp_path, exclude_cwd_markers=("/.claude/worktrees/praxis-",))
+    assert [s["id"] for s in listed] == ["abcdbbbb-0000-0000-0000-000000000015"]
+    assert len(watch.list_sessions(root=tmp_path)) == 2
+
+
+# ── second pass (findings 27, 78 and the review's regressions) ──────────────────
+def test_a_cut_transcript_is_said_in_the_playbook_itself(state, monkeypatch):
+    monkeypatch.setattr(watch, "MAX_LINES", 50)
+    lines = [_line("user", f"old prompt {i}", 0) for i in range(80)] + [_line("user", "Ship the changelog", 30)]
+    path = _write_session(state.transcripts_root, "F--Desktop-acme", "ffff7777-0000-0000-0000-000000000020", lines)
+    note = "(Only the last 50 of 81 transcript lines were read; anything done before them is missing)"
+    assert watch.distill([watch.parse_session(path)])[1][0] == note
+    assert state.playbook_from_session(path.stem)["steps"][0] == note  # what the Teach dialog shows
+    assert not watch.distill([watch.parse_session(path, since=T0 + datetime.timedelta(minutes=29))])[1][0].startswith("(Only")
+
+
+@pytest.mark.parametrize("cmd,secret", [
+    ("export STRIPE_KEY=sk_live_abcdefghijklmnopqrstuvwx", "abcdefghijklmnop"),
+    ("mytool --token hunter2secret", "hunter2"),
+    ("mysql --password hunter2 -h db", "hunter2"),
+    ("curl -u admin:hunter2 https://api.example.com/x", "hunter2"),
+    ("git clone https://bob:hunter2@github.com/acme/app", "hunter2"),
+    ("aws configure set aws_secret_access_key wJalrXUtnFEMIK7MDENGbPxRfiCYEXAMPLEKEY", "wJalr"),
+    ("stripe login --api-key rk_live_0123456789abcdef", "0123456789abcdef"),
+    ("export OPENAI_API_KEY=sk-abcdefghijklmnopqrstuvwxyz", "abcdefghijklmnop"),
+])
+def test_common_secret_forms_are_masked_and_the_step_stays_whole(cmd, secret):
+    step = watch.step_for("Bash", {"command": cmd})
+    assert secret not in step and step.endswith("`"), step
+
+
+def test_a_reference_to_a_secret_is_not_a_secret():
+    assert watch.step_for("Bash", {"command": "export GITHUB_TOKEN=$GH_TOKEN && praxis bot ui"}) == \
+        "Run `export GITHUB_TOKEN=$GH_TOKEN && praxis bot ui`"
+
+
+def test_recent_bot_transcripts_never_crowd_the_founders_sessions_out(tmp_path, monkeypatch, capsys):
+    founder = _write_session(tmp_path, "F--Desktop-acme", "abcddddd-0000-0000-0000-000000000017", FOUNDER)
+    os.utime(founder, (founder.stat().st_mtime - 3600, founder.stat().st_mtime - 3600))
+    for i in range(15):  # bot runs with no session id yet: only their cwd says they are bots
+        line = json.dumps({"type": "user", "timestamp": T0.isoformat(),
+                           "cwd": f"F:\\Desktop\\acme\\.claude\\worktrees\\praxis-task-{i}",
+                           "message": {"role": "user", "content": "do the task"}})
+        _write_session(tmp_path, f"F--Desktop-acme--claude-worktrees-praxis-task-{i}",
+                       f"abcdeeee-0000-0000-0000-0000000000{i:02d}", [line])
+    markers = ("/.claude/worktrees/praxis-",)
+    assert [s["id"] for s in watch.list_sessions(root=tmp_path, limit=15, exclude_cwd_markers=markers)] == [founder.stem]
+    monkeypatch.setattr(watch, "SCAN_MAX", 5)
+    assert watch.list_sessions(root=tmp_path, limit=15, exclude_cwd_markers=markers) == []
+    assert "stopped after 5 transcripts" in capsys.readouterr().err  # the bound is said, not silent
