@@ -1,7 +1,7 @@
 # Praxis CI — runs the full pytest suite (which INCLUDES the ADR-0001 faithfulness
 # gate) on every push and PR. Live/cached-corpus tests self-skip on the runner:
 # GEMINI_API_KEY + PRAXIS_LIVE_GATE are absent, data/cache/ is gitignored (so the
-# *_CACHE.exists() skipifs fire), and praxis[code] is not installed (tree-sitter
+# *_CACHE.exists() skipifs fire), and praxis-core[code] is not installed (tree-sitter
 # tests importorskip). This is the "CI" behind what the ADRs call the CI gate.
 name: ci
 on: [push, pull_request]

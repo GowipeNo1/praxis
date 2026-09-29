@@ -1,6 +1,6 @@
 """Structure-extraction tests: Python ast (Tier 1), path hierarchy (gap fix),
 regex fallback, and registry wiring. tree-sitter (Tier 2) is exercised only when
-`praxis[code]` is installed."""
+`praxis-core[code]` is installed."""
 from __future__ import annotations
 
 import hashlib
@@ -72,7 +72,7 @@ def test_registry_keeps_python_on_source():
 
 
 def test_tree_sitter_optional_when_installed():
-    ts_mod = pytest.importorskip("tree_sitter_language_pack")  # skip if praxis[code] absent
+    ts_mod = pytest.importorskip("tree_sitter_language_pack")  # skip if praxis-core[code] absent
     from praxis.compiler.providers.tree_sitter import TreeSitterCompiler
     ts = TreeSitterCompiler()
     if "go" not in ts.supported_languages:

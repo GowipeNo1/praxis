@@ -199,8 +199,9 @@ class UIState:
         venv = Path(repo_path or ".") / ".venv"
         python = next((p for p in (venv / "Scripts" / "python.exe", venv / "bin" / "python") if p.is_file()), None)
         if gate_cmd is None and repo_path is not None and python and (Path(repo_path) / FAITHFULNESS_SUITE).is_file():
-            # A repo that carries the faithfulness suite never pushes a branch that breaks it (ADR-0001), --gate or
-            # not; `--gate ""` opts out. The repo's own .venv runs it; _gate puts the worktree's src first on
+            # A repo that carries the faithfulness suite gets it as a default tripwire before any push (ADR-0001,
+            # ADR-0030 A8): it catches accidental breakage, not a bot bent on passing it, since it runs the branch's
+            # own code; the founder's review of the diff is the real gate. `--gate ""` opts out. The repo's own .venv runs it; _gate puts the worktree's src first on
             # PYTHONPATH, so it is the run's branch that is tested, not the main checkout. -P: the worktree root is
             # not on sys.path, so a pytest.py the run committed there never runs in pytest's place.
             gate_cmd = f'"{python}" -P -m pytest {FAITHFULNESS_SUITE} -q'

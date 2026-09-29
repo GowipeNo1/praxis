@@ -668,7 +668,9 @@ function updateRun(wrap, bot, r){
   if (kids.length || loose.length) html += `<div>${kids.map(k => `<button class="hand" data-bot="${esc(slugFor(k.bot))}" data-kid="${esc(k.id)}"><span class="blob sm" style="--c:var(--${esc((bots.find(b => b.name === k.bot) || {}).color || 'teal')});width:16px;height:16px;${phase()}"></span>Suggested for ${esc(k.bot)} — ${esc(k.task)}</button>`).join('')}` +
     `${loose.map(h => `<div class="note">Suggested for ${esc(h.bot)} — ${esc(h.task)} · ${fate(h)}</div>`).join('')}</div>`;
   const ships = r.ships !== false, tree = !!(res.branch || res.worktree), held = res.held || [];
-  const discard = text => tree ? `<button class="btn danger" data-act="discard">${text}</button>` : '';
+  // Discard also undoes what a run taught (notes) and proposed (hand-offs), even when nothing is left on disk
+  const undoable = tree || (r.learned || []).length || (r.handoff_runs || []).length;
+  const discard = text => undoable ? `<button class="btn danger" data-act="discard">${text}</button>` : '';
   // in review with no commit: only files held back as secret-looking, and a ship could only be refused
   const empty = ships && !res.commits;
   if (r.status === 'review') html += `<div class="card review"><div class="ch"><span>${ships ? "Nothing goes out until you've had a look." : `${esc(bot.name)} keeps its work on this machine.`}</span><span>${esc(res.branch || '')}</span></div>` +

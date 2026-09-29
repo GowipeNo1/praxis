@@ -31,3 +31,11 @@ def test_update_propagates_pip_failure():
     with mock.patch("praxis.commands.update.subprocess.run", _fake_run(returncode=1)):
         result = CliRunner().invoke(app, ["update"])
     assert result.exit_code == 1
+
+
+def test_default_source_is_this_distribution_not_the_unrelated_pypi_praxis():
+    """`pip install --upgrade praxis` installs a stranger's PyPI package over this one."""
+    import re
+    from pathlib import Path
+    toml = (Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(encoding="utf-8")
+    assert DEFAULT_SOURCE == re.search(r'^name = "([^"]+)"', toml, re.M).group(1)

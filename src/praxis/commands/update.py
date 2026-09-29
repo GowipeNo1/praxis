@@ -1,6 +1,6 @@
 """`praxis update` — upgrade the CLI to the latest version.
 
-Upgrades the installed distribution in place: `pip install --upgrade praxis`
+Upgrades the installed distribution in place: `pip install --upgrade praxis-core`
 picks up a newer wheel from whatever index / find-links the environment is
 configured with. Override --source for a specific wheel path, a private
 index spec, or git (`--source git+…@v0.2.0`, `--source .` in a dev clone).
@@ -12,9 +12,10 @@ import sys
 
 import typer
 
-# The installed distribution name — pip resolves a newer wheel via the
-# environment's configured index/find-links, upgrading in place.
-DEFAULT_SOURCE = "praxis"
+# The installed distribution name ([project].name) — pip resolves a newer wheel via the
+# environment's configured index/find-links, upgrading in place. Never the bare "praxis":
+# that name on PyPI is an unrelated project, and pip would install it over this one.
+DEFAULT_SOURCE = "praxis-core"
 
 
 def update(
