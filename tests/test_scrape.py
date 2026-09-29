@@ -122,6 +122,19 @@ def test_install_hint_names_this_distribution_and_the_extra_is_plainly_permissiv
     assert "crawl4ai" not in re.search(r"^scrape = \[(.*)\]", toml, re.M).group(1)
 
 
+def test_every_install_hint_names_this_distribution_not_the_unrelated_pypi_praxis():
+    # `pip install praxis[...]` pulls a different PyPI project whatever this repo declares
+    toml = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    name = re.search(r'^name = "([^"]+)"', toml, re.M).group(1)
+    bare = [f"{f.relative_to(ROOT)}:{n}" for f in (ROOT / "src").rglob("*.py")
+            for n, line in enumerate(f.read_text(encoding="utf-8").splitlines(), 1)
+            if re.search(r"(?<![\w-])praxis\[", line)]
+    assert bare == []
+    for rel, extra in (("compiler/providers/tree_sitter.py", "code"), ("compiler/providers/source.py", "code"),
+                       ("compiler/registry.py", "code"), ("brain/hardware_signing.py", "hardware")):
+        assert f"{name}[{extra}]" in (ROOT / "src" / "praxis" / rel).read_text(encoding="utf-8"), rel
+
+
 SITE = {
     "https://acme.example/": ('<a href="/list?page=1">1</a><a href="/list?page=2">2</a><a href="/docs/ci">ci</a>'
                               '<a href="/docs/ci/">ci again</a><a href="/gone">dead</a><a href="/private/x">p</a>'),
@@ -170,6 +183,7 @@ def test_depth_crawl_writes_one_distinct_file_per_page_and_is_polite(monkeypatch
                        "https://acme.example/list?page=1", "https://acme.example/list?page=2"]
     assert sorted(res.stdout.split()) == [str(f) for f in files]
     assert len(naps) == len(fetched) - 1 and min(naps) >= 1
+    assert "--max-pages" not in res.stderr  # the queue ran dry: nothing to report
 
 
 def test_max_pages_caps_the_crawl_and_stdout_mode_marks_each_page(monkeypatch):
@@ -178,6 +192,8 @@ def test_max_pages_caps_the_crawl_and_stdout_mode_marks_each_page(monkeypatch):
     assert res.exit_code == 0, res.output
     assert fetched == ["https://acme.example/", "https://acme.example/list?page=1"]
     assert "<!-- https://acme.example/list?page=1 -->" in res.stdout and "page one" in res.stdout
+    # the cap is never silent: page=2, /docs/ci (+ its trailing-slash twin), /gone and /private/x were left
+    assert "stopped at --max-pages 2; 4 links not fetched" in res.stderr
 
 
 def test_a_single_page_is_not_throttled_or_robots_checked(monkeypatch):

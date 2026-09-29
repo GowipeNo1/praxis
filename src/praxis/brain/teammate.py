@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import ctypes
 import datetime
+import fnmatch
 import functools
 import json
 import os
@@ -61,19 +62,21 @@ DEFAULT_ALLOWED = ("Bash(git status*)", "Bash(git diff*)", "Bash(git log*)",
 
 # ── tool profiles: what a run may use without asking ─────────────────────────
 # Headless runs cannot prompt, so anything not allow-listed is denied. A profile
-# names a capability the founder hands the teammate for a run. `mcp` and `ecc`
-# discover the MCP servers this machine has (`claude mcp list`) and allow only the
-# read-only ones below, by exact server id — a plugin's servers are `plugin:<plugin>:<server>`,
-# so a look-alike plugin that also names a server `exa` or `graft` is not one of these.
-# A read-only server whose query leaves the machine (docs and web search, as WebSearch's
-# does) also needs the `web` profile: `mcp`/`ecc` alone never adds off-machine egress.
-# Every other listed server — a browser driver (playwright, chrome-devtools,
-# claude-in-chrome, computer-use), anything that writes, publishes or deletes (github,
-# memory, open-design), the hosted gateway, the donor servers, every claude.ai connector
-# (the founder's own Gmail, Drive…) — is put on the deny list, so an allow rule in the
-# founder's own settings cannot hand it to an unattended run either. A run allowed no MCP
-# server at all gets `mcp__*` denied (so a failed discovery fails closed), and claude.ai
-# connectors are switched off in every run's env.
+# names a capability the founder hands the teammate for a run. `mcp` and `ecc` allow
+# the read-only MCP servers below, by exact server id — a plugin's servers are
+# `plugin:<plugin>:<server>`, so a look-alike plugin that also names a server `exa` or
+# `graft` is not one of these. A read-only server whose query leaves the machine (docs
+# and web search, as WebSearch's does) also needs the `web` profile: `mcp`/`ecc` alone
+# never adds off-machine egress.
+# On every run, whatever its profiles, every other server `claude mcp list` shows — a
+# browser driver (playwright, chrome-devtools, claude-in-chrome, computer-use), anything
+# that writes, publishes or deletes (github, memory, open-design), the hosted gateway, the
+# donor servers — is on the deny list, so an allow rule in the founder's own settings
+# cannot hand it to an unattended run. A run allowed no MCP server also gets `mcp__*`
+# denied, for a server the listing missed or a listing that failed. claude.ai connectors
+# (the founder's own Gmail, Drive…) never load in a run: its env switches them off
+# (`_child_env`); their deny rules, under the CLI's `mcp__claude_ai_<Name>` names, are a
+# second lock.
 LOCAL_READ_ONLY_MCP = frozenset({
     "graft",                                                                     # local code graph queries
     "sequential-thinking", "plugin:everything-claude-code:sequential-thinking",  # local reasoning scratchpad
@@ -83,16 +86,32 @@ REMOTE_READ_ONLY_MCP = frozenset({
     "exa", "plugin:everything-claude-code:exa",            # web search
     "plugin:aws-startup-advisor:awsknowledge",             # AWS documentation search
 })
+# `scrape` by the python running praxis, named by absolute path: a bare `python` or a `../../../.venv/…` path the
+# run can re-root with a `cd` could be a file it wrote. `-P`: the cwd (the worktree) is not put on sys.path, so a
+# `praxis/` package the run wrote there is never imported in place of the real one.
+_SELF_PYTHON = Path(sys.executable).as_posix() if os.path.isabs(sys.executable or "") else ""
 PROFILES = {
     "web": ("WebFetch", "WebSearch"),
-    "scrape": ("Bash(praxis scrape*)", "Bash(rtk praxis scrape*)", "Bash(python -m praxis.main scrape*)",
-               "Bash(../../../.venv/Scripts/python.exe -m praxis.main scrape*)"),
+    "scrape": ("Bash(praxis scrape*)", "Bash(rtk praxis scrape*)",
+               *([f"Bash({_SELF_PYTHON} -P -m praxis.main scrape*)"] if _SELF_PYTHON and " " not in _SELF_PYTHON else [])),
     # No bare `Skill`: a skill's own `allowed-tools` (Bash, for several installed ones) are granted while it
     # runs, which would step around this allow-list.
     "ecc": ("Agent", "TodoWrite"),  # the founder's subagents, plus the read-only servers
     "mcp": (),                      # the read-only MCP servers, discovered live
 }
 _PROFILES_WITH_MCP = ("mcp", "ecc")
+# Where a company keeps what must not leave it. A run that can reach the web (`web`, `scrape`)
+# may not read or search these: a page it reads can carry instructions, and its next fetch can
+# carry what it read. Bots whose job reads them get neither profile (bots.CATALOG). Such a run
+# also runs no git: git prints any file's content (`git diff --no-index`, `git log -p`,
+# `git commit -F <file>`), and the harness commits whatever the run leaves. It runs no code it
+# could have written (`_egress_settings`, the scrape rule), and its brief carries no claim cited from these.
+PRIVATE_PATHS = ("accounts/**", "finance/**", "support/**", "hiring/**", "customers/**", "secrets/**",
+                 ".env*", "**/.env*")
+_EGRESS_PROFILES = ("web", "scrape")
+MCP_LIST_TTL_S = 60  # `claude mcp list` starts every server to check it: runs reuse one listing this long
+_MCP_LIST: List[Any] = []  # [monotonic time, output] of the last listing
+_MCP_LIST_LOCK = threading.Lock()
 
 
 def which(name: str) -> Optional[str]:
@@ -132,17 +151,28 @@ def _tool_prefix(server: str) -> str:
     return "mcp__" + name
 
 
+def _mcp_list() -> str:
+    """`claude mcp list`, reused for MCP_LIST_TTL_S. '' when claude is missing or the listing fails:
+    a run then has no MCP server allowed, so it gets `mcp__*` denied."""
+    with _MCP_LIST_LOCK:  # parallel runs wait for one listing instead of each starting every server
+        if _MCP_LIST and time.monotonic() - _MCP_LIST[0] < MCP_LIST_TTL_S:
+            return _MCP_LIST[1]
+        exe = which("claude")
+        if not exe:
+            return ""
+        try:
+            output = subprocess.run([exe, "mcp", "list"], capture_output=True, text=True,
+                                    encoding="utf-8", errors="replace", timeout=90).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            return ""
+        _MCP_LIST[:] = [time.monotonic(), output]
+        return output
+
+
 def _listed_servers(list_output: Optional[str] = None) -> List[Tuple[str, str, bool]]:
     """`claude mcp list` → [(tool prefix, server id, connected)], claude.ai connectors included."""
     if list_output is None:
-        exe = which("claude")
-        if not exe:
-            return []
-        try:
-            list_output = subprocess.run([exe, "mcp", "list"], capture_output=True, text=True,
-                                         encoding="utf-8", errors="replace", timeout=90).stdout
-        except (OSError, subprocess.TimeoutExpired):
-            return []
+        list_output = _mcp_list()
     servers = []
     for line in list_output.splitlines():
         name, sep, rest = line.partition(": ")
@@ -157,9 +187,9 @@ def _listed_servers(list_output: Optional[str] = None) -> List[Tuple[str, str, b
 def mcp_servers(list_output: Optional[str] = None) -> List[str]:
     """Permission prefixes (`mcp__<server>`) of the MCP servers connected on this machine.
 
-    Parses `claude mcp list`. claude.ai connectors (Drive, Notion, …) are skipped:
-    their tool prefix is an opaque id, and they are the founder's personal accounts,
-    not team tooling. A plugin server `plugin:ecc:chrome-devtools` is addressed as
+    Parses `claude mcp list`. claude.ai connectors (Drive, Notion, …) are skipped: they are
+    the founder's personal accounts, not team tooling, and a run never loads them. A plugin
+    server `plugin:ecc:chrome-devtools` is addressed as
     `mcp__plugin_ecc_chrome-devtools`, which is how its tools are actually named.
     """
     return [prefix for prefix, name, connected in _listed_servers(list_output)
@@ -167,18 +197,51 @@ def mcp_servers(list_output: Optional[str] = None) -> List[str]:
 
 
 def expand_tools(profiles: Sequence[str], *, mcp_list_output: Optional[str] = None) -> Tuple[List[str], List[str]]:
-    """Profiles → (allow, deny). Only read-only MCP servers are allowed; every other listed one is denied, not omitted."""
+    """Profiles → (allow, deny). On every run each listed MCP server is allowed (read-only, under an `mcp`/`ecc`
+    profile) or denied, never omitted; a run that can reach the web may not read or search PRIVATE_PATHS, nor run git."""
     allow: List[str] = []
     deny: List[str] = []
     for name in profiles:
         if name not in PROFILES:
             raise ValueError(f"unknown profile {name!r}; choose from {', '.join(sorted(PROFILES))}")
         allow += PROFILES[name]
+    readable: frozenset = frozenset()
     if any(name in _PROFILES_WITH_MCP for name in profiles):
         readable = LOCAL_READ_ONLY_MCP | (REMOTE_READ_ONLY_MCP if "web" in profiles else frozenset())
-        for prefix, server, connected in _listed_servers(mcp_list_output):
-            (allow if connected and server in readable else deny).append(prefix)
+    for prefix, server, connected in _listed_servers(mcp_list_output):
+        (allow if connected and server in readable else deny).append(prefix)
+    if any(name in _EGRESS_PROFILES for name in profiles):
+        deny += [f"{tool}({path})" for path in PRIVATE_PATHS for tool in ("Read", "Glob", "Grep")]
+        deny += DEFAULT_ALLOWED
     return list(dict.fromkeys(allow)), list(dict.fromkeys(deny))
+
+
+def _egress_settings(allow: Sequence[str], *project_dirs: Path) -> Dict[str, Any]:
+    """Settings for a run that can reach the web: it runs no code it could have written, which no Read deny covers.
+
+    Every run inherits the allow rules of the founder's and the project's settings, and a shell rule among them can
+    run a file the run writes (this repo's `Bash(node dist/cli.js:*)`, a test command and its conftest.py). Each Bash
+    and PowerShell allow there that is not one of this run's own is denied back, inside settings JSON so claude parses
+    the rule exactly as it parsed the allow. No hook runs either: the project's run `.claude/helpers/*.cjs` and
+    `.venv/Scripts/python.exe` from the worktree, files the run can write. Managed (policy) settings are not read.
+    """
+    config = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    files = [config / "settings.json",
+             *(Path(d) / ".claude" / name for d in project_dirs for name in ("settings.json", "settings.local.json"))]
+    shell: List[str] = []
+    for path in files:
+        try:
+            rules = json.loads(path.read_text(encoding="utf-8-sig"))["permissions"]["allow"]
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+        shell += [r for r in rules if isinstance(r, str) and re.match(r"(Bash|PowerShell)\b", r) and r not in allow]
+    return {"disableAllHooks": True, "permissions": {"deny": list(dict.fromkeys(shell))}}
+
+
+def _cites_private(claim: Dict[str, Any]) -> bool:
+    """A claim whose evidence is a repo file under PRIVATE_PATHS (a file's permalink is `<relpath>#L<a>-L<b>`)."""
+    url = str((claim.get("citation") or {}).get("url") or "")
+    return "://" not in url and _is_private(url.partition("#")[0])
 
 
 @dataclass
@@ -248,12 +311,16 @@ def _git(cwd: Path, *args: str, input: Optional[str] = None, gitdir: str = "", c
 
     A run's worktree is addressed through `gitdir`, the git dir recorded before claude started,
     never through the worktree's `.git` file: the run can rewrite that file to point at a config
-    it wrote (a core.fsmonitor command, a remote, a credential helper). Only a push or fetch
-    (`creds=True`) sees this process's credentials; every other call gets the run's scrubbed env.
+    it wrote (a core.fsmonitor command, a remote, a credential helper), so each such call first
+    checks the file still names `gitdir`. Only a push or fetch (`creds=True`) sees a git login, and
+    no other credential of this process; every other call gets the run's scrubbed env.
     """
+    if gitdir:
+        _check_pointer(cwd, gitdir)
     pin = [f"--git-dir={gitdir}", f"--work-tree={cwd}"] if gitdir else []
+    env = scrubbed_env(keep=_GIT_LOGIN_ENV) if creds else _child_env()
     return subprocess.run([_git_exe(), *pin, "-c", f"core.hooksPath={_no_hooks_dir()}", "-c", "core.fsmonitor=false", *args],
-                          cwd=cwd, input=input, env=None if creds else _child_env(), capture_output=True, text=True,
+                          cwd=cwd, input=input, env=env, capture_output=True, text=True,
                           encoding="utf-8", errors="replace", check=True).stdout.strip()
 
 
@@ -290,6 +357,13 @@ def _points_at(worktree: Path) -> str:
     return _norm(os.path.join(worktree, text[len("gitdir: "):].strip()))
 
 
+def _check_pointer(worktree: Path, gitdir: str) -> None:
+    """Refuse to go on when a run's worktree `.git` file no longer names the git dir recorded before the run."""
+    if _points_at(worktree) != _norm(gitdir):
+        raise ValueError(f"{worktree / '.git'} no longer points at this run's git dir ({gitdir}): something rewrote "
+                         "it after the run. Read every change on this branch by hand before trusting any of it.")
+
+
 def _restore_pointer(worktree: Path, gitdir: str) -> None:
     """Point the worktree's `.git` back at its real git dir, so git (and a later discard) find it again."""
     dotgit = worktree / ".git"
@@ -304,18 +378,35 @@ def _restore_pointer(worktree: Path, gitdir: str) -> None:
 
 
 def remove_worktree(repo: Path, result: RunResult) -> bool:
-    """Discard a run: remove its worktree and delete its branch. True only if both went; never raises."""
-    try:
-        if result.worktree:
-            if Path(result.worktree).exists():
-                _git(repo, "worktree", "remove", "--force", result.worktree)
+    """Discard a run: remove its worktree and delete its branch. True only if both went; never raises.
+
+    When git will not remove the folder (it is no longer a registered worktree, or a file in it is
+    held), the folder is deleted by hand — only a run's own, directly under the repo's
+    .claude/worktrees — and the registration pruned, so the branch can still be deleted.
+    """
+    gone = True
+    if result.worktree:
+        path = Path(result.worktree)
+        try:
+            if path.exists():
+                _git(repo, "worktree", "remove", "--force", str(path))
             else:  # already deleted by hand: forget the registration
                 _git(repo, "worktree", "prune")
-        if result.branch:
+        except (subprocess.CalledProcessError, OSError):
+            try:
+                own = Path(repo) / ".claude" / "worktrees" / result.branch.replace("/", "-")  # where worktree_add put it
+                if result.branch.startswith("praxis/") and path.resolve() == own.resolve():  # never anything else
+                    shutil.rmtree(path, ignore_errors=True)
+                _git(repo, "worktree", "prune")
+            except (subprocess.CalledProcessError, OSError):
+                pass
+            gone = not path.exists()
+    if result.branch:
+        try:
             _git(repo, "branch", "-D", result.branch)
-    except (subprocess.CalledProcessError, OSError):
-        return False
-    return True
+        except (subprocess.CalledProcessError, OSError):
+            gone = False
+    return gone
 
 
 def commits_ahead(worktree: Path, base_sha: str, *, gitdir: str = "") -> int:
@@ -454,25 +545,58 @@ def _parse_stream_line(line: str, events: List[Dict[str, Any]], on_event,
 # "5-hour limit reached ∙ resets 3pm", "You've hit your session limit").
 _USAGE_LIMIT = re.compile(r"(usage|session|weekly|5-hour|opus) limit|hit your limit|limit reached", re.IGNORECASE)
 LINGER_S = 10  # after its result line, claude gets this long to exit before it is stopped
-# A credential by its name: tokens, secrets, passwords, API keys and PATs, DSNs, git askpass helpers, the ssh agent.
+# A credential by its name: tokens, secrets, passwords, API keys and PATs, DSNs, git askpass helpers, the ssh agent,
+# webhook URLs (the URL is the key), database URLs and connection strings, auth headers (git's http.extraHeader).
 _SECRET_ENV_NAME = re.compile(r"TOKEN|SECRET|PASSW|PASSPHRASE|ASKPASS|CREDENTIAL|API_?KEY|_KEY$|_KEY_|_PAT$|_PWD$|"
-                              r"_AUTH$|_AUTH_|_DSN$|^PGPASS", re.IGNORECASE)
-_LOGIN_IN_URL = re.compile(r"://[^/\s@]+@")  # scheme://user:password@host
+                              r"_AUTH$|_AUTH_|_DSN$|^PGPASS|WEBHOOK|DATABASE_URL|CONN(?:ECTION)?_?STR|"
+                              r"EXTRAHEADER|AUTHORIZATION", re.IGNORECASE)
+# git config set through the env: judged as key/value pairs (`_git_config_env`), since git stops at a missing number.
+_GIT_CONFIG_ENV = re.compile(r"GIT_CONFIG_(COUNT|KEY_\d+|VALUE_\d+)$", re.IGNORECASE)
+# scheme://user:password@host, or a password, token, key or signature in the query string (?sig=…, ?key=…)
+_CREDENTIAL_IN_URL = re.compile(r"://[^/\s@]+@|[?&;][\w.-]*(?:pass|pwd|secret|token|key|sig|auth|credential)[\w.-]*=",
+                                re.IGNORECASE)
 _BILLING_ENV = ("CLAUDE_CODE_USE_BEDROCK", "CLAUDE_CODE_USE_VERTEX", "CLAUDE_CODE_USE_FOUNDRY")
 _KEEP_ENV = ("CLAUDE_CODE_OAUTH_TOKEN",)
+# What a push or fetch may need to log in to origin (a `gh auth git-credential` helper, an askpass, the ssh agent).
+_GIT_LOGIN_ENV = ("GITHUB_TOKEN", "GH_TOKEN", "GH_ENTERPRISE_TOKEN", "GITHUB_ENTERPRISE_TOKEN",
+                  "GIT_ASKPASS", "SSH_ASKPASS", "SSH_AUTH_SOCK", "GCM_CREDENTIAL_STORE")
+
+
+def _is_credential(name: str, value: str) -> bool:
+    return bool(_SECRET_ENV_NAME.search(name) or _CREDENTIAL_IN_URL.search(value) or _KEY_MATERIAL.search(value))
 
 
 def scrubbed_env(environ: Optional[Dict[str, str]] = None, keep: Sequence[str] = ()) -> Dict[str, str]:
     """`environ` (this process's by default) minus every variable that holds a credential: by name
-    (…_TOKEN, …_SECRET, …_KEY, …_PAT, PGPASSWORD, GIT_ASKPASS, SSH_AUTH_SOCK…) or by value (a …_URL or
-    …_URI with a login in it, like DATABASE_URL=postgres://user:pw@host). Names in `keep` stay. A run
-    and the approve gate both execute code the bot wrote, so both get this.
+    (…_TOKEN, …_SECRET, …_KEY, …_PAT, PGPASSWORD, DATABASE_URL, …_WEBHOOK_URL, GIT_ASKPASS, SSH_AUTH_SOCK…)
+    or by value, whatever the name (a login or a secret in a URL, like HTTPS_PROXY=http://user:pw@proxy or
+    ?sig=…, or key material like ghp_…). Names in `keep` stay. git config from the env keeps working, minus its
+    credentials (`_git_config_env`). A run and the approve gate both execute code the bot wrote, so both get this.
     """
     environ = os.environ if environ is None else environ
     kept = {k.upper() for k in keep}
-    return {k: v for k, v in environ.items()
-            if k.upper() in kept or not (_SECRET_ENV_NAME.search(k)
-                                         or (k.upper().endswith(("_URL", "_URI")) and _LOGIN_IN_URL.search(v)))}
+    env = {k: v for k, v in environ.items()
+           if not _GIT_CONFIG_ENV.match(k) and (k.upper() in kept or not _is_credential(k, v))}
+    return {**env, **_git_config_env(environ)}
+
+
+def _git_config_env(environ: Dict[str, str]) -> Dict[str, str]:
+    """The git config the env sets (GIT_CONFIG_COUNT, GIT_CONFIG_KEY_<n>, GIT_CONFIG_VALUE_<n>) minus each entry
+    that carries a credential (credential.helper, http.extraHeader, a login in a url.<base>.insteadOf), numbered
+    again from 0: git refuses to run at all when a key it counts is missing."""
+    try:
+        count = int(environ.get("GIT_CONFIG_COUNT") or 0)
+    except ValueError:
+        return {}
+    pairs = []
+    for i in range(count):
+        key, value = environ.get(f"GIT_CONFIG_KEY_{i}"), environ.get(f"GIT_CONFIG_VALUE_{i}")
+        if key is None or value is None:
+            break  # where git itself stops
+        if not _is_credential(key, f"{key} {value}"):
+            pairs.append((key, value))
+    env = {f"GIT_CONFIG_{kind}_{i}": text for i, pair in enumerate(pairs) for kind, text in zip(("KEY", "VALUE"), pair)}
+    return {**env, "GIT_CONFIG_COUNT": str(len(pairs))} if pairs else {}
 
 
 def _child_env(env: Optional[Dict[str, str]] = None) -> Dict[str, str]:
@@ -640,10 +764,12 @@ def run_headless(
     on_event: Optional[Callable[[Dict[str, Any]], None]] = None,
     cancel: Optional[threading.Event] = None,
     env: Optional[Dict[str, str]] = None,
+    settings: Optional[Dict[str, Any]] = None,
 ) -> RunResult:
     """One `claude -p` run over the brief, streamed so the feed is live. Timeouts and errors are results, never raises.
 
-    Setting `cancel` stops claude and everything it started. The run sees `_child_env(env)`.
+    Setting `cancel` stops claude and everything it started. The run sees `_child_env(env)`. `settings` reach claude
+    as `--settings` JSON, above the founder's and the project's own.
     """
     if cancel is not None and cancel.is_set():
         return RunResult(ok=False, report="cancelled before claude started", error_kind="cancelled")
@@ -660,6 +786,8 @@ def run_headless(
            "--max-budget-usd", str(budget_usd),
            "--allowedTools", ",".join([*DEFAULT_ALLOWED, *allow]),
            "--disallowedTools", ",".join([*NEVER_ALLOWED, *deny, *no_mcp])]
+    if settings:
+        cmd += ["--settings", json.dumps(settings, separators=(",", ":"))]
     if model:
         cmd += ["--model", model]
     events: List[Dict[str, Any]] = []
@@ -751,10 +879,18 @@ def run_task(
     """
     extra_allow, deny = expand_tools(profiles)
     allow = [*allow, *extra_allow]
-    tools = [*DEFAULT_ALLOWED, *allow]
-    context_md = (render_context(server.call_tool("get_context", {"task": task})) if brain_context
-                  else "Team context: withheld for this run.")
+    tools = [t for t in (*DEFAULT_ALLOWED, *allow) if t not in deny]
+    egress = any(name in _EGRESS_PROFILES for name in profiles)
+    context_md = "Team context: withheld for this run."
+    if brain_context:
+        context = server.call_tool("get_context", {"task": task})
+        if egress:  # a claim's object is a verbatim line of its evidence: not one from a file this run may not Read
+            context = {**context, "claims": [c for c in context.get("claims") or [] if not _cites_private(c)]}
+        context_md = render_context(context)
     brief = build_brief(task, context_md, source, tools=tools)
+    if egress:  # it runs no git (see PRIVATE_PATHS)
+        brief += ("\nThis run can reach the web, so it runs no git at all: leave your work uncommitted; "
+                  "the harness commits it.\n")
     if brief_prefix:
         brief = brief_prefix.rstrip() + "\n\n" + brief
     if extra_rules:
@@ -774,7 +910,8 @@ def run_task(
             record_run(started, log_path, phase="started")
         if on_start is not None:
             on_start(started)
-        result = run_headless(brief, worktree, allow=allow, deny=deny, cancel=cancel, **run_kwargs)
+        settings = _egress_settings(allow, repo, worktree) if egress else None
+        result = run_headless(brief, worktree, allow=allow, deny=deny, cancel=cancel, settings=settings, **run_kwargs)
     except Exception as exc:  # noqa: BLE001 — run_headless reports rather than raises; if anything here does, still record
         result = RunResult(ok=False, report=f"harness error: {exc}", error_kind="harness")
     for key, value in meta.items():
@@ -807,8 +944,11 @@ def _finish(result: RunResult, worktree: Path) -> None:
         result.report = (f"{result.report.rstrip()}\n\n[harness] The run rewrote this worktree's .git file to point "
                          f"at another git dir; I {done} and used the real one. Read every change on this branch "
                          "before trusting any of it.").lstrip()
+    # A run that did not finish cleanly has an error, not a report, to say (a usage limit's "…limit reached|<epoch>").
+    body = result.report if result.ok else (f"The run did not finish cleanly ({result.error_kind or 'error'}): this is "
+                                            "the work it left, possibly incomplete.")
     try:
-        result.held = commit_leftovers(worktree, result.task, result.report, gitdir=result.gitdir)
+        result.held = commit_leftovers(worktree, result.task, body, gitdir=result.gitdir)
         if result.held:
             result.report += ("\n\nLeft uncommitted because they look like secrets (still in the worktree): "
                               + ", ".join(result.held))
@@ -838,37 +978,64 @@ def render_report(result: RunResult) -> str:
         else f"{head}\n\n{result.report.strip()}"
 
 
-def _refuse_unpushed_base(worktree: Path, base_sha: str, base: str, gitdir: str = "") -> None:
+def _main_clone(result: RunResult) -> Path:
+    """The main clone's git dir, where a run's fetch and push happen. A worktree's git dir is
+    `<main git dir>/worktrees/<id>`, so it is found without reading anything the run could have
+    written (its `.git` file, its git dir's commondir or config.worktree), once the `.git` file is
+    checked to still name the git dir recorded before the run."""
+    admin = Path(result.gitdir)
+    if not result.gitdir or admin.parent.name != "worktrees":
+        raise ValueError("This run has no recorded git dir, so I cannot tell which clone it belongs to. "
+                         "Push the branch yourself.")
+    _check_pointer(Path(result.worktree), result.gitdir)
+    return admin.parent.parent
+
+
+def _main_git(result: RunResult, *args: str, creds: bool = False) -> str:
+    main = _main_clone(result)
+    return _git(main, f"--git-dir={main}", *args, creds=creds)
+
+
+def _is_private(path: str) -> bool:
+    return any(fnmatch.fnmatch(path, pattern) for pattern in PRIVATE_PATHS)
+
+
+def _refuse_unpushed_base(result: RunResult, base: str) -> None:
     """The run's branch was cut from the local checkout's HEAD: it carries every commit the founder has not pushed."""
-    if not base_sha:
+    if not result.base_sha:
         raise ValueError("This run has no recorded base commit, so I cannot tell what else a push would publish. "
                          "Push the branch yourself, or approve with force.")
+    span = f"refs/remotes/origin/{base}..{result.base_sha}"
     try:
-        _git(worktree, "fetch", "-q", "origin", f"+refs/heads/{base}:refs/remotes/origin/{base}", gitdir=gitdir,
-             creds=True)
-        extra = int(_git(worktree, "rev-list", "--count", f"refs/remotes/origin/{base}..{base_sha}", gitdir=gitdir) or 0)
+        _main_git(result, "fetch", "-q", "origin", f"+refs/heads/{base}:refs/remotes/origin/{base}", creds=True)
+        extra = int(_main_git(result, "rev-list", "--count", span) or 0)
+        touched = _main_git(result, "log", "--format=", "--name-only", "-z", span).split("\0") if extra else []
     except (subprocess.CalledProcessError, OSError, ValueError) as exc:
         raise ValueError(f"Could not compare this run with origin/{base}: {_git_error(exc)}") from exc
     if extra:
+        private = sorted({p.strip() for p in touched if p.strip() and _is_private(p.strip())})
+        named = (f", including private files: {', '.join(private[:10])}"
+                 + (f" and {len(private) - 10} more" if len(private) > 10 else "")) if private else ""
         raise ValueError(f"Your local branch has {extra} commit(s) not on origin/{base}; pushing this run would "
-                         f"publish them too. Push them first, or approve with force.")
+                         f"publish them too{named}. Push them first, or approve with force.")
 
 
 def push_and_open_pr(repo_slug: str, result: RunResult, base: str, token: str, *,
                      allow_unpushed_base: bool = False) -> str:
     """Push the run's branch and open the PR, on an explicit approval only. Returns the PR URL.
 
-    ValueError: nothing was pushed (unpushed local commits under the branch, or the push
-    failed). RuntimeError('PUSHED_NO_PR: …'): the branch IS on origin but the PR is not open.
+    ValueError: nothing was pushed (unpushed local commits under the branch, a worktree whose
+    `.git` file was rewritten, or the push failed). RuntimeError('PUSHED_NO_PR: …'): the branch
+    IS on origin but the PR is not open. The push runs from the main clone (`_main_clone`).
     """
     import urllib.error
     import urllib.request
 
-    worktree = Path(result.worktree)
+    _main_clone(result)  # no recorded git dir, or a rewritten `.git` file: said before anything else
     if not allow_unpushed_base:
-        _refuse_unpushed_base(worktree, result.base_sha, base, result.gitdir)
+        _refuse_unpushed_base(result, base)
     try:
-        _git(worktree, "push", "-u", "origin", result.branch, gitdir=result.gitdir, creds=True)
+        _main_git(result, "push", "-u", "origin", result.branch, creds=True)
     except (subprocess.CalledProcessError, OSError) as exc:
         raise ValueError(f"git push failed: {_git_error(exc)}") from exc
     body = json.dumps({

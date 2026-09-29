@@ -249,6 +249,9 @@ def scrape(
             typer.echo(md)
         if hop < depth and html:
             queue += [(link, hop + 1) for link in same_site_links(html, page) if _canon(link) not in seen]
+    left = {_canon(link) for link, _ in queue} - seen
+    if left:  # the loop only leaves work queued when the cap stopped it
+        typer.echo(f"[praxis-scrape] stopped at --max-pages {max_pages}; {len(left)} links not fetched", err=True)
     if out:
         typer.echo("\n".join(written))
     if not ok:

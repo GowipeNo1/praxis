@@ -49,9 +49,10 @@ class Stub:
         self.catalog = {"categories": ["Sales"], "bots": []}
         self.spend = {"today_usd": 1.5, "by_bot": {"Engineer": 1.5}, "daily_cap_usd": 20.0, "max_concurrent": 2,
                       "running": 0}
+        self.connected = {"servers": [{"name": "exa", "status": "connected", "personal": False}], "github_token": True}
         self.replies = {}  # POST path -> (status, payload, delay)
         self.get_delays = {}  # GET path -> delay
-        self.posts, self.gets = [], []
+        self.posts, self.gets, self.raw_gets = [], [], []
         self.sse = queue.Queue()
 
     def posted(self, path):
@@ -74,6 +75,7 @@ def handler_for(stub):
         def do_GET(self):  # noqa: N802
             path = self.path.split("?")[0]
             stub.gets.append(path)
+            stub.raw_gets.append(self.path)
             time.sleep(stub.get_delays.get(path, 0))
             if path == "/":
                 return self._send(PAGE.read_bytes(), ctype="text/html; charset=utf-8")
@@ -84,11 +86,15 @@ def handler_for(stub):
                 delay, payload = stub.playbooks[m.group(1)]
                 time.sleep(delay)
                 return self._send(payload)
-            table = {"/api/brain": stub.brain, "/api/bots": stub.bots, "/api/runs": stub.runs,
+            m = re.fullmatch(r"/api/runs/([^/]+)", path)
+            if m:  # one run in full, with its feed
+                found = next((r for r in stub.runs if r["id"] == m.group(1)), None)
+                return self._send(found) if found else self._send({"error": "no such run"}, 404)
+            runs = ([{k: v for k, v in r.items() if k != "events"} for r in stub.runs]
+                    if "events=0" in self.path else stub.runs)  # the list poll leaves every feed out
+            table = {"/api/brain": stub.brain, "/api/bots": stub.bots, "/api/runs": runs,
                      "/api/routines": stub.routines, "/api/catalog": stub.catalog, "/api/watch": stub.watches,
-                     "/api/sessions": stub.sessions, "/api/spend": stub.spend,
-                     "/api/connected": {"servers": [{"name": "exa", "status": "connected", "personal": False}],
-                                        "github_token": True}}
+                     "/api/sessions": stub.sessions, "/api/spend": stub.spend, "/api/connected": stub.connected}
             self._send(table[path]) if path in table else self._send({"error": "not found"}, 404)
 
         def _stream(self):
@@ -120,6 +126,9 @@ def handler_for(stub):
         def _default(self, body):
             if self.path == "/api/do":
                 return run(f"n{len(stub.posts)}", body.get("bot") or "", "queued")
+            if self.path == "/api/routines/pause":
+                stub.spend = {**stub.spend, "routines_paused": bool(body.get("paused"))}
+                return {"paused": bool(body.get("paused"))}
             if self.path == "/api/teach":
                 return {"routine": {"id": "rt", "bot": body.get("bot"), "task": "t", "every": body.get("every")},
                         "run": None}
@@ -146,10 +155,24 @@ def browser():
         b.close()
 
 
+# Chromium refuses to load these (net::ERR_UNSAFE_PORT), and port 0 can hand one out where the OS's
+# dynamic range starts at 1025, as it does on this Windows machine.
+CHROMIUM_UNSAFE_PORTS = {1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061, 6000, 6566,
+                         6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080}
+
+
+def _stub_server(stub):
+    while True:
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(stub))
+        if httpd.server_address[1] not in CHROMIUM_UNSAFE_PORTS:
+            return httpd
+        httpd.server_close()
+
+
 @pytest.fixture
 def ui(browser):
     stub = Stub()
-    httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler_for(stub))
+    httpd = _stub_server(stub)
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     ctx = browser.new_context(reduced_motion="reduce")
     page = ctx.new_page()
@@ -626,3 +649,304 @@ def test_on_a_phone_return_adds_a_line_and_only_the_send_button_sends(ui):
     page.click("#send")
     assert wait_for(lambda: stub.posted("/api/do"))
     assert stub.posted("/api/do")[0]["task"] == "line one\nline two"
+
+
+# ── third pass: review, busy, billing, cost, polling, header ────────────────
+REVIEW = {"ok": True, "report": "r", "branch": "praxis/x", "worktree": "/wt/x", "commits": 1, "turns": 2, "cost_usd": 0.1,
+          "cost_known": True, "api_key_source": "none"}
+TOASTS = """window.toasts = []; new MutationObserver(() => toasts.push(document.getElementById('toast').textContent))
+    .observe(document.getElementById('toast'), {childList: true, characterData: true, subtree: true})"""
+
+
+def click_bot(page, name):
+    page.locator(".bot-row", has=page.locator(".name", has_text=re.compile(f"^{name}$"))).click()
+
+
+def test_the_review_card_lists_the_changed_files_and_says_merging_is_the_certification(ui):
+    stub, page = ui
+    stub.runs = [run("r1", status="review", result=REVIEW,
+                     diffstat=" README.md       | 2 +-\n src/app.py      | 9 +++++++--\n 2 files changed")]
+    open_page(stub, page, "Engineer")
+    card = page.text_content("[data-run=r1] .card.review")
+    assert "README.md" in card and "src/app.py" in card
+    assert "merging" in card.lower() and "that is the certification" not in card
+
+
+def test_a_busy_run_holds_approve_and_discard_and_a_409_never_says_nothing_left(ui):
+    stub, page = ui
+    stub.runs = [run("r1", status="review", result=REVIEW, busy=True),
+                 run("r2", status="review", result=REVIEW, task="second")]
+    stub.replies["/api/runs/r2/approve"] = (409, {"error": "an approve or discard for this run is already in "
+                                                           "progress; it may be pushing now"}, 0)
+    open_page(stub, page, "Engineer")
+    for act in ("approve", "discard"):  # a reloaded tab: the first click may be pushing right now
+        assert page.is_disabled(f"[data-run=r1] [data-act={act}]")
+    assert "may be pushing" in page.text_content("[data-run=r1] .after")
+    page.click("[data-run=r2] [data-act=approve]")
+    page.wait_for_selector("[data-run=r2] .err:has-text('pushing')")
+    assert "nothing has left this machine" not in page.text_content("[data-run=r2] .after")
+    for act in ("approve", "discard"):
+        assert page.is_disabled(f"[data-run=r2] [data-act={act}]")
+
+
+def test_the_budget_is_called_soft_and_billing_comes_from_the_run(ui):
+    stub, page = ui
+    stub.runs = [run("r0", status="running", result=None, task="live"),
+                 run("r1", result={**REVIEW, "commits": 0}, task="a"),
+                 run("r2", result={**REVIEW, "commits": 0, "api_key_source": "ANTHROPIC_API_KEY"}, task="b"),
+                 run("r3", status="failed", error_kind="billing", task="c",
+                     result={"ok": False, "report": "would bill", "error_kind": "billing", "cost_known": True,
+                             "api_key_source": "ANTHROPIC_API_KEY"})]
+    open_page(stub, page, "Engineer")
+    live = page.text_content("[data-run=r0] .note")
+    assert "soft budget" in live and "capped" not in live and "subscription" not in live
+    assert "subscription" not in page.text_content("#hint")
+    assert "subscription" in page.text_content("[data-run=r1] .meta")
+    assert "ANTHROPIC_API_KEY" in page.text_content("[data-run=r2] .meta")
+    assert "subscription" not in page.text_content("[data-run=r2] .meta")
+    assert "API key" in page.text_content("[data-run=r3] .status")
+
+
+def test_an_unknown_cost_is_not_shown_as_zero(ui):
+    stub, page = ui
+    stub.runs = [run("r1", status="failed", error_kind="timeout",
+                     result={"ok": False, "report": "timed out", "cost_usd": 0.0, "cost_known": False, "commits": 0})]
+    open_page(stub, page, "Engineer")
+    meta = page.text_content("[data-run=r1] .meta")
+    assert "cost unknown" in meta and "$0.00" not in meta
+
+
+def test_the_review_toast_fires_once_and_the_thread_is_not_yanked(ui):
+    stub, page = ui
+    long = {**REVIEW, "commits": 0, "report": "\n\n".join(f"paragraph {i}" for i in range(12))}
+    older = [run(f"o{i}", task=f"task {i}", result=long) for i in range(8)]
+    later = "2026-09-26T10:00:09+00:00"
+
+    def r1(**kw):
+        return run("r1", queued=later, **kw)
+    stub.runs = older + [r1(status="running", result=None,
+                            events=[{"tool": "Bash", "summary": "e0", "ok": None, "at": NOW, "id": "t0"}])]
+    page.set_viewport_size({"width": 1280, "height": 720})
+    open_page(stub, page, "Engineer")
+    page.evaluate(TOASTS)
+    page.wait_for_selector("[data-run=r1] .ev")
+    time.sleep(0.3)  # the page settles at the bottom first
+    page.evaluate("document.getElementById('wrap').scrollTop = 0")  # the founder scrolls up to read
+    stub.runs = older + [r1(status="running", result=None,
+                            events=[{"tool": "Bash", "summary": f"e{i}", "ok": True, "at": NOW, "id": f"t{i}"}
+                                    for i in range(6)])]
+    page.wait_for_function("document.querySelectorAll('[data-run=r1] .ev').length === 6", timeout=6000)
+    time.sleep(0.3)
+    assert page.evaluate("document.getElementById('wrap').scrollTop") == 0, "a new tool call yanked the thread down"
+    stub.runs = older + [r1(status="review", result=REVIEW)]
+    page.wait_for_function("toasts.some(t => t.includes('needs your review'))", timeout=6000)
+    click_bot(page, "Researcher")
+    click_bot(page, "Engineer")
+    page.wait_for_selector("[data-run=r1] .card.review")
+    time.sleep(0.3)
+    assert sum("needs your review" in t for t in page.evaluate("toasts")) == 1
+
+
+def test_the_ship_confetti_does_not_replay_when_the_thread_is_redrawn(ui):
+    stub, page = ui
+    page.emulate_media(reduced_motion="no-preference")
+    stub.runs = [run("r1", status="review", result=REVIEW)]
+    open_page(stub, page, "Engineer")
+    page.evaluate("""window.bursts = 0; new MutationObserver(ms => { if (ms.some(m => [...m.addedNodes].some(n =>
+        n.classList && n.classList.contains('particle')))) bursts++; }).observe(document.body, {childList: true})""")
+    page.click("[data-run=r1] [data-act=approve]")
+    page.wait_for_function("window.bursts === 1")
+    stub.runs = [run("r1", status="shipped", result=REVIEW, pr_url="https://github.com/o/r/pull/1")]
+    click_bot(page, "Researcher")
+    click_bot(page, "Engineer")
+    page.wait_for_selector("[data-run=r1] .check")
+    time.sleep(0.4)
+    assert page.evaluate("window.bursts") == 1
+
+
+def test_the_poll_leaves_feeds_out_and_fetches_only_the_open_threads_runs(ui):
+    stub, page = ui
+    evs = [{"tool": "Bash", "summary": f"e{i}", "ok": True, "at": NOW, "id": f"t{i}"} for i in range(3)]
+    stub.runs = [run("r1", status="running", result=None, events=evs),
+                 run("r2", "Researcher", status="running", result=None, events=evs, task="other")]
+    open_page(stub, page, "Engineer")
+    page.wait_for_function("document.querySelectorAll('[data-run=r1] .ev').length === 3")
+    lists = [p for p in stub.raw_gets if p.split("?")[0] == "/api/runs"]
+    assert lists and all("events=0" in p for p in lists), lists
+    assert "/api/runs/r1" in stub.gets and "/api/runs/r2" not in stub.gets
+
+
+def test_memory_or_hand_offs_that_failed_to_save_are_said(ui):
+    stub, page = ui
+    stub.runs = [run("r1", after_error="OSError: the state dir is read-only")]
+    open_page(stub, page, "Engineer")
+    after = page.text_content("[data-run=r1] .after")
+    assert "not saved" in after and "read-only" in after
+
+
+def test_the_session_picker_says_when_a_transcript_was_read_in_part(ui):
+    stub, page = ui
+    stub.sessions = [{"id": "a", "project": "p", "first_prompt": "metrics", "actions": 2, "truncated": True},
+                     {"id": "b", "project": "p", "first_prompt": "deploy", "actions": 3, "truncated": False}]
+    stub.playbooks = {"a": (0.0, {"name": "Weekly metrics", "steps": ["pull numbers"], "sessions": [{"actions": 2}]})}
+    open_page(stub, page, "Engineer")
+    page.click("#teachBtn")
+    page.wait_for_selector("#tFrom option[value=b]", state="attached")
+    assert "partial" in page.text_content("#tFrom option[value=a]")
+    assert "partial" not in page.text_content("#tFrom option[value=b]")
+    page.select_option("#tFrom", "a")
+    page.wait_for_function("document.getElementById('tNote').textContent.includes('part')")
+
+
+def test_a_new_bot_ships_only_when_the_founder_ticks_it(ui):
+    stub, page = ui
+    open_page(stub, page)
+    for n, tick in enumerate((False, True), 1):
+        page.click("#newbot")
+        page.fill("#bName", f"Finance {n}")
+        page.fill("#bJob", "Books.")
+        if tick:
+            page.check("#bShips")
+        page.click("#bSave")
+        assert wait_for(lambda: len(stub.posted("/api/bots")) == n)
+        page.wait_for_selector("#dlg:not([open])", state="attached")
+    assert [b["ships"] for b in stub.posted("/api/bots")] == [False, True]
+
+
+def test_routines_can_all_be_paused_and_a_usage_limit_pause_is_shown(ui):
+    stub, page = ui
+    stub.spend = {**stub.spend, "routines_paused": False, "paused_until": time.time() + 3600}
+    open_page(stub, page)
+    page.wait_for_selector("#banner:has-text('usage limit')")
+    page.click("#pauseAll")
+    assert wait_for(lambda: stub.posted("/api/routines/pause"))
+    assert stub.posted("/api/routines/pause")[0] == {"paused": True}
+    page.wait_for_selector("#pauseAll:has-text('Resume')")
+    stub.spend = {**stub.spend, "paused_until": None}
+    page.wait_for_selector("#banner", state="hidden", timeout=10000)
+
+
+def test_a_narrow_header_folds_the_tool_chips_so_the_bot_name_fits(ui):
+    stub, page = ui
+    page.set_viewport_size({"width": 960, "height": 800})
+    open_page(stub, page, "Engineer")
+    page.wait_for_selector("#conn .chip.more", state="attached")
+    visible = "[...document.querySelectorAll('#conn .chip')].filter(c => c.offsetParent).length"
+    assert page.evaluate(visible) == 1
+    assert page.evaluate("(t => t.scrollWidth <= t.clientWidth)(document.querySelector('#who .t'))")
+    page.set_viewport_size({"width": 1400, "height": 800})
+    assert page.evaluate(visible) == 2
+
+
+def test_an_approve_refused_because_another_tab_shipped_it_shows_the_ship_not_nothing_left(ui):
+    stub, page = ui
+    stub.runs = [run("r1", status="review", result=REVIEW)]
+    open_page(stub, page, "Engineer")
+    page.wait_for_selector("[data-run=r1] [data-act=approve]")
+    assert wait_for(lambda: "/api/runs/r1" in stub.gets)  # the thread's own feed fetch has landed
+    time.sleep(0.3)
+    stub.runs = [run("r1", status="shipped", result=REVIEW, pr_url="https://github.com/o/r/pull/1")]
+    stub.replies["/api/runs/r1/approve"] = (400, {"error": "only a run in review can be approved"}, 0)
+    page.click("[data-run=r1] [data-act=approve]")  # a stale tab: the other one already pushed it
+    page.wait_for_selector("[data-run=r1] .status:has-text('Shipped')")
+    assert "nothing has left this machine" not in page.text_content("[data-run=r1]")
+
+
+def test_scheduling_a_routine_from_a_review_card_leaves_approve_usable(ui):
+    stub, page = ui
+    stub.runs = [run("r1", status="review", result=REVIEW)]
+    open_page(stub, page, "Engineer")
+    page.evaluate(TOASTS)
+    page.once("dialog", lambda d: d.accept("weekly"))
+    page.click("[data-run=r1] [data-act=routine]")
+    page.wait_for_function("toasts.some(t => t.includes('Created routine'))")
+    time.sleep(0.3)
+    assert page.is_enabled("[data-run=r1] [data-act=approve]"), "the redrawn card kept a finished click's lock"
+
+
+# ── fourth pass: held-back files, our own reply, a push that broke off, re-pinning, pruned hand-offs, header ──
+def test_a_review_of_only_held_back_files_lists_them_and_offers_no_ship(ui):
+    stub, page = ui
+    stub.runs = [run("r1", status="review", result={**REVIEW, "commits": 0, "held": [".env.example"]}),
+                 run("r2", status="review", result={**REVIEW, "held": ["config/.env"]}, task="second")]
+    open_page(stub, page, "Engineer")
+    card = page.text_content("[data-run=r1] .card.review")
+    assert ".env.example" in card and "0 commits" not in card and "merging" not in card.lower()
+    assert page.locator("[data-run=r1] [data-act=approve]").count() == 0, "Approve can only answer 'nothing is committed'"
+    assert page.is_enabled("[data-run=r1] [data-act=discard]")
+    assert "config/.env" in page.text_content("[data-run=r2] .card.review")  # held back beside real commits: still said
+    assert page.is_enabled("[data-run=r2] [data-act=approve]")
+
+
+def test_the_reply_to_our_own_approve_or_discard_does_not_read_as_another_one_in_flight(ui):
+    stub, page = ui
+    stub.runs = [run("r1", status="review", result=REVIEW, ships=False)]
+    # the real server builds these replies inside the claim the click itself holds, so they say busy
+    stub.replies["/api/runs/r1/approve"] = (200, run("r1", status="kept", result=REVIEW, ships=False, busy=True), 0)
+    stub.replies["/api/runs/r1/discard"] = (200, run("r1", status="discarded", result=REVIEW, ships=False, busy=True), 0)
+    open_page(stub, page, "Engineer")
+    page.click("[data-run=r1] [data-act=approve]")
+    stub.runs = [run("r1", status="kept", result=REVIEW, ships=False)]
+    page.wait_for_selector("[data-run=r1] .status:has-text('Kept')")
+    assert "pushing" not in page.text_content("[data-run=r1] .after")
+    assert page.is_enabled("[data-run=r1] [data-act=discard]")
+    page.click("[data-run=r1] [data-act=discard]")
+    stub.runs = [run("r1", status="discarded", result=REVIEW, ships=False)]
+    page.wait_for_selector("[data-run=r1] .status:has-text('Discarded')")
+    assert "pushing" not in page.text_content("[data-run=r1] .after")
+
+
+def test_a_push_that_broke_off_never_says_nothing_left(ui):
+    stub, page = ui
+    stub.runs = [run("r1", status="review", result=REVIEW)]
+    stub.replies["/api/runs/r1/approve"] = (400, {"error": "git push failed: fatal: the remote end hung up unexpectedly"}, 0)
+    open_page(stub, page, "Engineer")
+    page.click("[data-run=r1] [data-act=approve]")
+    page.wait_for_selector("[data-run=r1] .err:has-text('hung up')")
+    err = page.text_content("[data-run=r1] .err")
+    assert "nothing has left this machine" not in err and "origin" in err
+
+
+@pytest.mark.parametrize("motion", ["reduce", "no-preference"])
+def test_opening_a_bot_lands_on_its_newest_run_once_the_feeds_load(ui, motion):
+    stub, page = ui
+    page.emulate_media(reduced_motion=motion)
+    page.set_viewport_size({"width": 1280, "height": 720})
+    evs = [{"tool": "Bash", "summary": f"e{i}", "ok": True, "at": NOW, "id": f"t{i}"} for i in range(25)]
+    stub.runs = [run(f"r{i}", task=f"task {i}", events=evs, queued=f"2026-09-26T10:00:0{i}+00:00") for i in range(6)]
+    open_page(stub, page, "Engineer")
+    page.wait_for_function("document.querySelectorAll('.ev').length === 150")  # the feeds arrive after the thread
+    page.wait_for_function("(w => w.scrollHeight - w.scrollTop - w.clientHeight < 2)(document.getElementById('wrap'))",
+                           timeout=4000)
+
+
+def test_a_hand_off_whose_run_was_pruned_is_not_called_unproposed(ui):
+    stub, page = ui
+    # runs.json dropped the dismissed children; a kept parent (its branch is on disk) stays
+    stub.runs = [run("r0", status="kept", handoffs=[{"bot": "Researcher", "task": "compare X and Y"}], handoff_runs=["gone1"]),
+                 run("r1", status="kept", task="b", handoff_runs=["gone2"],
+                     handoffs=[{"bot": "Researcher", "task": "one"}, {"bot": "Researcher", "task": "two"}])]
+    open_page(stub, page, "Engineer")
+    exact = page.text_content("[data-run=r0] .after")
+    assert "compare X and Y" in exact and "not proposed" not in exact and "cleared" in exact
+    mixed = page.text_content("[data-run=r1] .after")  # one of the two was proposed; the page cannot tell which
+    assert mixed.count("since cleared, or not proposed") == 2
+
+
+CROWDED = {"servers": [{"name": "exa", "status": "connected", "personal": False},
+                       {"name": "firecrawl", "status": "connected", "personal": False},
+                       *({"name": n, "status": "needs_auth", "personal": False} for n in ("linear", "notion", "slack")),
+                       {"name": "gmail", "status": "failed", "personal": False}],
+           "github_token": False}
+
+
+@pytest.mark.parametrize("width", [830, 880, 1000, 1181, 1300])
+def test_the_longest_catalog_name_fits_beside_a_crowded_tool_strip(ui, width):
+    stub, page = ui
+    stub.connected = CROWDED
+    stub.bots = [bot("Recruiting Coordinator"), bot("Engineer")]
+    page.set_viewport_size({"width": width, "height": 800})
+    open_page(stub, page, "Recruiting Coordinator")
+    page.wait_for_selector("#conn .chip.sum", state="attached")
+    page.wait_for_selector("#spend:not([hidden])")
+    assert page.evaluate("(t => t.scrollWidth <= t.clientWidth)(document.querySelector('#who .t'))")

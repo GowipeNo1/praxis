@@ -6,9 +6,11 @@
     praxis bot watch owner/repo --repo-path ~/src/repo --allow-tasks   # and run the owner's @praxis do: tasks
     praxis bot watch owner/repo ... --reply                # and post the answers / run reports as comments
 
-Runs on this machine: local brain artifact, headless `claude -p` on your own subscription,
-optional local Ollama for phrasing. Nothing is posted without --reply, and watch never
-pushes: a run's branch waits on this machine until you review and push it.
+Answers run on this machine: the local brain artifact, optional local Ollama for phrasing.
+A `do` run is headless `claude -p` on your own subscription, so its brief (the task and its
+brain context) and every file the run reads go to Anthropic; --no-brain-context keeps the brain
+out of the brief. Nothing is posted without --reply, and watch never pushes: a run's branch
+waits on this machine until you review and push it.
 """
 from __future__ import annotations
 
@@ -31,10 +33,14 @@ app = typer.Typer(help="The company brain answering when tagged in a thread, and
 _MODEL = typer.Option(None, "--model", envvar="PRAXIS_BOT_MODEL",
                       help="Local Ollama model for phrasing answers (optional).")
 _REPO_PATH = typer.Option(None, "--repo-path", help="Local clone a teammate works in (needed for do: tasks).")
-_BUDGET = typer.Option(5.0, "--budget", help="Max USD per teammate run.")
+_BUDGET = typer.Option(5.0, "--budget", help="Soft cap in USD per teammate run: Claude Code checks it between "
+                                                "turns, so one turn can take a run over it.")
 _TIMEOUT = typer.Option(1800, "--timeout", help="Max seconds per teammate run.")
 _ALLOW = typer.Option(None, "--allow", help='Extra tools a run may use without prompting, e.g. "Bash(pytest*)".')
 _PROFILE = typer.Option(None, "--profile", help="Tool profile for runs (repeatable): web, scrape, ecc, mcp.")
+_NO_BRAIN = typer.Option(False, "--no-brain-context",
+                         help="Keep the compiled brain out of a run's brief. The task and the files it reads still "
+                              "go to Anthropic.")
 
 
 def _server():
@@ -72,10 +78,15 @@ def do(
     timeout: int = _TIMEOUT,
     allow: Optional[List[str]] = _ALLOW,
     profile: Optional[List[str]] = _PROFILE,
+    no_brain_context: bool = _NO_BRAIN,
 ) -> None:
-    """Hand one task to a teammate: fresh branch in this repo, headless run, report. Never pushes."""
+    """Hand one task to a teammate: fresh branch in this repo, headless run, report. Never pushes.
+
+    The run is headless `claude -p`: its brief and every file it reads go to Anthropic.
+    """
     result = _tm.run_task(_server(), task, repo_path.resolve(), log_path=_runs_log(),
-                          budget_usd=budget, timeout_s=timeout, allow=allow or [], profiles=profile or [])
+                          budget_usd=budget, timeout_s=timeout, allow=allow or [], profiles=profile or [],
+                          brain_context=not no_brain_context)
     typer.echo(_tm.render_report(result))
     typer.echo(f"\nReview it:  git -C {result.worktree} log --stat", err=True)
     raise typer.Exit(0 if result.ok else 1)
@@ -97,6 +108,10 @@ def ui(
     gate: Optional[str] = typer.Option(None, "--gate",
                                        help='Command that must pass in a run\'s worktree before Approve pushes it, '
                                             'e.g. "pytest -q".'),
+    run_model: Optional[str] = typer.Option(None, "--run-model",
+                                            help="Claude model for the UI's runs, e.g. sonnet."),
+    no_routines: bool = typer.Option(False, "--no-routines", help="Start with every routine paused."),
+    no_brain_context: bool = _NO_BRAIN,
 ) -> None:
     """Open the local web UI: bots with jobs, a thread per bot, live feeds, approvals, routines, and the brain."""
     from praxis.brain.ui_server import serve
@@ -104,7 +119,9 @@ def ui(
     serve(_server(), port=port, repo_path=repo_path.resolve() if repo_path else None, model=model,
           runs_log=_runs_log(), base_branch=base,
           daily_cap_usd=daily_cap, max_concurrent=max_concurrent, gate_cmd=gate,
-          run_kwargs={"budget_usd": budget, "timeout_s": timeout, "allow": allow or [], "profiles": profile or []})
+          run_model=run_model, routines_paused=no_routines,
+          run_kwargs={"budget_usd": budget, "timeout_s": timeout, "allow": allow or [], "profiles": profile or [],
+                      "brain_context": not no_brain_context})
 
 
 _REPO = re.compile(r"^[\w.-]+/[\w.-]+$")
@@ -199,6 +216,7 @@ def watch(
     timeout: int = _TIMEOUT,
     allow: Optional[List[str]] = _ALLOW,
     profile: Optional[List[str]] = _PROFILE,
+    no_brain_context: bool = _NO_BRAIN,
 ) -> None:
     """Poll a repo's issue/PR comments: answer members' `@praxis <question>`, run the owner's `@praxis do: <task>`.
 
@@ -247,7 +265,7 @@ def watch(
                 number = int(mention["issue_url"].rsplit("/", 1)[-1])
                 if mention["kind"] == "do":
                     body = _run(server, mention["question"], repo_path, f"https://github.com/{repo}/issues/{number}",
-                                budget, timeout, allow or [], profile or [])
+                                budget, timeout, allow or [], profile or [], brain_context=not no_brain_context)
                 else:
                     body = _bot.render(mention["question"],
                                        server.call_tool("ask", {"question": mention["question"]}), model)
@@ -267,12 +285,13 @@ def watch(
         time.sleep(interval)
 
 
-def _run(server, task, repo_path, source, budget, timeout, allow, profiles=()) -> str:
+def _run(server, task, repo_path, source, budget, timeout, allow, profiles=(), brain_context=True) -> str:
     """One teammate run for a mention. Never pushes: the branch waits on this machine for review."""
     if repo_path is None:
         return "I can answer questions here, but running tasks needs `praxis bot watch --repo-path <clone>`."
     result = _tm.run_task(server, task, repo_path.resolve(), source=source, log_path=_runs_log(),
-                          budget_usd=budget, timeout_s=timeout, allow=allow, profiles=list(profiles))
+                          budget_usd=budget, timeout_s=timeout, allow=allow, profiles=list(profiles),
+                          brain_context=brain_context)
     body = _tm.render_report(result)
     if result.commits:
         # The worktree path (OS username included) stays on this machine; the public reply names only the branch.
@@ -280,4 +299,4 @@ def _run(server, task, repo_path, source, budget, timeout, allow, profiles=()) -
                    f"ship it yourself: git -C {result.worktree} push -u origin {result.branch}", err=True)
         outcome = "" if result.ok else "The run did not finish cleanly. "
         body += f"\n\n{outcome}Branch `{result.branch}` is waiting locally for review by the maintainer; nothing was pushed."
-    return body + f"\n\n{_bot.TEAMMATE_FOOTER}"
+    return body + "\n\n" + (_bot.TEAMMATE_FOOTER if brain_context else _bot.TEAMMATE_FOOTER_NO_BRAIN)

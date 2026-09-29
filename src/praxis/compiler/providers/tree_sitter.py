@@ -3,7 +3,7 @@
 Uses tree-sitter grammars to pull `imports` and class/function `contains` claims
 from non-Python source (TS/JS/Go/Rust/Java/C/C++/C#). Kept OUT of the base install
 so the thin CLI gains no heavy binary deps — importing this module raises
-ImportError unless `pip install praxis[code]` provided tree-sitter-language-pack, and
+ImportError unless `pip install "praxis-core[code]"` provided tree-sitter-language-pack, and
 build_default_registry then simply skips it (Python still gets full `ast` extraction).
 
 ponytail: one generic node-type walk instead of per-grammar query files — coarser

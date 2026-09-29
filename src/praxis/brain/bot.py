@@ -7,7 +7,8 @@ to its evidence permalink, and a plain refusal when the brain holds nothing —
 machine: the brain is the local artifact, and the optional phrasing pass is
 local Ollama over loopback. With no model configured the reply is the
 deterministic cited block alone, which is the part that carries the truth.
-`do:` tasks are different — they run headless Claude Code (see teammate.py).
+`do:` tasks are different — they run headless Claude Code (see teammate.py), so the task,
+its brain context and every file the run reads go to Anthropic.
 """
 from __future__ import annotations
 
@@ -25,6 +26,8 @@ FOOTER = "_Answered by praxis from the local company brain; nothing left this ma
 # `do:` runs are headless Claude Code — the task, the repo and the brain context went to Claude.
 TEAMMATE_FOOTER = ("_Worked by a praxis teammate: headless Claude Code on the maintainer's machine and "
                    "Claude subscription, briefed from the company brain._")
+TEAMMATE_FOOTER_NO_BRAIN = ("_Worked by a praxis teammate: headless Claude Code on the maintainer's machine and "
+                            "Claude subscription; the company brain was kept out of its brief._")
 
 # What GitHub never renders as prose. An unclosed fence or comment runs to the end, as in CommonMark.
 _FENCE = re.compile(r"^ {0,3}(```|~~~).*?(?:^ {0,3}\1|\Z)", re.MULTILINE | re.DOTALL)
@@ -94,8 +97,9 @@ def find_mentions(comments: Iterable[Dict[str, Any]], handle: str, seen: Iterabl
     Each mention carries the author's login and GitHub `author_association` (OWNER,
     MEMBER, COLLABORATOR, CONTRIBUTOR, NONE, ...): who may ask and who may start work
     is the caller's policy. `allowed_authors`, when given, keeps only those logins.
-    `edited` is True once the text changed after posting: anyone with write access can
-    edit anyone's comment, and GitHub still reports the original author, not the editor.
+    `edited` is True once the text changed after posting, or when the dates to prove otherwise are
+    missing: anyone with write access can edit anyone's comment, and GitHub still reports the
+    original author, not the editor. A comment repeated in `comments` is returned once.
     """
     seen_ids = set(seen)
     allowed = None if allowed_authors is None else {a.lower() for a in allowed_authors}
@@ -109,13 +113,14 @@ def find_mentions(comments: Iterable[Dict[str, Any]], handle: str, seen: Iterabl
         if allowed is not None and login.lower() not in allowed:
             continue
         kind, text = classify(question)
+        seen_ids.add(comment.get("id"))
         found.append({
             "id": comment.get("id"),
             "kind": kind,
             "question": text,
             "author": login,
             "association": (comment.get("author_association") or "NONE").upper(),
-            "edited": comment.get("updated_at") != comment.get("created_at"),
+            "edited": not comment.get("created_at") or comment.get("updated_at") != comment.get("created_at"),
             "issue_url": comment.get("issue_url", ""),
         })
     return found

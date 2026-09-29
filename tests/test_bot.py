@@ -404,3 +404,51 @@ def test_a_hostile_comment_cannot_stall_the_mention_matcher():
     started = time.perf_counter()
     assert bot.extract_question(body) is None
     assert time.perf_counter() - started < 10  # backtracking over run lengths never finished at all
+
+
+def test_find_mentions_returns_each_comment_once_and_an_undated_one_counts_as_edited():
+    c = {"id": 1, "body": "@praxis do: fix the flaky test", "user": {"login": "ann", "type": "User"},
+         "author_association": "OWNER", "created_at": "2026-09-26T12:00:00Z", "updated_at": "2026-09-26T12:00:00Z",
+         "issue_url": "x/7"}
+    found = bot.find_mentions([c, dict(c)], "@praxis", seen=())  # a feed that repeats a comment pays for it once
+    assert [(m["id"], m["edited"]) for m in found] == [(1, False)]
+    undated = {k: v for k, v in c.items() if k not in ("created_at", "updated_at")}
+    assert bot.find_mentions([undated], "@praxis", seen=())[0]["edited"]  # no proof it is unedited: fail closed
+
+
+def test_do_and_watch_can_keep_the_brain_out_of_the_brief(gh, tmp_path, monkeypatch):
+    calls = []
+
+    def run_task(server, task, repo, **kw):
+        calls.append(kw["brain_context"])
+        return teammate.RunResult(ok=True, report="Did it.", task=task, branch="praxis/x-1", worktree=WORKTREE)
+    monkeypatch.setattr(teammate, "run_task", run_task)
+    for args in ([], ["--no-brain-context"]):
+        assert RUNNER.invoke(bot_cmd.app, ["do", "fix it", "--repo-path", str(tmp_path), *args]).exit_code == 0
+    gh.add(1, "@praxis do: fix the flaky test", number=1)
+    result = _watch(tmp_path, "--allow-tasks", "--no-brain-context")
+    assert result.exit_code == 0, result.output
+    assert calls == [True, False, False]
+    assert "briefed from the company brain" not in result.output  # the reply never claims a brief it did not get
+
+
+def test_ui_passes_run_model_routine_pause_and_brain_opt_out_to_serve(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setitem(sys.modules, "praxis.brain.ui_server",
+                        types.SimpleNamespace(serve=lambda server, **kw: calls.append(kw)))
+    monkeypatch.setenv("PRAXIS_BRAIN_DIR", str(tmp_path / "brain"))
+    monkeypatch.setattr(bot_cmd, "_server", lambda: _NoBrain())
+    assert RUNNER.invoke(bot_cmd.app, ["ui"]).exit_code == 0
+    result = RUNNER.invoke(bot_cmd.app, ["ui", "--run-model", "sonnet", "--no-routines", "--no-brain-context"])
+    assert result.exit_code == 0, result.output
+    defaults, custom = calls
+    assert (defaults["run_model"], defaults["routines_paused"], defaults["run_kwargs"]["brain_context"]) == (
+        None, False, True)
+    assert (custom["run_model"], custom["routines_paused"], custom["run_kwargs"]["brain_context"]) == (
+        "sonnet", True, False)
+
+
+def test_the_cli_says_what_leaves_the_machine_and_that_the_budget_is_soft():
+    assert "Anthropic" in bot_cmd.__doc__ and "--no-brain-context" in bot_cmd.__doc__
+    assert "Anthropic" in RUNNER.invoke(bot_cmd.app, ["do", "--help"]).output  # what the founder actually reads
+    assert "soft cap" in bot_cmd._BUDGET.help.lower()

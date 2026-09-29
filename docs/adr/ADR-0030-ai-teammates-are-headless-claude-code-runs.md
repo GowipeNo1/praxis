@@ -33,8 +33,19 @@ certification transparency log + quorum (ADR-0023/24), and `gh`/`GITHUB_TOKEN` s
 2. **Work arrives as a thread mention and leaves as a branch.** `@praxis do: <task>`
    in a GitHub issue/PR comment (or `praxis bot do "<task>"` from the CLI) becomes one
    run in a **fresh git worktree on its own branch**. The run may edit and commit there
-   and nowhere else. **The run never pushes** — `Bash(git push*)` is disallowed at the
-   CLI boundary, not by prompt — and never opens PRs.
+   and nowhere else. **The run is never given a push**: every push spelling and the
+   GitHub API are denied at the CLI boundary, not by prompt, and its git gets no stored
+   login (amendments A1, A4). That closes the door, not the room. Any code the run may
+   execute (a test command allowed with `--allow`, a script it wrote, an allow rule from
+   the founder's or the project's settings, such as the tracked
+   `Bash(node dist/cli.js:*)`, which runs a file the run can write first) runs as the
+   founder: it can reach the network and read anything the founder's account can,
+   including a login stored on disk, so it could push by other means. **The gate is the
+   human who reviews the branch before Approve (§4), never the deny list.**
+   `--setting-sources user` would drop the project's allow rules, and with them the
+   project's guard hooks (which fail open inside a worktree anyway, amendment A8); that
+   trade is the founder's and is not made here, except for a run that can reach the web
+   (`web`, `scrape`), which gets neither those shell allows nor any hook (A4).
 
 3. **The brief is the brain's context, cited.** Every run's stdin is: the task, the
    `get_context(task)` projection (rules, decisions, files — each line with its evidence
@@ -48,9 +59,11 @@ certification transparency log + quorum (ADR-0023/24), and `gh`/`GITHUB_TOKEN` s
    Certification is the merge — GitHub already records who approved. No new
    certification mechanism.
 
-5. **Money and time are capped at the boundary.** `--max-budget-usd` and a wall-clock
-   timeout are passed to / enforced around the process, defaulting low. A timed-out or
-   errored run is a *reported failure*, never a silent one.
+5. **Money is soft-capped and time hard-capped at the boundary.** `--max-budget-usd` is
+   passed to the process, and Claude Code checks it between turns, so one turn can take
+   a run over it; the report then says by how much. The wall-clock timeout is enforced
+   around the process and kills its whole tree. Both default low ($5, 30 minutes). A
+   timed-out or errored run is a *reported failure*, never a silent one.
 
 6. **Sign-in is the human's, once.** Bots never enter credentials. The teammate
    inherits what the human already signed into on this machine, as far as its tool
@@ -110,10 +123,10 @@ A1. **A run sends data to Anthropic, so teammates are for the founder's own data
       partner-data rule (no private partner data to any third-party LLM API) covers
       teammates exactly as it covers Gemini. Nothing detects partner data
       automatically; the rule is the founder's, written here and in CLAUDE.md.
-    - `run_task(..., brain_context=False)` puts *"Team context: withheld for this run"*
+    - `--no-brain-context` on `praxis bot do`, `watch` and `ui`
+      (`run_task(..., brain_context=False)`) puts *"Team context: withheld for this run"*
       in the brief instead of the brain's claims, for a repo that is fine to send when
-      the brain is not. It is a Python option only: no `praxis bot` flag or UI switch
-      sets it yet.
+      the brain is not. The task, and every file the run reads, still go to Anthropic.
     - The `claude` child's environment drops `GITHUB_TOKEN`, `GH_TOKEN`,
       `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` and every `*_TOKEN` / `*_SECRET` /
       `*_API_KEY`, so a run cannot read or echo the founder's keys. `claude` and `git`
@@ -132,12 +145,14 @@ A2. **The watch path never pushes; Approve is the only push praxis makes.**
     founder to run by hand, and an unwanted run is cleaned up with
     `git worktree remove --force <worktree>` then `git branch -D <branch>`.
     A mention counts only when `@praxis` starts a line (at most three spaces of indent)
-    outside a `>` quote and a fenced code block, and the handle is not followed by a word
-    character, `.` or `-`; a mid-sentence `thanks! @praxis do: x` is ignored. A Bot
+    outside a `>` quote, code (a fence or a backtick span) and an HTML comment, and the
+    handle is not followed by a word character, `.` or `-`; a mid-sentence
+    `thanks! @praxis do: x` is ignored. A Bot
     author never counts. `ask` answers only OWNER / MEMBER /
     COLLABORATOR (or `--allow-author` logins); `do:` runs only for OWNER or
-    `--allow-author` logins, and only when `--allow-tasks` is given. Everyone else is
-    skipped with a line on stderr. Reason: a `do:` from a stranger on a public repo
+    `--allow-author` logins, only when `--allow-tasks` is given, and never from a comment
+    edited after it was posted (GitHub reports the comment's author, not whoever with
+    write access edited it). Everyone else is skipped with a line on stderr. Reason: a `do:` from a stranger on a public repo
     would spend the founder's money and send the founder's files to Anthropic on
     someone else's word. The watcher keeps one state file per repo, written
     atomically, saves `seen` after each mention, takes its `since` cursor from before
@@ -146,19 +161,30 @@ A2. **The watch path never pushes; Approve is the only push praxis makes.**
 
 A3. **Approve never publishes more than the run.** `push_and_open_pr` first fetches
     `origin/<base>`. If the run's base commit is not on it, pushing the run branch would
-    publish the founder's own unpushed local commits too, so it refuses with the count
-    unless the founder approves with force. If the push succeeds and the PR call fails,
+    publish the founder's own unpushed local commits too, so it refuses with the count,
+    naming any files they touch under `PRIVATE_PATHS` (A4), unless the founder approves
+    with force. If the push succeeds and the PR call fails,
     the error says the branch *is* on origin (`PUSHED_NO_PR:`) and the run stays in
     review with no PR link: a half-published state is reported, never hidden.
 
 A4. **Tool profiles are read-only by default and deny by name.** `mcp` no longer means
     every connected server. It allows a read-only allowlist of documentation, search
     and reasoning servers (context7, exa, sequential-thinking, graft, AWS knowledge; the
-    list lives next to `PROFILES` in `teammate.py`). Every other connected server is
-    denied explicitly, not merely left out. Browser-driving servers (playwright,
-    chrome-devtools, claude-in-chrome, computer-use) and anything that can publish,
-    write or delete are never allowed by `mcp` or `ecc`. `ecc` = Skill + Agent +
-    TodoWrite + the `mcp` allowlist. This withdraws §6's *"the logged-in browser"*: a
+    list lives next to `PROFILES` in `teammate.py`); a server whose query leaves the
+    machine (docs, web search) also needs `web`. On **every** run, whatever its profiles,
+    every other listed server is denied explicitly, not merely left out, so an allow rule
+    in the founder's own settings cannot hand it to an unattended run; that includes the
+    claude.ai connectors (the founder's Gmail, Drive, …), which are also switched off in
+    the run's env. A run allowed no server gets `mcp__*` denied, so a failed discovery
+    fails closed. Browser-driving servers (playwright, chrome-devtools, claude-in-chrome,
+    computer-use) and anything that can publish, write or delete are never allowed by
+    `mcp` or `ecc`. `ecc` = Agent + TodoWrite + the `mcp` allowlist (no bare `Skill`: a
+    skill's own `allowed-tools` would step around the allowlist). A run with `web` or
+    `scrape` is also denied Read, Glob and Grep on `teammate.PRIVATE_PATHS` and every
+    git command, runs no hook and no Bash or PowerShell allow rule other than its own
+    that it would inherit from the founder's or the project's settings (the tracked
+    `Bash(node dist/cli.js:*)` of §2 among them), and its brief carries no claim cited
+    from a `PRIVATE_PATHS` file (ADR-0031 amendment B11). This withdraws §6's *"the logged-in browser"*: a
     headless run driving the founder's signed-in browser is exactly the unreviewed
     action the approval gate exists to stop. `NEVER_ALLOWED` also denies edits and
     writes to `.git/**`, `.claude/settings*.json` and `.github/workflows/**`, and every
@@ -175,20 +201,62 @@ A6. **Cancel, and failures that say what happened.** A `cancel` event kills the 
     the failure: `timeout`, `cancelled`, `usage_limit`, `budget`, `harness`,
     `claude_error`; `base_sha` records what the run branched from. `run_task` never
     raises once the worktree exists: a git error after the run becomes report text plus
-    `harness`, and the run is always recorded. `remove_worktree` (Discard) returns
-    whether both the worktree and the branch were removed, and the surface says so if
-    not.
+    `harness`, and the run is always recorded. `remove_worktree` (Discard) never raises
+    and returns whether both the worktree and the branch were removed; when
+    `git worktree remove` fails (a folder git no longer knows, a file held open) it
+    prunes the registration, deletes the folder and still deletes the branch. The
+    surface says so when something is left.
 
 A7. **The brain never ingests a worktree.** Teammate worktrees live under the repo's
     `.claude/worktrees/`. `praxis build --docs` now skips every nested git checkout
     (a `.git` file or folder below the root: teammate and Claude Code worktrees, clones,
     submodules), so an unreviewed branch never comes back as a cited "certified rule"
     in the next brief or a public reply, and never enters the attestation digest set.
-    `praxis build --code` (`code_archaeology`) has the same walk and is not fixed in
-    this slice.
+    `praxis build --code` (`code_archaeology`) walks with the same function
+    (`local_docs.iter_repo_files`), so a worktree's code comments are skipped the same way.
+
+A8. **Inside a worktree the repo's own hooks do not guard a run; the push is gated
+    instead.** A run's project directory is its worktree, whose `.claude/settings.json`
+    starts the guard hooks (faithcheck_gate, donor_guard, outreach_gate) with
+    `$CLAUDE_PROJECT_DIR/.venv/Scripts/python.exe`. A worktree has no `.venv` (it is
+    untracked), so each hook fails to start, and Claude Code treats a failing hook as
+    non-blocking: inside a run they fail open. A run's guards are its command line
+    (`NEVER_ALLOWED`, the profiles) and its env (A1), not the project's hooks. Nothing in
+    the harness stops a run from writing the files a hook command runs
+    (`.claude/hooks/`, `.claude/helpers/`); only `.claude/settings*.json` is denied. A
+    hook that then runs such a file runs code the bot wrote, which is §2 again. A run
+    with `web` or `scrape` runs no hook at all (A4).
+    - **Faithfulness is gated at the push.** When `praxis bot ui` has no `--gate`, the
+      repo carries `tests/test_conversation_faithfulness.py` and `<repo>/.venv` has a
+      python, Approve first runs that suite (`python -P -m pytest`) in the run's
+      worktree, with `PYTHONPATH=<worktree>/src` (so the branch is tested, not the main
+      checkout) and `scrubbed_env()` (no token, key or Claude login). Red blocks the
+      push and returns the suite's output. `--gate "<cmd>"` replaces it; `--gate ""`
+      turns it off. What the push then reads (every git config value the main clone
+      sees, `~/.ssh/config`, the branch's commit, replace refs and grafts) is compared
+      before and after any gate, and a change pushes nothing.
+    - The gate covers only what praxis pushes. A `kept` run (ADR-0031 B2) and a
+      `praxis bot do` / `watch` branch are never pushed by praxis, so never gated; the
+      founder's own `git push` of one runs whatever hooks the founder has.
+    - The gate executes code the bot wrote (tests, `conftest.py`) as the founder, with no
+      credentials in its env and a timeout. It is a check, not a sandbox.
+    - **It catches a branch that breaks faithfulness by mistake, not one written to pass
+      it.** It runs the branch's own copy of the suite (the path is relative and its cwd
+      is the worktree), and nothing in `NEVER_ALLOWED` stops a run editing that file or
+      adding a `conftest.py`. Running the main checkout's copy would not close this: the
+      suite imports the branch's code, and the branch decides what that code does. `-P`
+      keeps a `pytest.py` at the worktree root from running in pytest's place, but
+      `<worktree>/src` is first on `PYTHONPATH`, so a `src/pytest.py` still does, and a
+      `src/sitecustomize.py` runs before pytest and can exit 0. A branch steered to pass
+      the gate is caught by the founder reading its diff before Approve (§2, §4), never
+      by the gate.
 
 Enforcement: `tests/test_teammate.py` (env scrub, cancel, `error_kind`, `brain_context`,
-push refusal and `PUSHED_NO_PR:`, `remove_worktree`, profile allow/deny lists, the
-hooks-disabled commit), `tests/test_bot.py` (mention rules, author policy, no push on
-the watch path, footers), `tests/test_local_docs_faithfulness.py` (nested checkouts are
-not ingested or digested).
+push refusal and `PUSHED_NO_PR:`, `remove_worktree` and its fallback, profile allow/deny
+lists, the deny on every run, `PRIVATE_PATHS`, a web or scrape run's settings (no hook,
+no inherited shell allow) and brief, the hooks-disabled commit),
+`tests/test_bot.py` (mention rules, author policy, edited comments, no push on the watch
+path, footers), `tests/test_ui_server.py` (the default faithfulness gate, its `-P`, the
+push-inputs check),
+`tests/test_local_docs_faithfulness.py` and `tests/test_code_archaeology.py` (nested
+checkouts are not ingested or digested).

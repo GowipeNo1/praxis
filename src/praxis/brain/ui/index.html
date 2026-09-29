@@ -77,7 +77,9 @@ main{position:relative;display:flex;flex-direction:column;min-width:0;min-height
 .icon-btn:hover{background:var(--surface);color:var(--text);transform:scale(1.06)}
 .icon-btn svg{width:20px;height:20px}
 .who{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
-.who .t{font-weight:600}
+.who>div{min-width:0}
+.who .t{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#spend{flex:none}
 .who .j{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who.enter{animation:rise .4s var(--ease) both}
 .conn{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:52%}
@@ -88,6 +90,16 @@ main{position:relative;display:flex;flex-direction:column;min-width:0;min-height
 .chip.auth{border-color:rgba(245,197,66,.35)}
 .chip button{color:var(--warn);font-size:12px;padding:0}
 .chip.more{cursor:pointer}
+/* narrower than this, the tool chips fold into one so the bot's name keeps its room */
+.conn .sum{display:none}
+@media (max-width:1180px){.conn .full{display:none}.conn .sum{display:inline-flex}}
+/* wider too, while the name would still clip (fitHeader): fold, then drop the counts; the dot's color and the title keep them */
+.conn.fold .full{display:none}.conn.fold .sum{display:inline-flex}.conn.tight .sum .n{display:none}
+.banner{margin:10px 16px 0;padding:9px 14px;border:1px solid rgba(245,197,66,.45);border-radius:var(--r-sm);background:rgba(245,197,66,.06);font-size:13px;color:var(--text);animation:rise .4s var(--ease) both}
+.pause-all{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-top:6px;border-radius:12px;color:var(--muted);font-size:13px;transition:all .25s var(--ease)}
+.pause-all:hover{color:var(--text);background:var(--surface)}
+.pause-all.on{color:var(--warn)}
+.pause-all.on .dot{background:var(--warn)}
 
 .thread-wrap{flex:1;min-height:0;overflow:auto;padding:16px 16px 24px}
 .thread{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
@@ -157,6 +169,8 @@ main{position:relative;display:flex;flex-direction:column;min-width:0;min-height
 .sys button{color:var(--faint)}
 .check{position:absolute;right:14px;top:12px;width:22px;height:22px;border-radius:50%;background:var(--ok);color:var(--bg);display:grid;place-items:center;animation:pop .5s var(--spring) both}
 .note{color:var(--muted);font-size:12.5px;margin-top:6px}
+.note.bad{color:var(--bad)}
+.card pre.stat{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:var(--surface);font:12px/1.45 var(--mono);color:var(--muted);overflow:auto;max-height:220px}
 .refusal{border:1px solid var(--line);border-radius:var(--r-sm);padding:12px 14px;color:var(--muted);background:var(--bg-2);animation:rise .4s var(--ease) both}
 .refusal b{color:var(--text);font-weight:500}
 .signin{border:1px solid rgba(245,197,66,.45);border-radius:var(--r-sm);padding:12px 14px;color:var(--text);background:rgba(245,197,66,.06);margin-top:10px;animation:pop .45s var(--spring) both}
@@ -295,6 +309,7 @@ dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:var(--
     <div class="brand"><span class="mark" id="markside"></span>praxis <small>bots</small></div>
     <div class="roster" id="roster"></div>
     <button class="newbot" id="newbot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>New bot</button>
+    <button class="pause-all" id="pauseAll" hidden></button>
     <div class="side-foot" id="foot">local brain</div>
   </div></aside>
   <main>
@@ -304,6 +319,7 @@ dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:var(--
       <span class="chip ok" id="spend" hidden></span>
       <div class="conn" id="conn"><span class="chip"><span class="shimmer">Checking what's connected</span></span></div>
     </header>
+    <div class="banner" id="banner" role="status" hidden></div>
     <section class="thread-wrap" id="wrap"><div class="thread" id="thread"></div></section>
     <footer class="dock" id="dock">
       <div class="ask" id="ask">
@@ -335,6 +351,7 @@ dialog input:focus,dialog textarea:focus,dialog select:focus{border-color:var(--
     <label><input type="checkbox" value="ecc">skills + agents + MCP</label>
     <label><input type="checkbox" value="mcp">MCP only</label>
   </div>
+  <div class="inline" style="margin-top:12px"><label><input type="checkbox" id="bShips">Ships code: Approve pushes its branch and opens a PR</label></div>
   <div class="lbl" id="bColorsL">Color</div><div class="colors" id="bColors" role="group" aria-labelledby="bColorsL"></div>
   <div class="btns"><button class="btn primary" id="bSave">Create</button><button class="btn" id="bCancel">Cancel</button></div>
 </dialog>
@@ -377,6 +394,10 @@ let brainTurns = load('praxis.brain', []);
 function load(k, d){ try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }
 function save(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 const cardEls = {};
+const told = new Set();    // `${run id}:${status}` already announced: a redrawn thread never replays a toast or confetti
+const feeds = {};          // run id -> {status, events} from /api/runs/<id>: the list poll leaves every feed out
+const acting = new Set();  // run ids with a click of ours still in flight
+let pinned = true;         // the thread follows its bottom until the founder scrolls up to read, and again once back down
 
 // ── boot ───────────────────────────────────────────────────────────────
 async function boot(){
@@ -402,11 +423,27 @@ async function loadSpend(){
     const off = cap !== null && today >= cap;
     el.className = 'chip ' + (off ? 'bad' : cap !== null && today >= cap * .8 ? 'auth' : 'ok');
     el.innerHTML = `<span class="dot"></span>$${today.toFixed(2)}${cap === null ? '' : ` of ${usd(cap)}`} today${off ? ' · runs off' : ''}`;
-    el.title = `Spent today on your subscription: ${Object.entries(s.by_bot || {}).map(([b, v]) => `${b} $${v.toFixed(2)}`).join(', ') || 'nothing yet'}. ` +
-      `No new run starts at the cap. ${s.running || 0} of ${s.max_concurrent || 0} running.`;
+    el.title = `Spent today: ${Object.entries(s.by_bot || {}).map(([b, v]) => `${b} $${v.toFixed(2)}`).join(', ') || 'nothing yet'}. ` +
+      `No new run starts at the cap; a run whose cost is unknown counts as its budget. ${s.running || 0} of ${s.max_concurrent || 0} running.`;
     el.hidden = false;
-  } catch { el.hidden = true; }
+    renderPause(s);
+  } catch { el.hidden = true; renderPause(null); }
+  fitHeader();
 }
+function renderPause(s){
+  const b = $('pauseAll'), ban = $('banner'), until = (s && s.paused_until || 0) * 1000;
+  b.hidden = typeof (s || {}).routines_paused !== 'boolean';
+  if (!b.hidden) { b.classList.toggle('on', s.routines_paused); b.dataset.paused = s.routines_paused ? '1' : ''; b.innerHTML = `<span class="dot"></span>${s.routines_paused ? 'Routines paused · Resume' : 'Pause all routines'}`; }
+  ban.hidden = !(until > Date.now());
+  if (!ban.hidden) ban.textContent = `Paused: the Claude subscription hit its usage limit. Routines and queued runs wait until ${new Date(until).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}.`;
+}
+$('pauseAll').onclick = async () => {
+  const b = $('pauseAll'), paused = !b.dataset.paused; if (b.disabled) return;
+  b.disabled = true;
+  try { await post('/api/routines/pause', {paused}); await loadSpend(); toast(paused ? 'Routines paused: nothing starts on a schedule until you resume' : 'Routines resumed'); }
+  catch (e) { toast(e.message); }
+  finally { b.disabled = false; }
+};
 async function loadCatalog(){ catalog = await fetch('/api/catalog').then(r => r.json()); }
 async function refreshConnected(){
   try { connected = await fetch('/api/connected').then(r => r.json()); } catch { connected = null; }
@@ -414,13 +451,23 @@ async function refreshConnected(){
 }
 async function poll(){
   try {
-    const [list] = await Promise.all([fetch('/api/runs').then(r => r.json()), loadBots(), loadSpend()]);
-    runs = Object.fromEntries(list.map(r => [r.id, r]));
-    if (!loaded) { loaded = true; if (botBySlug(selected)) renderThread(); }
+    const [list] = await Promise.all([fetch('/api/runs?events=0').then(r => r.json()), loadBots(), loadSpend()]);
+    runs = Object.fromEntries(list.map(r => [r.id, {...r, events: (feeds[r.id] || {}).events || r.events || []}]));
+    if (!loaded) { loaded = true; list.forEach(r => told.add(`${r.id}:${r.status}`)); if (botBySlug(selected)) renderThread(); }
     renderRoster(); updateThread();
+    await loadFeeds();
   } catch {}
   const live = Object.values(runs).some(r => r.status === 'running' || r.status === 'queued');
   setTimeout(poll, live ? 2000 : 8000);
+}
+// the open thread's feeds, run by run: a live run's every poll, a finished one's once per status
+async function loadFeeds(){
+  const bot = botBySlug(selected); if (!bot) return;
+  const need = Object.values(runs).filter(r => r.bot === bot.name && (r.status === 'running' || r.status === 'queued' || (feeds[r.id] || {}).status !== r.status));
+  if (!need.length) return;
+  const got = await Promise.all(need.map(r => fetch(`/api/runs/${encodeURIComponent(r.id)}`).then(x => x.ok ? x.json() : null).catch(() => null)));
+  got.forEach(f => { if (f && f.id) { feeds[f.id] = {status: f.status, events: f.events || []}; runs[f.id] = f; } });
+  updateThread();
 }
 
 // ── roster ─────────────────────────────────────────────────────────────
@@ -466,15 +513,29 @@ function renderConn(){
   const team = connected.servers.filter(s => !s.personal);
   const ok = team.filter(s => s.status === 'connected'), auth = team.filter(s => s.status === 'needs_auth'), bad = team.filter(s => s.status === 'failed');
   const name = s => s.name.replace(/^plugin:[^:]+:/, '');
-  const chips = [`<button class="chip ok more" title="${esc(ok.map(name).join(', '))}"><span class="dot"></span>${ok.length} tools connected</button>`];
-  chips.push(connected.github_token ? `<span class="chip ok"><span class="dot"></span>GitHub</span>` : `<span class="chip auth" title="Set GITHUB_TOKEN and restart the UI so a bot can open PRs"><span class="dot"></span>GitHub · <button>sign in</button></span>`);
-  auth.forEach(s => chips.push(`<span class="chip auth" title="Needs authentication — sign in once, bots reuse it"><span class="dot"></span>${esc(name(s))} · <button>sign in</button></span>`));
-  if (bad.length) chips.push(`<span class="chip bad" title="${esc(bad.map(name).join(', '))}"><span class="dot"></span>${bad.length} failed</span>`);
+  const chips = [`<button class="chip full ok more" title="${esc(ok.map(name).join(', '))}"><span class="dot"></span>${ok.length} tools connected</button>`];
+  chips.push(connected.github_token ? `<span class="chip full ok"><span class="dot"></span>GitHub</span>` : `<span class="chip full auth" title="Set GITHUB_TOKEN and restart the UI so a bot can open PRs"><span class="dot"></span>GitHub · <button>sign in</button></span>`);
+  auth.forEach(s => chips.push(`<span class="chip full auth" title="Needs authentication — sign in once, bots reuse it"><span class="dot"></span>${esc(name(s))} · <button>sign in</button></span>`));
+  if (bad.length) chips.push(`<span class="chip full bad" title="${esc(bad.map(name).join(', '))}"><span class="dot"></span>${bad.length} failed</span>`);
+  const signIn = [...auth.map(name), ...(connected.github_token ? [] : ['GitHub'])];
+  chips.push(`<button class="chip sum ${bad.length ? 'bad' : signIn.length ? 'auth' : 'ok'}" title="${esc(`Connected: ${ok.map(name).join(', ') || 'nothing yet'}` +
+    (signIn.length ? ` · sign in: ${signIn.join(', ')}` : '') + (bad.length ? ` · failed: ${bad.map(name).join(', ')}` : ''))}"><span class="dot"></span>${ok.length} tools` +
+    `<span class="n">${signIn.length ? ` · ${signIn.length} to sign in` : ''}${bad.length ? ` · ${bad.length} failed` : ''}</span></button>`);
   el.innerHTML = chips.join('');
   [...el.children].forEach((c, i) => c.style.animationDelay = (i * 70) + 'ms');
   el.querySelectorAll('.chip.auth').forEach(c => c.onclick = () => toast(c.title));
   el.querySelector('.chip.more').onclick = () => toast('Connected: ' + (ok.map(name).join(', ') || 'nothing yet'));
+  el.querySelector('.chip.sum').onclick = e => toast(e.currentTarget.title);
+  fitHeader();
 }
+// the bot's name keeps its room: while it would clip, the tool chips fold into one, then that one drops its counts
+function fitHeader(){
+  const c = $('conn'), t = $('who').querySelector('.t'), clipped = () => t && t.scrollWidth > t.clientWidth;
+  c.classList.remove('fold', 'tight');
+  if (clipped()) c.classList.add('fold');
+  if (clipped()) c.classList.add('tight');
+}
+new ResizeObserver(() => fitHeader()).observe(document.querySelector('main'));  // a resize, or the sidebar opening or closing
 
 // ── selection + views ──────────────────────────────────────────────────
 function select(id){
@@ -486,15 +547,16 @@ function select(id){
     ? `<span class="explore-row" style="padding:0;background:none"><span class="ic">${SPARK}</span></span><div><div class="t">Explore bots</div><div class="j">ready-made jobs, one click to add to the team</div></div>`
     : bot ? `<span class="blob" style="--c:var(--${esc(bot.color)});${phase()}"></span><div style="min-width:0"><div class="t">${esc(bot.name)}</div><div class="j">${esc(bot.job)}</div></div>`
           : `<span class="blob brain">${MARK}</span><div><div class="t">Company brain</div><div class="j">${(brain.claims||0).toLocaleString()} claims · every answer cited · nothing leaves this machine</div></div>`;
+  fitHeader();
   $('dock').classList.toggle('hidden', selected === EXPLORE);
   $('modes').style.display = bot ? 'none' : '';
   $('teachBtn').style.display = bot ? '' : 'none';
   $('watchBtn').style.display = bot ? '' : 'none';
   $('q').placeholder = bot ? `Give ${bot.name} a task…` : 'What do you want to know?';
-  $('hint').textContent = bot ? 'Runs on your subscription in a fresh branch. Nothing is pushed until you approve it.' : '';
+  $('hint').textContent = bot ? 'Runs headless Claude Code in a fresh branch. Nothing is pushed until you approve it.' : '';
   const t = $('thread'); t.classList.remove('enter'); void t.offsetWidth; t.classList.add('enter'); t.classList.toggle('wide', selected === EXPLORE);
   if (selected === EXPLORE) renderExplore(); else renderThread();
-  renderWatch();
+  renderWatch(); loadFeeds();
   onInput(); if (selected !== EXPLORE) $('q').focus();
 }
 function renderThread(){
@@ -513,8 +575,9 @@ function updateThread(){
   renderMem(bot);
   for (const r of Object.values(runs).filter(r => r.bot === bot.name).sort((a, b) => a.queued.localeCompare(b.queued))) {
     if (cardEls[r.id]) updateRun(cardEls[r.id], bot, r);
-    else { $('thread').appendChild(runBlock(bot, r)); scroll(); }
+    else $('thread').appendChild(runBlock(bot, r));
   }
+  scrollIfPinned();  // a new run, tool call or card, or a finished run's feed arriving after the thread was drawn
 }
 // "I remember": every note the brief carries, re-drawn in place when a run teaches the bot something, each forgettable
 function renderMem(bot){
@@ -551,8 +614,9 @@ const TOOL = n => n.startsWith('mcp__') ? n.replace(/^mcp__(plugin_)?/, '').repl
   ({Bash: 'Terminal', Read: 'Files', Edit: 'Files', Write: 'Files', MultiEdit: 'Files', Glob: 'Files', Grep: 'Search', WebFetch: 'Web', WebSearch: 'Web', Skill: 'Skill', Agent: 'Agent', Task: 'Agent', TodoWrite: 'Plan'}[n] || n);
 const LABEL = {proposed: 'Suggested hand-off — waiting for you', queued: 'Waiting for my turn', running: 'Working in a fresh worktree', done: 'Done', review: 'Done — needs your review',
   failed: 'Run failed', shipped: 'Shipped', kept: 'Kept on a local branch', discarded: 'Discarded', cancelled: 'Stopped', interrupted: 'Interrupted — the UI stopped mid-run', dismissed: 'Dismissed'};
-const WHY = {usage_limit: 'Paused: subscription usage limit', daily_cap: "Not started: today's daily spend cap is reached", budget: "Stopped: hit this run's budget cap",
-  timeout: 'Stopped: ran out of time', cancelled: 'Stopped by you', harness: 'The harness hit an error — see the report', claude_error: 'Claude Code reported an error'};
+const WHY = {usage_limit: 'Paused: subscription usage limit', daily_cap: "Not started: today's daily spend cap is reached", budget: "Stopped: reached this run's soft budget",
+  timeout: 'Stopped: ran out of time', cancelled: 'Stopped by you', harness: 'The harness hit an error — see the report', claude_error: 'Claude Code reported an error',
+  billing: 'Not run: Claude Code would have billed an API key, not your subscription'};
 const CHECK = '<div class="check"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg></div>';
 function updateRun(wrap, bot, r){
   const body = wrap.querySelector('.msg.bot .body'), blob = wrap.querySelector('.msg.bot .blob');
@@ -572,7 +636,7 @@ function updateRun(wrap, bot, r){
   evs.forEach((e, i) => {
     const id = e.id || e.at || String(i); seen.add(id);  // by tool call, not position: the server drops the oldest past MAX_EVENTS
     let row = rows.get(id);
-    if (!row) { row = document.createElement('div'); row.className = 'ev'; row.dataset.id = id; row.innerHTML = `<i></i><b>${esc(TOOL(e.tool))}</b><span title="${esc(e.summary)}">→ ${esc(e.summary)}</span>`; feed.appendChild(row); if (r.status === 'running') scroll(); }
+    if (!row) { row = document.createElement('div'); row.className = 'ev'; row.dataset.id = id; row.innerHTML = `<i></i><b>${esc(TOOL(e.tool))}</b><span title="${esc(e.summary)}">→ ${esc(e.summary)}</span>`; feed.appendChild(row); }
     const pending = e.ok === null || e.ok === undefined;
     row.classList.toggle('live', live && pending); row.classList.toggle('ok', e.ok === true); row.classList.toggle('bad', e.ok === false);
     if (!pending) done++;
@@ -582,62 +646,101 @@ function updateRun(wrap, bot, r){
   if (live) {
     if (after.dataset.state !== 'live') {
       after.dataset.state = 'live';
-      after.innerHTML = `<div class="bar"><i></i></div><div class="note">headless Claude Code on your subscription · budget capped · it cannot push</div><div class="btns"><button class="btn danger" data-act="cancel">Stop</button></div><div class="err"></div>`;
+      after.innerHTML = `<div class="bar"><i></i></div><div class="note">headless Claude Code · soft budget · it cannot push</div><div class="btns"><button class="btn danger" data-act="cancel">Stop</button></div><div class="err"></div>`;
       bind(after, r, bot);
     }
     return;
   }
-  if (after.dataset.state === r.status) { after.querySelectorAll('.hand').forEach(h => { const st = (runs[h.dataset.kid] || {}).status; h.classList.toggle('live', st === 'running' || st === 'queued'); }); return; }
+  if (after.dataset.state === r.status) { after.querySelectorAll('.hand').forEach(h => { const st = (runs[h.dataset.kid] || {}).status; h.classList.toggle('live', st === 'running' || st === 'queued'); }); syncBusy(after, r); return; }
   after.dataset.state = r.status;
   let html = '';
-  if (r.result) html += `<div class="report">${md(res.report || '')}</div><div class="meta">${res.branch ? `<span>branch <b>${esc(res.branch)}</b></span>` : ''}<span class="${res.commits ? 'ok' : ''}"><b>${res.commits || 0}</b> commit${res.commits === 1 ? '' : 's'}</span><span><b>${res.turns || 0}</b> turns</span><span>$<b>${(res.cost_usd || 0).toFixed(2)}</b></span>${res.denials ? `<span class="bad"><b>${res.denials}</b> denied</span>` : ''}${(r.hops || 0) ? `<span>hop ${r.hops}</span>` : ''}</div>`;
+  if (r.result) html += `<div class="report">${md(res.report || '')}</div><div class="meta">${res.branch ? `<span>branch <b>${esc(res.branch)}</b></span>` : ''}<span class="${res.commits ? 'ok' : ''}"><b>${res.commits || 0}</b> commit${res.commits === 1 ? '' : 's'}</span><span><b>${res.turns || 0}</b> turns</span>${res.cost_known === false ? '<span>cost unknown</span>' : `<span>$<b>${(res.cost_usd || 0).toFixed(2)}</b></span>`}${bill(res)}${res.denials ? `<span class="bad"><b>${res.denials}</b> denied</span>` : ''}${(r.hops || 0) ? `<span>hop ${r.hops}</span>` : ''}</div>`;
+  if (r.after_error) html += `<div class="note bad">Memory and hand-offs from this run were not saved: ${esc(r.after_error)}</div>`;
   if (r.learned && r.learned.length) html += `<div class="mem"><span>Updated memory for <b>${esc(bot.name)}</b></span><ul>${r.learned.map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`;
   // a chip only for a hand-off the server proposed as a run; the others (no such bot, already open, past the limits) say so
   const kids = (r.handoff_runs || []).map(id => runs[id]).filter(Boolean);
   const loose = (r.handoffs || []).filter(h => !kids.some(k => k.bot.toLowerCase() === h.bot.toLowerCase() && k.task === h.task.trim()));
+  // a proposed run the server has since pruned is still in handoff_runs: as many gone as loose means every loose one was proposed
+  const gone = (r.handoff_runs || []).length - kids.length;
+  const fate = h => gone && gone >= loose.length ? 'proposed, and that run has since been cleared from the list'
+    : gone ? 'proposed and since cleared, or not proposed (already open, past the hand-off limits, or no such bot)'
+    : `not proposed: ${bots.some(b => b.name.toLowerCase() === h.bot.toLowerCase()) ? 'already open, or past the hand-off limits' : 'no bot by that name'}`;
   if (kids.length || loose.length) html += `<div>${kids.map(k => `<button class="hand" data-bot="${esc(slugFor(k.bot))}" data-kid="${esc(k.id)}"><span class="blob sm" style="--c:var(--${esc((bots.find(b => b.name === k.bot) || {}).color || 'teal')});width:16px;height:16px;${phase()}"></span>Suggested for ${esc(k.bot)} — ${esc(k.task)}</button>`).join('')}` +
-    `${loose.map(h => `<div class="note">Suggested for ${esc(h.bot)} — ${esc(h.task)} · not proposed: ${bots.some(b => b.name.toLowerCase() === h.bot.toLowerCase()) ? 'already open, or past the hand-off limits' : 'no bot by that name'}</div>`).join('')}</div>`;
-  const ships = r.ships !== false, tree = !!(res.branch || res.worktree);
+    `${loose.map(h => `<div class="note">Suggested for ${esc(h.bot)} — ${esc(h.task)} · ${fate(h)}</div>`).join('')}</div>`;
+  const ships = r.ships !== false, tree = !!(res.branch || res.worktree), held = res.held || [];
   const discard = text => tree ? `<button class="btn danger" data-act="discard">${text}</button>` : '';
-  if (r.status === 'review') html += `<div class="card review"><div class="ch"><span>${ships ? "Nothing goes out until you've had a look." : `${esc(bot.name)} keeps its work on this machine.`}</span><span>${esc(res.branch || '')}</span></div><div class="ct">${res.commits} commit${res.commits === 1 ? '' : 's'} on a local branch. ${ships ? 'Approve to push it and open the PR — that is the certification.' : 'Approve to keep the branch here — nothing is pushed.'}</div><div class="btns"><button class="btn primary" data-act="approve">${ships ? 'Looks good, ship it' : 'Looks good, keep it'}</button><button class="btn danger" data-act="discard">Discard</button><button class="btn" data-act="routine">Run this every week</button></div></div>`;
-  else if (r.status === 'proposed') html += `<div class="card review"><div class="ch"><span>${esc((runs[r.proposed_by] || {}).bot || 'A teammate')} suggested this for ${esc(bot.name)}</span></div><div class="ct">Start it? It runs on your subscription, in a fresh branch.</div><div class="btns"><button class="btn primary" data-act="start">Start</button><button class="btn" data-act="dismiss">Dismiss</button></div></div>`;
+  // in review with no commit: only files held back as secret-looking, and a ship could only be refused
+  const empty = ships && !res.commits;
+  if (r.status === 'review') html += `<div class="card review"><div class="ch"><span>${ships ? "Nothing goes out until you've had a look." : `${esc(bot.name)} keeps its work on this machine.`}</span><span>${esc(res.branch || '')}</span></div>` +
+    `<div class="ct">${empty ? `Nothing is committed on this branch, so there is nothing to ship. Commit the held-back files in <b>${esc(res.worktree || 'its worktree')}</b> yourself if they are safe and push it, or discard it.`
+      : `${res.commits} commit${res.commits === 1 ? '' : 's'} on a local branch. ${ships ? 'Approve pushes it and opens a PR; merging that PR is the certification.' : 'Approve to keep the branch here — nothing is pushed.'}`}</div>${r.diffstat ? `<pre class="stat">${esc(r.diffstat)}</pre>` : ''}` +
+    `${held.length ? `<div class="note bad">Held back because they look like secrets, and left uncommitted in the worktree${ships ? ' (Approve pushes only what is committed)' : ''}: ${held.map(esc).join(', ')}</div>` : ''}` +
+    `<div class="btns">${empty ? '' : `<button class="btn primary" data-act="approve">${ships ? 'Looks good, ship it' : 'Looks good, keep it'}</button>`}<button class="btn danger" data-act="discard">Discard</button><button class="btn" data-act="routine">Run this every week</button></div></div>`;
+  else if (r.status === 'proposed') html += `<div class="card review"><div class="ch"><span>${esc((runs[r.proposed_by] || {}).bot || 'A teammate')} suggested this for ${esc(bot.name)}</span></div><div class="ct">Start it? It runs headless Claude Code in a fresh branch.</div><div class="btns"><button class="btn primary" data-act="start">Start</button><button class="btn" data-act="dismiss">Dismiss</button></div></div>`;
   else if (r.status === 'shipped') html += `<div class="card">${CHECK}<div class="ch"><span>Shipped</span></div><div class="ct"><a href="${esc(r.pr_url)}" target="_blank" rel="noopener">${esc(r.pr_url || 'pull request opened')}</a></div></div>`;  // approving already removed the local copy
   else if (r.status === 'kept') html += `<div class="card">${CHECK}<div class="ch"><span>Kept</span></div><div class="ct">On the local branch <b>${esc(res.branch || '')}</b> — nothing was pushed.</div></div><div class="btns">${discard('Discard')}</div>`;
   else if (r.status === 'done') html += `<div class="btns"><button class="btn" data-act="routine">Run this every week</button><button class="btn" data-act="again">Do it again</button>${discard('Discard')}</div>`;
   else if (['failed', 'cancelled', 'interrupted'].includes(r.status)) html += `<div class="btns"><button class="btn" data-act="again">Try again</button>${discard('Discard branch')}</div>`;
-  after.innerHTML = html + `<div class="err"></div>`;
-  bind(after, r, bot);
+  after.innerHTML = html + `<div class="note held" hidden></div><div class="err"></div>`;
+  bind(after, r, bot); syncBusy(after, r);
   after.querySelectorAll('.hand').forEach(h => h.onclick = () => select(h.dataset.bot));
-  if (r.status === 'review' && wrap.dataset.told !== '1') { wrap.dataset.told = '1'; toast(`${bot.name} finished — needs your review`); }
-  if (r.status === 'shipped' && wrap.dataset.burst !== '1') { wrap.dataset.burst = '1'; burst(after.querySelector('.check') || after); }
-  scroll();
+  const news = !told.has(`${r.id}:${r.status}`); told.add(`${r.id}:${r.status}`);
+  if (news && r.status === 'review') toast(`${bot.name} finished — needs your review`);
+  if (news && r.status === 'shipped') burst(after.querySelector('.check') || after);
+}
+// what the run itself said it billed: 'none' is the subscription login; '' means claude never said
+const bill = res => !res.api_key_source ? '' : res.api_key_source === 'none' ? '<span>on your subscription</span>'
+  : `<span class="bad">${res.error_kind === 'billing' ? 'stopped: would bill' : 'billed to'} <b>${esc(res.api_key_source)}</b></span>`;
+// an approve or discard in flight (ours, or one a reloaded or second tab cannot see) holds both buttons
+function syncBusy(after, r){
+  after.querySelectorAll('[data-act=approve],[data-act=discard],[data-act=force]').forEach(b => b.disabled = !!r.busy || acting.has(r.id));
+  const n = after.querySelector('.held'); if (!n) return;
+  n.hidden = !r.busy; n.textContent = r.busy ? 'An approve or discard for this run is already under way; it may be pushing now.' : '';
 }
 function bind(after, r, bot){ after.querySelectorAll('[data-act]').forEach(b => b.onclick = ev => { ripple(b, ev); act(b.dataset.act, r, bot, after, b); }); }
-function show(bot, u){ if (!u || !u.id) return; runs[u.id] = u; if (cardEls[u.id]) updateRun(cardEls[u.id], bot, u); lastRosterKey = ''; renderRoster(); }
+function show(bot, u){ if (!u || !u.id) return; runs[u.id] = u; if (cardEls[u.id]) { updateRun(cardEls[u.id], bot, u); scrollIfPinned(); } lastRosterKey = ''; renderRoster(); }
+// the reply to our own approve or discard is built inside the claim that very click held, which ended with it
+const mine = u => ({...u, busy: false});
 async function act(kind, r, bot, after, btn){
   const every = kind === 'routine' ? prompt('How often? hourly, daily or weekly', 'weekly') : ''; if (kind === 'routine' && !every) return;
-  const err = after.querySelector('.err'), btns = [...after.querySelectorAll('button')];
+  const btns = [...after.querySelectorAll('button')];
   btns.forEach(b => b.disabled = true);  // one click, one request: these start paid runs and push code
-  if (err) err.innerHTML = '';
+  acting.add(r.id); after.querySelector('.err')?.replaceChildren();
   try {
-    if (kind === 'approve' || kind === 'force') { const u = await post(`/api/runs/${r.id}/approve`, kind === 'force' ? {force: true} : {}); show(bot, u); toast(u.status === 'kept' ? 'Kept on a local branch — nothing pushed' : 'Pushed and PR opened'); }
-    else if (['discard', 'cancel', 'start', 'dismiss'].includes(kind)) { if (kind === 'cancel') btn.textContent = 'Stopping…'; show(bot, await post(`/api/runs/${r.id}/${kind}`)); }
+    if (kind === 'approve' || kind === 'force') { const u = await post(`/api/runs/${r.id}/approve`, kind === 'force' ? {force: true} : {}); show(bot, mine(u)); toast(u.status === 'kept' ? 'Kept on a local branch — nothing pushed' : 'Pushed and PR opened'); }
+    else if (kind === 'discard') show(bot, mine(await post(`/api/runs/${r.id}/discard`)));
+    else if (['cancel', 'start', 'dismiss'].includes(kind)) { if (kind === 'cancel') btn.textContent = 'Stopping…'; show(bot, await post(`/api/runs/${r.id}/${kind}`)); }
     else if (kind === 'routine') { await post('/api/routines', {bot: bot.name, task: r.task, every: every.trim().toLowerCase()}); await loadRoutines(); toast(`Created routine — ${every}`); renderThread(); }
     else if (kind === 'again') { const n = await post('/api/do', {task: r.task, bot: bot.name}); btn.replaceWith(el('span', 'note', 'Started — see below')); btns.forEach(b => b.disabled = false); runs[n.id] = n; $('thread').appendChild(runBlock(bot, n)); scroll(); lastRosterKey = ''; renderRoster(); }
   } catch (e) {
     btns.forEach(b => b.disabled = false); if (kind === 'cancel') btn.textContent = 'Stop';
-    // only a 4xx is a refusal before anything happened; a 5xx or a dropped connection may have pushed
-    const sub = e.status >= 400 && e.status < 500 ? "I'll wait — nothing has left this machine." : e.status === 502 ? '' : 'The UI server did not answer cleanly — check its terminal before trying again.';
+    // a refusal can mean another tab got there first (it shipped, kept or discarded it): the card shows what the server holds now
+    const f = e.status >= 400 && e.status < 500 && ['approve', 'force', 'discard'].includes(kind)
+      ? await fetch(`/api/runs/${encodeURIComponent(r.id)}`).then(x => x.ok ? x.json() : null).catch(() => null) : null;
+    if (f && f.id && f.status !== r.status) { show(bot, f); return toast(e.message); }
+    if (f && f.id) runs[f.id] = f;
+    if (e.status === 409) runs[r.id] = {...(runs[r.id] || r), busy: true};  // another approve or discard holds this run
+    // only a 4xx is a refusal before anything happened; a 5xx, a dropped connection or a click already in flight may have
+    // pushed, and so may a failed push: git can lose the connection after origin took the branch
+    const sub = (runs[r.id] || r).busy ? 'Wait for that one to finish; it may be pushing now.'
+      : /git push failed/i.test(e.message) ? 'The push may have reached origin before it failed. Check for the branch on GitHub before approving again.'
+      : e.status >= 400 && e.status < 500 ? "I'll wait — nothing has left this machine." : e.status === 502 ? '' : 'The UI server did not answer cleanly — check its terminal before trying again.';
+    const err = after.querySelector('.err');
     if (!err) return toast(e.message);
     err.innerHTML = `<div class="signin">${esc(e.message)}${sub ? `<small>${sub}</small>` : ''}</div>`;
     if (kind === 'approve' && e.status === 400 && /with force/i.test(e.message)) {
       err.insertAdjacentHTML('beforeend', `<div class="btns"><button class="btn danger" data-act="force">Push those commits too</button></div>`);
       err.querySelector('[data-act=force]').onclick = ev => { ripple(ev.currentTarget, ev); act('force', r, bot, after, ev.currentTarget); };
     }
-  }
+  } finally { acting.delete(r.id); syncBusy(cardEls[r.id]?.querySelector('.after') || after, runs[r.id] || r); }  // a redrawn thread has a new card
 }
 function elapsed(r){ if (!r.started) return ''; const s = Math.max(0, Math.floor((Date.now() - Date.parse(r.started)) / 1000)); return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's'; }
-function scroll(){ const c = $('wrap'); requestAnimationFrame(() => c.scrollTo({top: c.scrollHeight, behavior: reduced ? 'auto' : 'smooth'})); }
+function scroll(){ pinned = true; const c = $('wrap'); requestAnimationFrame(() => c.scrollTo({top: c.scrollHeight, behavior: reduced ? 'auto' : 'smooth'})); }
+const atBottom = () => { const c = $('wrap'); return c.scrollHeight - c.scrollTop - c.clientHeight < 80; };
+function scrollIfPinned(){ if (pinned) scroll(); }  // the founder scrolled up to read: a new tool call leaves them there
+// only moving up unpins: our own smooth scroll only moves down, and content arriving under it moves nothing
+let lastTop = 0;
+$('wrap').addEventListener('scroll', () => { const top = $('wrap').scrollTop; if (top < lastTop - 1 || atBottom()) pinned = atBottom(); lastTop = top; }, {passive: true});
 function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('on'), 3200); }
 function ripple(btn, ev){
   if (reduced) return;
@@ -669,7 +772,7 @@ function md(s){
 
 // ── explore gallery ────────────────────────────────────────────────────
 async function renderExplore(){
-  const t = $('thread'); t.innerHTML = `<div class="hero"><h1>Give each bot a job</h1><p>Ready-made teammates for a one-person company. Each one runs on your subscription, in a fresh branch, and leaves you a review list. Nothing is sent, filed or published without you.</p></div>`;
+  const t = $('thread'); t.innerHTML = `<div class="hero"><h1>Give each bot a job</h1><p>Ready-made teammates for a one-person company. Each one works in a fresh branch and leaves you a review list. Nothing is sent, filed or published without you.</p></div>`;
   if (!catalog) { const s = document.createElement('div'); s.className = 'skeleton'; s.style.width = '40%'; t.appendChild(s); await loadCatalog(); if (selected !== EXPLORE) return; t.lastChild.remove(); }
   const tabs = document.createElement('div'); tabs.className = 'tabs';
   tabs.innerHTML = ['All', ...catalog.categories].map(c => `<button class="tab ${c === category ? 'on' : ''}" data-c="${esc(c)}">${esc(c)}</button>`).join('');
@@ -739,7 +842,7 @@ async function send(){
 
 // ── teach ──────────────────────────────────────────────────────────────
 // the dialog owns its bot: the roster can change while it opens, the playbook still goes to the bot it names
-let teachBot = '', autoName = '', openSeq = 0, pickSeq = 0;
+let teachBot = '', autoName = '', openSeq = 0, pickSeq = 0, picked = {};
 const SCRATCH = '<option value="">— start from scratch —</option>';
 async function openTeach(bot, name = '', steps = [], note = ''){
   const seq = ++openSeq; pickSeq++; teachBot = bot.name;
@@ -749,7 +852,8 @@ async function openTeach(bot, name = '', steps = [], note = ''){
   try {
     const sessions = await fetch('/api/sessions?limit=12').then(r => r.json());
     if (seq !== openSeq) return;  // closed and reopened meanwhile: the newer dialog fills its own list
-    sel.innerHTML = SCRATCH + sessions.map(s => `<option value="${esc(s.id)}">${esc(s.project)} · ${esc((s.first_prompt || '(no prompt)').slice(0, 70))} · ${s.actions} actions</option>`).join('');
+    picked = Object.fromEntries(sessions.map(s => [s.id, s]));
+    sel.innerHTML = SCRATCH + sessions.map(s => `<option value="${esc(s.id)}">${esc(s.project)} · ${esc((s.first_prompt || '(no prompt)').slice(0, 70))} · ${s.actions} actions${s.truncated ? ' · partial transcript' : ''}</option>`).join('');
   } catch {}
 }
 $('teachBtn').onclick = () => { const bot = botBySlug(selected); if (bot) openTeach(bot); };
@@ -762,7 +866,7 @@ $('tFrom').onchange = async e => {
     const out = await fetch(`/api/sessions/${encodeURIComponent(id)}/playbook`).then(r => r.json());
     if (seq !== pickSeq) return;  // a later pick already answered
     if (out.error) throw new Error(out.error);
-    fill(out.name, out.steps, `From that session · ${out.sessions[0].actions} actions. Edit anything before teaching.`);
+    fill(out.name, out.steps, `From that session · ${out.sessions[0].actions} actions${(picked[id] || {}).truncated ? ' · only the last part of its transcript was read, so earlier steps are missing' : ''}. Edit anything before teaching.`);
   } catch (err) { if (seq === pickSeq) toast(err.message); }
 };
 
@@ -894,13 +998,13 @@ async function typewrite(elm, text){
 let pickedColor = 'teal';
 $('bColors').innerHTML = COLORS.map(c => `<button type="button" class="blob ${c === 'teal' ? 'on' : ''}" data-c="${c}" style="--c:var(--${c})" aria-label="${c}" aria-pressed="${c === 'teal'}"></button>`).join('');
 $('bColors').onclick = e => { const b = e.target.closest('.blob'); if (!b) return; pickedColor = b.dataset.c; $('bColors').querySelectorAll('.blob').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); };
-$('newbot').onclick = () => { $('bName').value = ''; $('bJob').value = ''; $('dlg').showModal(); $('bName').focus(); };
+$('newbot').onclick = () => { $('bName').value = ''; $('bJob').value = ''; $('bShips').checked = false; $('dlg').showModal(); $('bName').focus(); };
 $('bCancel').onclick = () => $('dlg').close();
 $('bSave').onclick = async () => {
   const btn = $('bSave'); if (btn.disabled) return;
   const profiles = [...$('bProfiles').querySelectorAll('input:checked')].map(i => i.value);
   btn.disabled = true;  // one click, one bot
-  try { const b = await post('/api/bots', {name: $('bName').value, job: $('bJob').value, profiles, color: pickedColor}); $('dlg').close(); await loadBots(); catalog = null; select(slugFor(b.name)); toast(`${b.name} is on the team`); }
+  try { const b = await post('/api/bots', {name: $('bName').value, job: $('bJob').value, profiles, color: pickedColor, ships: $('bShips').checked}); $('dlg').close(); await loadBots(); catalog = null; select(slugFor(b.name)); toast(`${b.name} is on the team`); }
   catch (e) { toast(e.message); }
   finally { btn.disabled = false; }
 };

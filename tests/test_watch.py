@@ -255,3 +255,34 @@ def test_recent_bot_transcripts_never_crowd_the_founders_sessions_out(tmp_path, 
     monkeypatch.setattr(watch, "SCAN_MAX", 5)
     assert watch.list_sessions(root=tmp_path, limit=15, exclude_cwd_markers=markers) == []
     assert "stopped after 5 transcripts" in capsys.readouterr().err  # the bound is said, not silent
+
+
+# ── third pass (B-81 and the worktree-marker regression) ────────────────────────
+def test_a_timestamp_without_an_offset_is_utc_and_never_breaks_a_watch_window(tmp_path):
+    naive = [json.dumps({"type": "user", "timestamp": "2026-09-26T10:05:00", "cwd": r"F:\Desktop\acme",
+                         "message": {"role": "user", "content": "Ship the changelog"}}),
+             json.dumps({"type": "user", "timestamp": "2026-09-26T09:00:00.000", "cwd": r"F:\Desktop\acme",
+                         "message": {"role": "user", "content": "before the window"}})]
+    path = _write_session(tmp_path, "F--Desktop-acme", "abcdffff-0000-0000-0000-000000000030", naive)
+    s = watch.parse_session(path, since=T0)  # an aware `since` against naive entries used to raise TypeError
+    assert s["prompts"] == ["Ship the changelog"] and s["started"] == "2026-09-26T10:05:00+00:00"
+
+
+def test_only_run_task_worktrees_are_bot_runs_not_the_founders_own_praxis_worktrees(tmp_path):
+    def session(sid, cwd, age_s):
+        line = json.dumps({"type": "user", "timestamp": T0.isoformat(), "cwd": cwd,
+                           "message": {"role": "user", "content": f"work in {cwd}"}})
+        path = _write_session(tmp_path, "p-" + sid[:8], sid, [line])
+        os.utime(path, (path.stat().st_mtime - age_s, path.stat().st_mtime - age_s))
+        return sid
+
+    wt = "F:\\Desktop\\acme\\.claude\\worktrees\\"
+    founder_wt = session("abcd0001-0000-0000-0000-000000000031", wt + "praxis-bot-ui-polish-3f2a1b", 60)
+    founder = session("abcd0002-0000-0000-0000-000000000032", r"F:\Desktop\acme", 120)
+    for i in range(3):  # newer bot runs, in run_task's exact folder shape (old names had no hex suffix)
+        session(f"abcd01{i:02d}-0000-0000-0000-000000000033", wt + f"praxis-weekly-report-2026092{i}-100000-a1b2c{i}", 0)
+    session("abcd0199-0000-0000-0000-000000000034", wt + r"praxis-fix-ci-20260926-101500\src", 0)
+    listed = watch.list_sessions(root=tmp_path, limit=2, exclude_cwd_markers=(watch.BOT_WORKTREE_RE,))
+    assert [s["id"] for s in listed] == [founder_wt, founder]  # exclusion runs before the limit
+    by_substring = watch.list_sessions(root=tmp_path, limit=2, exclude_cwd_markers=(r"\.claude\worktrees\praxis-",))
+    assert [s["id"] for s in by_substring] == [founder]  # a plain string is still a substring of the normalised cwd

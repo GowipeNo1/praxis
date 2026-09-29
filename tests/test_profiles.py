@@ -1,5 +1,7 @@
 """Tool profiles: what a headless run may use without asking, discovered from this machine."""
 import json
+import os
+import subprocess
 import sys
 import textwrap
 
@@ -76,11 +78,75 @@ def test_ecc_profile_is_agents_todos_plus_the_read_only_servers_and_never_a_bare
     assert "mcp__plugin_everything-claude-code_github" in deny and "mcp__plugin_everything-claude-code_exa" in deny
 
 
+PRIVATE_READS = {f"{tool}({path})" for path in tm.PRIVATE_PATHS for tool in ("Read", "Glob", "Grep")}
+
+
+@pytest.mark.parametrize("profiles", [["web"], ["scrape"], ["web", "scrape", "ecc"]])
+def test_a_run_that_can_reach_the_web_may_not_read_private_folders_nor_run_git(profiles):
+    """A page it reads can carry instructions and its next fetch can carry what it read. git prints any file
+    (`git diff --no-index`, `git log -p`), so such a run runs none; the harness commits what it leaves."""
+    allow, deny = tm.expand_tools(profiles, mcp_list_output="")
+    assert "Read(finance/**)" in deny and "Glob(accounts/**)" in deny and "Grep(**/.env*)" in deny
+    assert set(deny) == PRIVATE_READS | set(tm.DEFAULT_ALLOWED)
+
+
 def test_web_and_scrape_profiles_are_static_and_unknown_names_refuse():
     allow, deny = tm.expand_tools(["web", "scrape"], mcp_list_output="")
-    assert "WebFetch" in allow and "Bash(praxis scrape*)" in allow and deny == []
+    assert "WebFetch" in allow and "Bash(praxis scrape*)" in allow and not set(allow) & set(deny)
+    assert tm.expand_tools(["mcp", "ecc"], mcp_list_output="")[1] == []  # no web: its reads and git stay
     with pytest.raises(ValueError, match="unknown profile"):
         tm.expand_tools(["firehose"], mcp_list_output="")
+
+
+@pytest.mark.parametrize("rule", [r for r in tm.PROFILES["scrape"] if "praxis.main" in r])
+def test_a_scrape_rule_never_runs_a_praxis_the_run_wrote(rule, tmp_path):
+    """`python -m` puts the current directory (the run's worktree) first on sys.path, and a relative interpreter path
+    follows a `cd`: either way a `praxis/` package or a `python.exe` the run wrote would run in place of the real one."""
+    marker = tmp_path / "planted-code-ran"
+    (tmp_path / "praxis").mkdir()
+    (tmp_path / "praxis" / "__init__.py").write_text(f"open(r'{marker}', 'w').close()\n", encoding="utf-8")
+    (tmp_path / "praxis" / "main.py").write_text("", encoding="utf-8")
+    argv = rule[len("Bash("):-len("*)")].split()
+    assert os.path.isabs(argv[0]), rule
+    subprocess.run([*argv, "--help"], cwd=tmp_path, capture_output=True, timeout=120)
+    assert not marker.exists(), rule
+
+
+@pytest.mark.parametrize("profiles", [[], ["web"], ["scrape"]])
+def test_every_run_denies_every_listed_server_it_is_not_allowed(profiles):
+    """Not only mcp/ecc runs: an allow rule in the founder's own settings must not reach any unattended run."""
+    allow, deny = tm.expand_tools(profiles, mcp_list_output=MANY)
+    assert not [a for a in allow if a.startswith("mcp__")]
+    for server in ("mcp__plugin_everything-claude-code_playwright", "mcp__plugin_everything-claude-code_github",
+                   "mcp__praxis-company-brain", "mcp__eldrion-intelligence-core", "mcp__claude_ai_Google_Drive",
+                   *LOCAL, *REMOTE):
+        assert server in deny, server
+
+
+def _planted_claude(tmp_path, monkeypatch, listing):
+    """A `claude` that only prints `listing` and counts its calls. PATH holds nothing else, so the real one never runs."""
+    bin_dir, count = tmp_path / "bin", tmp_path / "calls"
+    bin_dir.mkdir()
+    if os.name == "nt":
+        (bin_dir / "claude.cmd").write_text(f'@echo off\r\necho x>>"{count}"\r\necho {listing}\r\n', encoding="utf-8")
+    else:
+        script = bin_dir / "claude"
+        script.write_text(f"#!/bin/sh\necho x >> '{count}'\necho '{listing}'\n", encoding="utf-8")
+        script.chmod(0o755)
+    monkeypatch.setenv("PATH", str(bin_dir))
+    monkeypatch.setattr(tm, "_MCP_LIST", [])
+    return count
+
+
+def test_claude_mcp_list_runs_once_a_minute_however_many_runs_start(tmp_path, monkeypatch):
+    """`claude mcp list` starts every server to check it: every run lists, but they share one listing for a minute."""
+    calls = _planted_claude(tmp_path, monkeypatch, "graft: npx graft - Connected")
+    for _ in range(3):
+        assert tm.expand_tools([])[1] == ["mcp__graft"]
+    assert calls.read_text().split() == ["x"]
+    monkeypatch.setattr(tm, "MCP_LIST_TTL_S", 0)
+    tm.expand_tools([])
+    assert calls.read_text().split() == ["x", "x"]
 
 
 def test_the_brief_tells_the_run_exactly_what_it_may_use():

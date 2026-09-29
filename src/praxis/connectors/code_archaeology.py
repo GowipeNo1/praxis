@@ -41,12 +41,11 @@ from typing import Iterator, List, Tuple
 
 from praxis.contracts.chunk_contract import ChunkContract
 from praxis.contracts.document_contract import DocumentContract
+from praxis.connectors.local_docs import iter_repo_files
 
 LANGUAGE = "conversation"
 _NS = uuid.NAMESPACE_URL
 _CODE_GLOBS = ("*.py",)
-_SKIP_DIRS = {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache",
-              "dist", "build", ".ruff_cache", "site-packages"}
 
 _MARKERS = ("todo", "fixme", "hack", "xxx", "warning", "note", "ponytail")
 _MARKER_RE = re.compile(r"\b(?:" + "|".join(_MARKERS) + r")\b", re.IGNORECASE)
@@ -76,13 +75,9 @@ def _chunk_id(workspace: str, repo: str, path: str, index: int) -> str:
 
 
 def _iter_code_files(root: Path) -> Iterator[Path]:
-    for path in sorted(root.rglob("*")):
-        if not path.is_file():
-            continue
-        if any(part in _SKIP_DIRS for part in path.relative_to(root).parts):
-            continue
-        if path.suffix.lower() == ".py":
-            yield path
+    """This repo's own `.py` files: local_docs' walker, so vendor dirs and nested
+    checkouts (bot/Claude Code worktrees under .claude/worktrees, clones) are pruned."""
+    return iter_repo_files(root, (".py",))
 
 
 def _strip_marker(line: str) -> str:

@@ -17,7 +17,7 @@ import os
 import re
 import sys
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Optional, Set, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 from praxis.connectors.redact import redact
 
@@ -25,6 +25,9 @@ MAX_STEPS = 40
 MAX_LINES = 20000  # the LAST lines of a transcript are read: a watch window sits at its end
 SCAN_MAX = 200  # transcripts opened per listing, bot runs and empty ones included
 MTIME_SLACK = datetime.timedelta(seconds=2)  # NTFS mtime can trail a now() taken just before the write
+# run_task's worktree, in a cwd normalised by _norm_path: praxis-<task slug>-<UTC stamp>[-<6 hex>]. Only that exact
+# shape is a bot run; the founder's own Claude Code worktree named praxis-something is still the founder's work.
+BOT_WORKTREE_RE = re.compile(r"/\.claude/worktrees/praxis-[a-z0-9-]*-\d{8}-\d{6}(-[0-9a-f]{6})?(/|$)")
 _NOISE = re.compile(
     r"^\s*(ls|dir|cat|head|tail|less|grep|rg|find|pwd|echo|which|where|type|wc|tree|stat|file|env|printenv|"
     r"sed -n|git (status|log|diff|show|branch|remote|rev-parse|worktree list)|cd|"
@@ -63,9 +66,10 @@ def _ts(value: Any) -> Optional[datetime.datetime]:
     if not isinstance(value, str) or not value:
         return None
     try:
-        return datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
+        when = datetime.datetime.fromisoformat(value.replace("Z", "+00:00"))
     except ValueError:
         return None
+    return when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)  # no offset: UTC, never naive
 
 
 def _text_of(content: Any) -> str:
@@ -230,14 +234,14 @@ def distill(sessions: Iterable[Dict[str, Any]], *, max_steps: int = MAX_STEPS) -
 
 def list_sessions(*, limit: int = 15, exclude_ids: Set[str] = frozenset(), root: Optional[Path] = None,
                   modified_since: Optional[datetime.datetime] = None,
-                  exclude_cwd_markers: Iterable[str] = ()) -> List[Dict[str, Any]]:
+                  exclude_cwd_markers: Iterable[Union[str, re.Pattern]] = ()) -> List[Dict[str, Any]]:
     """Recent transcripts, newest first, with their first prompt and how many working steps they hold.
 
-    A session whose cwd (slashes normalised, lowercased) contains one of
-    `exclude_cwd_markers` is left out: the server passes the bot-run worktree marker, so a
-    bot's own session is never offered as the founder's workflow."""
+    A session whose cwd (slashes normalised, lowercased) contains a string marker, or matches
+    a compiled one (re.search), is left out: the server passes BOT_WORKTREE_RE, so a bot's
+    own session is never offered as the founder's workflow."""
     root = root or transcripts_dir()
-    markers = [_norm_path(m) for m in exclude_cwd_markers]
+    markers = [m if isinstance(m, re.Pattern) else re.compile(re.escape(_norm_path(m))) for m in exclude_cwd_markers]
     if not root.exists():
         return []
     files = []
@@ -263,7 +267,7 @@ def list_sessions(*, limit: int = 15, exclude_ids: Set[str] = frozenset(), root:
         s = parse_session(path)
         if not s["prompts"] and not s["steps"]:
             continue
-        if markers and any(m in _norm_path(s["cwd"]) for m in markers):
+        if markers and any(m.search(_norm_path(s["cwd"])) for m in markers):
             continue
         out.append({
             "id": s["id"], "project": Path(s["cwd"]).name if s["cwd"] else path.parent.name,

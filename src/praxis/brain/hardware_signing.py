@@ -260,7 +260,7 @@ def verify_signature(
     except ImportError as exc:  # pragma: no cover - depends on install extras
         raise SignatureError(
             "this skill carries a hardware-key signature but the `hardware` extra is not "
-            "installed — install praxis[hardware] to verify it (refusing to skip the check)"
+            "installed — install `praxis-core[hardware]` to verify it (refusing to skip the check)"
         ) from exc
     try:
         cose = CoseKey.parse(cbor.decode(public_key))

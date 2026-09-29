@@ -4,7 +4,7 @@ Python chunks are parsed with the stdlib `ast` (zero deps) to emit real structur
 `imports`, `inherits`, `calls`, and `contains` (defines) claims. If a chunk is a
 partial slice that won't parse, or the language isn't Python, it falls back to the
 original single-line declaration regex. Other languages get richer extraction from
-the optional TreeSitterCompiler when `praxis[code]` is installed.
+the optional TreeSitterCompiler when `praxis-core[code]` is installed.
 
 ponytail: `ast` needs a syntactically complete unit — a mid-block chunk raises and
 degrades to the regex. Call edges are name-based (no scope resolution), hence 0.9.

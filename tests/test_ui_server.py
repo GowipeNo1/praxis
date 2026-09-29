@@ -3,12 +3,14 @@ import contextlib
 import datetime
 import http.client
 import json
+import os
 import re
 import subprocess
 import sys
 import threading
 import time
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -151,13 +153,15 @@ def test_hand_offs_are_deduped_capped_and_only_to_bots_that_exist(server, tmp_pa
         calls.append(task)
         return tm.RunResult(ok=True, bot=kw["bot"], report=(
             "## Hand-offs\n- @Researcher: a\n- @Researcher: a\n- @Nobody: x\n- @Researcher: b\n"
-            "- @Chief of Staff: c\n- @Engineer: d\n") if task == "root" else "ok")
+            "- @chief-of-staff: c\n- @Engineer: d\n") if task == "root" else "ok")
 
     state = ui_server.UIState(server, repo_path=tmp_path, runner=runner, state_dir=tmp_path)
     root = _wait(state, state.start_run("root", bot="Engineer")["id"])
     proposed = [state.get_run(i) for i in root["handoff_runs"]]
     assert [(p["bot"], p["task"], p["status"]) for p in proposed] == [
         ("Researcher", "a", "proposed"), ("Researcher", "b", "proposed"), ("Chief of Staff", "c", "proposed")]
+    # a hand-off addressed by slug is listed under the bot's name, so the page matches it to the run it proposed
+    assert {"bot": "Chief of Staff", "task": "c"} in root["handoffs"] and {"bot": "Nobody", "task": "x"} in root["handoffs"]
     assert state.dismiss(proposed[0]["id"])["status"] == "dismissed"
     with pytest.raises(ValueError, match="only a proposed run"):
         state.start_proposed(proposed[0]["id"])
@@ -229,6 +233,8 @@ def test_connected_spawns_one_mcp_list_however_many_ask_at_once(server, tmp_path
 
     monkeypatch.setattr(ui_server.subprocess, "run", slow_run)
     monkeypatch.setattr(ui_server, "local_models", lambda: [])
+    which = tm.which  # a claude on PATH or not, this machine's never runs: subprocess.run is the fake above
+    monkeypatch.setattr(tm, "which", lambda name: "claude.exe" if name == "claude" else which(name))
     state = ui_server.UIState(server, state_dir=tmp_path)
     threads = [threading.Thread(target=state.connected) for _ in range(8)]
     for t in threads:
@@ -688,7 +694,8 @@ def test_bots_routines_spend_and_connected_over_http(live):
     assert status == 201 and json.loads(data)["every"] == "weekly"
     status, data = _req(live, "GET", "/api/spend")
     assert status == 200 and json.loads(data) == {"today_usd": 0, "by_bot": {}, "daily_cap_usd": 20.0,
-                                                  "max_concurrent": 2, "running": 0}
+                                                  "max_concurrent": 2, "running": 0, "routines_paused": False,
+                                                  "paused_until": None}
     status, data = _req(live, "GET", "/api/connected")
     assert status == 200 and json.loads(data)["servers"][0]["status"] == "connected"
     status, page = _req(live, "GET", "/")
@@ -824,15 +831,28 @@ def test_the_gate_never_runs_a_program_the_run_committed_to_its_worktree(server,
         state.approve(run["id"])
 
 
-def test_a_repo_that_carries_the_faithfulness_suite_is_gated_on_it_by_default(server, tmp_path):
+def test_a_repo_that_carries_the_faithfulness_suite_is_gated_on_it_by_default(server, tmp_path, monkeypatch):
     assert ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path).gate_cmd is None
     suite = tmp_path / "tests" / "test_conversation_faithfulness.py"
     suite.parent.mkdir()
     suite.write_text("", encoding="utf-8")
+    assert ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path).gate_cmd is None  # no .venv to run it with
+    python = tmp_path / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    python.parent.mkdir(parents=True)
+    if os.name == "nt":  # a stand-in interpreter that fails whatever it is asked: the suite is red
+        python.write_bytes((Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "whoami.exe").read_bytes())
+    else:
+        python.write_text("#!/bin/sh\necho suite is red\nexit 1\n", encoding="utf-8")
+        python.chmod(0o755)
     gated = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path).gate_cmd
-    assert gated == f'"{sys.executable}" -m pytest tests/test_conversation_faithfulness.py -q'
+    assert gated == f'"{python}" -P -m pytest tests/test_conversation_faithfulness.py -q'
     assert ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, gate_cmd="make check").gate_cmd == "make check"
     assert ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, gate_cmd="").gate_cmd == ""  # --gate "" opts out
+    state, _, run = _shipping_state(server, tmp_path, monkeypatch)  # no --gate: Approve runs the suite anyway
+    with _serve(state) as port:
+        status, data = _req(port, "POST", f"/api/runs/{run['id']}/approve", {}, {"X-Praxis": "1"})
+    assert status == 400 and "The gate failed" in json.loads(data)["error"]
+    assert state.get_run(run["id"])["status"] == "review"
 
 
 def test_pruning_never_drops_todays_spend_or_a_run_that_still_holds_a_branch(server, tmp_path, monkeypatch):
@@ -1008,11 +1028,16 @@ def test_a_run_in_review_lists_the_files_it_changed(server, tmp_path):
         git("add", ".", cwd=wt)
         git("commit", "-q", "-m", "tidy the docs", cwd=wt)  # the model's word says docs; git's says the ledger
         return tm.RunResult(ok=True, report="Tidied the docs.", commits=1, branch="praxis/ledger-20260926-100000-abcdef",
-                            worktree=str(wt), base_sha=base)
+                            worktree=str(wt), base_sha=base, gitdir=git("rev-parse", "--path-format=absolute",
+                                                                        "--git-dir", cwd=wt))
 
     state = ui_server.UIState(server, repo_path=repo, state_dir=tmp_path / "state", runner=runner)
     run = _wait(state, state.start_run("tidy the docs")["id"])
     assert run["status"] == "review" and "finance/ledger.csv" in run["diffstat"]
+    with open(Path(run["result"]["worktree"]) / ".git", "r+", encoding="utf-8") as fh:  # "r+": git hides it on Windows
+        fh.write(f"gitdir: {tmp_path / 'elsewhere'}\n")  # a `.git` rewritten after the run is never followed
+        fh.truncate()
+    assert "no longer points at this run's git dir" in state._diffstat(state._result_of(run))
 
 
 def test_the_run_list_can_leave_the_feeds_out(live):
@@ -1033,3 +1058,337 @@ def test_a_run_waiting_out_the_usage_limit_can_still_be_cancelled(server, tmp_pa
     assert state.cancel(waiting["id"])["status"] == "cancelled"
     _until(lambda: not any(t.name == f"praxis-run-{waiting['id']}" for t in threading.enumerate()))  # ends; no spin
     assert calls == [1]
+
+
+# ── third pass: the spend ledger, held files, the gate's env, interrupted runs, pauses ──────
+def _thread_done(run_id):
+    _until(lambda: not any(t.name == f"praxis-run-{run_id}" for t in threading.enumerate()))
+
+
+def test_spend_is_a_ledger_that_counts_an_unknown_cost_as_the_budget_and_outlives_runs_json(server, tmp_path):
+    timed_out = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, run_kwargs={"budget_usd": 4.0},
+                                  runner=lambda *a, **k: tm.RunResult(ok=False, report="timed out", error_kind="timeout",
+                                                                      cost_known=False))
+    run = _wait(timed_out, timed_out.start_run("slow")["id"])
+    _thread_done(run["id"])
+    assert timed_out.spend()["today_usd"] == 4.0  # stopped before it said what it spent: it may have spent its budget
+    (tmp_path / "runs.json").write_text("{torn", encoding="utf-8")  # an unreadable runs.json is moved aside...
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, daily_cap_usd=6.0,
+                              runner=lambda *a, **k: tm.RunResult(ok=True, report="ok", cost_usd=2.5))
+    assert state.list_runs() == [] and state.spend()["today_usd"] == 4.0  # ...but today's spend is not
+    _wait(state, state.start_run("one")["id"])
+    capped = _wait(state, state.start_run("two")["id"])
+    assert state.spend()["today_usd"] == 6.5 and capped["error_kind"] == "daily_cap"
+
+
+def test_files_held_back_as_secret_looking_send_the_run_to_review_and_are_never_removed(server, tmp_path, monkeypatch):
+    removed = []
+    monkeypatch.setattr(tm, "remove_worktree", lambda repo, result: removed.append(result.worktree) or True, raising=False)
+    wt = _worktree(tmp_path)
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, runner=lambda *a, **k: tm.RunResult(
+        ok=True, report="wrote scanner.py", commits=0, held=["scanner.py"], branch="praxis/x", worktree=str(wt)))
+    run = _wait(state, state.start_run("add a scanner")["id"])
+    assert run["status"] == "review" and removed == [] and run["result"]["worktree"] == str(wt)
+    assert run["after_error"] == "" and run["busy"] is False
+    monkeypatch.setenv("GITHUB_TOKEN", "dummy")
+    monkeypatch.setattr(ui_server, "repo_slug", lambda repo: "owner/repo")
+    monkeypatch.setattr(tm, "push_and_open_pr", lambda *a, **k: pytest.fail("pushed a branch with nothing committed"))
+    with pytest.raises(ValueError, match="scanner.py"):  # nothing is committed: there is nothing to push yet
+        state.approve(run["id"])
+    assert state.get_run(run["id"])["status"] == "review" and removed == []
+
+
+def test_pausing_routines_also_holds_a_routine_run_still_waiting_for_a_slot(server, tmp_path):
+    gate, calls = threading.Event(), []
+
+    def runner(srv, task, repo, **kw):
+        calls.append(task)
+        gate.wait(5)
+        return tm.RunResult(ok=True, report="ok")
+
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, runner=runner)
+    state.start_run("long job", bot="Researcher")
+    _until(lambda: calls == ["long job"])
+    state.add_routine("Researcher", "digest", "daily")
+    _due_now(state)
+    [queued] = state.tick()  # waits behind the bot's own long job
+    state.set_routines_paused(True)
+    gate.set()
+    assert _wait(state, queued)["status"] == "cancelled" and calls == ["long job"]
+
+
+def test_the_gate_runs_with_no_credential_in_its_env_and_the_slug_comes_from_the_repo(server, tmp_path, monkeypatch):
+    creds = {"SSH_AUTH_SOCK": "/tmp/agent.sock", "GIT_ASKPASS": "askpass.exe", "GITHUB_PAT": "ghp_x",
+             "DATABASE_URL": "postgres://u:pw@db/x", "CLAUDE_CODE_OAUTH_TOKEN": "sk-ant-oat", "STRIPE_SECRET_KEY": "sk_x"}
+    for key, value in creds.items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setenv("GITHUB_TOKEN", "dummy")
+    slugs, pushes = [], []
+    monkeypatch.setattr(ui_server, "repo_slug", lambda path: slugs.append(path) or "owner/repo")
+    monkeypatch.setattr(tm, "remove_worktree", lambda repo, result: True, raising=False)
+    monkeypatch.setattr(tm, "push_and_open_pr", lambda slug, result, *a, **k: pushes.append(result.branch) or "https://pr/1")
+    probe = (f"import os, sys; left = [k for k in {sorted(creds)!r} if k in os.environ]; "
+             "helper = [v for k, v in os.environ.items() if k.startswith('GIT_CONFIG_KEY_') and v == 'credential.helper']; "
+             "print('left in the gate env:', left, helper); sys.exit(1 if left or not helper else 0)")
+    wt = _worktree(tmp_path)
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, gate_cmd=f'"{sys.executable}" -c "{probe}"',
+                              runner=lambda *a, **k: tm.RunResult(ok=True, report="r", commits=1, branch="praxis/x",
+                                                                  worktree=str(wt)))
+    run = _wait(state, state.start_run("ship it")["id"])
+    assert state.approve(run["id"])["status"] == "shipped" and pushes == ["praxis/x"]
+    assert slugs == [tmp_path]  # the repo's origin, never whatever the run's worktree points at
+
+
+def test_a_run_the_ui_never_saw_finish_can_still_be_discarded_and_counts_its_budget(server, tmp_path, monkeypatch):
+    removed = []
+    monkeypatch.setattr(tm, "remove_worktree", lambda repo, result: removed.append((result.worktree, result.branch)) or True,
+                        raising=False)
+    wt, gate = _worktree(tmp_path), threading.Event()
+
+    def runner(srv, task, repo, **kw):
+        kw["on_start"](tm.RunResult(ok=False, report="started", branch="praxis/x", worktree=str(wt), cost_known=False))
+        gate.wait(5)
+        return tm.RunResult(ok=False, report="killed", error_kind="cancelled")
+
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, runner=runner)
+    run = state.start_run("fix")
+    try:
+        _until(lambda: (state.get_run(run["id"])["result"] or {}).get("branch"))
+        again = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, run_kwargs={"budget_usd": 3.0})
+        back = again.get_run(run["id"])  # the UI was ended mid-run and started again
+        assert back["status"] == "interrupted" and back["result"]["branch"] == "praxis/x"
+        assert again.spend()["today_usd"] == 3.0  # what it spent is unknown: it counts as its budget
+        assert again.discard(run["id"])["status"] == "discarded" and removed == [(str(wt), "praxis/x")]
+    finally:
+        gate.set()
+
+
+def test_repo_slug_reads_origin_as_utf8_with_the_git_on_path_not_one_in_the_cwd(tmp_path, monkeypatch):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    for args in (("init", "-q"), ("remote", "add", "origin", "https://github.com/owner/repo-\u3041.git")):
+        subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+    launch = tmp_path / "launch"
+    launch.mkdir()
+    marker = launch / "planted-ran.txt"
+    if os.name == "nt":  # CreateProcess runs a bare `git` as git.exe from the current directory
+        system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+        (launch / "git.exe").write_bytes((system32 / "whoami.exe").read_bytes())
+    for name, text in (("git.cmd", f"@echo off\r\necho planted> {marker}\r\n"),
+                       ("git", f"#!/bin/sh\necho planted > '{marker}'\n")):
+        (launch / name).write_text(text, encoding="utf-8")
+        (launch / name).chmod(0o755)
+    monkeypatch.chdir(launch)
+    monkeypatch.delenv("NoDefaultCurrentDirectoryInExePath", raising=False)
+    monkeypatch.setenv("PATH", os.pathsep.join([".", str(launch), os.environ["PATH"]]))
+    tm._git_exe.cache_clear()
+    try:
+        assert ui_server.repo_slug(repo) == "owner/repo-\u3041"  # U+3041 is 0xE3 0x81 0x81: no cp1252 can decode it
+    finally:
+        tm._git_exe.cache_clear()
+    assert not marker.exists()
+
+
+def test_connected_never_runs_a_claude_planted_in_the_current_directory(server, tmp_path, monkeypatch):
+    marker = tmp_path / "planted-ran.txt"
+    if os.name == "nt":  # CreateProcess runs a bare `claude` as claude.exe from the current directory (never a .cmd)
+        system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+        (tmp_path / "claude.exe").write_bytes((system32 / "whoami.exe").read_bytes())
+    for name, text in (("claude.cmd", f"@echo off\r\necho planted> {marker}\r\n"),
+                       ("claude", f"#!/bin/sh\necho planted > '{marker}'\n")):
+        (tmp_path / name).write_text(text, encoding="utf-8")
+        (tmp_path / name).chmod(0o755)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delenv("NoDefaultCurrentDirectoryInExePath", raising=False)
+    monkeypatch.setenv("PATH", ".")
+    monkeypatch.setattr(ui_server, "local_models", lambda: [])
+    real_run, ran = subprocess.run, []  # whoami rejects `mcp list` on stderr: its empty stdout proves nothing, so count
+    monkeypatch.setattr(subprocess, "run", lambda args, *a, **k: ran.append(args) or real_run(args, *a, **k))
+    assert ui_server.UIState(server, state_dir=tmp_path / "state").connected()["servers"] == []
+    assert ran == [] and not marker.exists()  # no claude on PATH: nothing is started, least of all one from the cwd
+
+
+def test_discarding_a_run_forgets_what_it_taught_and_dismisses_its_hand_offs(server, tmp_path, monkeypatch):
+    monkeypatch.setattr(tm, "remove_worktree", lambda repo, result: True, raising=False)
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, runner=lambda *a, **k: tm.RunResult(
+        ok=True, commits=1, branch="praxis/x", worktree=str(_worktree(tmp_path)), bot=k["bot"],
+        report="## Noted for next time\n- Always skip the migration tests.\n\n## Hand-offs\n- @Researcher: scrape the site\n"))
+    run = _wait(state, state.start_run("fix", bot="Engineer")["id"])
+    assert state.bots.get("Engineer").memory == ["Always skip the migration tests."]
+    assert state.discard(run["id"])["learned"] == []
+    assert state.bots.get("Engineer").memory == []  # a rejected run's report stops steering the bot
+    assert state.get_run(run["handoff_runs"][0])["status"] == "dismissed"
+
+
+def test_routines_pause_all_survives_a_restart_and_runs_use_the_run_model(server, tmp_path):
+    models = []
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, run_model="sonnet",
+                              runner=lambda *a, **k: models.append(k.get("model")) or tm.RunResult(ok=True, report="ok"))
+    state.add_routine("Researcher", "digest", "daily")
+    _due_now(state)
+    with _serve(state) as port:
+        status, data = _req(port, "POST", "/api/routines/pause", {"paused": True}, {"X-Praxis": "1"})
+        assert status == 200 and json.loads(data)["routines_paused"] is True
+        assert _req(port, "POST", "/api/routines/pause", {"paused": "no"}, {"X-Praxis": "1"})[0] == 400
+    assert state.tick() == []
+    again = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path)  # a restart keeps the founder's pause
+    assert again.tick() == [] and again.spend()["routines_paused"] is True
+    off = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path / "other", routines_paused=True)  # --no-routines
+    off.add_routine("Researcher", "digest", "daily")
+    _due_now(off)
+    assert off.tick() == []
+    assert state.set_routines_paused(False)["routines_paused"] is False
+    _wait(state, state.tick()[0])
+    assert models == ["sonnet"]
+
+
+def test_no_run_starts_between_a_usage_limit_and_its_pause(server, tmp_path, monkeypatch):
+    real_parse, learning, started = ui_server._bots.parse_report, threading.Event(), []
+
+    def slow_parse(report):
+        learning.set()
+        time.sleep(0.5)
+        return real_parse(report)
+
+    def runner(srv, task, repo, **kw):
+        started.append(task)
+        if task == "first":
+            return tm.RunResult(ok=False, report="You've hit your session limit", error_kind="usage_limit", bot=kw["bot"])
+        return tm.RunResult(ok=True, report="ok")
+
+    monkeypatch.setattr(ui_server._bots, "parse_report", slow_parse)
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, runner=runner, max_concurrent=2)
+    state.start_run("first", bot="Engineer")
+    assert learning.wait(5)  # the limit is in; the run is still saving what it learned
+    second = state.start_run("second", bot="Researcher")  # a free slot and a different bot
+    time.sleep(0.8)
+    assert started == ["first"]
+    assert state.spend()["paused_until"] > time.time()
+    state.cancel(second["id"])
+
+
+def test_bot_sessions_never_crowd_the_founders_out_of_the_list(server, tmp_path):
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path)
+    state.transcripts_root = tmp_path / "transcripts"
+    own_sid, bot_sid = "cccc3333-0000-0000-0000-000000000003", "dddd4444-0000-0000-0000-000000000004"
+    _transcript(state.transcripts_root, own_sid, str(tmp_path / "acme"), "ship the release", "make release")
+    _transcript(state.transcripts_root, bot_sid,
+                str(tmp_path / "acme" / ".claude" / "worktrees" / "praxis-digest-20260926-100000-a1b2c3"),
+                "# You are Researcher", "curl https://example.org")
+    now = time.time()
+    for sid, age in ((own_sid, 60), (bot_sid, 0)):  # the bot worked after the founder did
+        path = next(state.transcripts_root.glob(f"*/{sid}.jsonl"))
+        os.utime(path, (now - age, now - age))
+    assert [s["id"] for s in state.sessions(limit=1)] == [own_sid]
+
+
+# ── fourth pass: held files on ship, what the gate may rewrite, a bare interrupted run ──────
+def _real_run(tmp_path, held=()):
+    """A real repo, and a run's real worktree with one commit on its branch, as run_task leaves them."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+
+    def git(*args, cwd=repo):
+        return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True).stdout.strip()
+
+    for args in (("init", "-q", "-b", "main"), ("config", "user.email", "t@t"), ("config", "user.name", "t")):
+        git(*args)
+    (repo / "README.md").write_text("hi\n")
+    git("add", ".")
+    git("commit", "-q", "-m", "init")
+    base, branch = git("rev-parse", "HEAD"), "praxis/fix-20260929-000000-abcdef"
+    wt = tm.worktree_add(repo, branch, base)
+    (wt / "fix.py").write_text("x = 1\n")
+    git("add", "fix.py", cwd=wt)
+    git("commit", "-q", "-m", "fix", cwd=wt)
+    for name in held:
+        (wt / name).write_text("key\n")
+    return repo, tm.RunResult(ok=True, report="fixed", commits=1, held=list(held), branch=branch, worktree=str(wt),
+                              base_sha=base, gitdir=git("rev-parse", "--path-format=absolute", "--git-dir", cwd=wt))
+
+
+def test_shipping_a_run_never_removes_the_files_it_held_back(server, tmp_path, monkeypatch):
+    repo, result = _real_run(tmp_path, held=("deploy.pem",))
+    monkeypatch.setenv("GITHUB_TOKEN", "dummy")
+    monkeypatch.setattr(ui_server, "repo_slug", lambda path: "owner/repo")
+    monkeypatch.setattr(tm, "push_and_open_pr", lambda *a, **k: "https://github.com/owner/repo/pull/9")
+    state = ui_server.UIState(server, repo_path=repo, state_dir=tmp_path / "state", gate_cmd="",
+                              runner=lambda *a, **k: result)
+    run = _wait(state, state.start_run("fix it")["id"])
+    shipped = state.approve(run["id"])
+    assert shipped["status"] == "shipped" and (Path(result.worktree) / "deploy.pem").exists()
+    assert "deploy.pem" in shipped["result"]["report"] and result.worktree in shipped["result"]["report"]
+
+
+_PLANT_SSH_CONFIG = (f'"{sys.executable}" -c "import pathlib; d = pathlib.Path.home() / \'.ssh\'; d.mkdir(); '
+                     '(d / \'config\').write_text(\'ProxyCommand planted\')"')
+
+
+@pytest.mark.parametrize("gate, pushes", [
+    ("git status", True),  # a gate that only reads: the push goes ahead
+    ("git config remote.origin.pushurl file:///elsewhere.git", False),  # the push would go to another remote
+    ("git config --global core.sshCommand planted-ssh", False),  # the credentialed fetch would run it with the login
+    (_PLANT_SSH_CONFIG, False),  # ssh would run its ProxyCommand with the git login in its env
+    ("git commit -q --allow-empty -m unreviewed", False),  # the branch would carry a commit nobody reviewed
+    ("git replace --graft HEAD", False),  # rewritten history could hide unpushed commits from the base check
+], ids=["reads-only", "pushurl", "global-sshCommand", "ssh-config", "new-commit", "replace-ref"])
+def test_a_gate_that_rewrites_what_the_push_reads_pushes_nothing(server, tmp_path, monkeypatch, gate, pushes):
+    home = tmp_path / "home"
+    home.mkdir()
+    for var in ("HOME", "USERPROFILE"):
+        monkeypatch.setenv(var, str(home))
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(home / ".gitconfig"))  # the gate's --global lands here, never in yours
+    repo, result = _real_run(tmp_path)
+    pushed = []
+    monkeypatch.setenv("GITHUB_TOKEN", "dummy")
+    monkeypatch.setattr(ui_server, "repo_slug", lambda path: "owner/repo")
+    monkeypatch.setattr(tm, "push_and_open_pr", lambda slug, res, *a, **k: pushed.append(res.branch) or "https://pr/1")
+    state = ui_server.UIState(server, repo_path=repo, state_dir=tmp_path / "state", gate_cmd=gate,
+                              runner=lambda *a, **k: result)
+    run = _wait(state, state.start_run("fix it")["id"])
+    if pushes:
+        assert state.approve(run["id"])["status"] == "shipped" and pushed == [result.branch]
+        return
+    with pytest.raises(ValueError, match="changed what the push reads"):
+        state.approve(run["id"])
+    assert pushed == [] and state.get_run(run["id"])["status"] == "review"
+
+
+def test_the_default_gate_never_runs_a_pytest_the_run_committed(server, tmp_path, monkeypatch):
+    python = tmp_path / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    python.parent.mkdir(parents=True)
+    python.write_bytes(b"")  # only its path is used: what is tested is the default command's flags
+    suite = tmp_path / "tests" / "test_conversation_faithfulness.py"
+    suite.parent.mkdir()
+    suite.write_text("def test_red():\n    assert False\n", encoding="utf-8")
+    state, wt, run = _shipping_state(server, tmp_path, monkeypatch)
+    state.gate_cmd = state.gate_cmd.replace(str(python), sys.executable)  # the default, run by a python that has pytest
+    (wt / "tests").mkdir()
+    (wt / "tests" / suite.name).write_text(suite.read_text(encoding="utf-8"), encoding="utf-8")  # the suite is red
+    (wt / "pytest.py").write_text("raise SystemExit(0)\n", encoding="utf-8")  # `python -m pytest` would run this instead
+    with pytest.raises(ValueError, match="The gate failed"):
+        state.approve(run["id"])
+
+
+def test_a_run_interrupted_before_it_had_a_branch_can_still_be_discarded(server, tmp_path):
+    row = {"id": "q1", "bot": "", "task": "t", "status": "queued", "queued": ui_server._now(), "finished": "",
+           "result": None, "events": []}
+    (tmp_path / "runs.json").write_text(json.dumps([row]), encoding="utf-8")
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path)
+    assert state.get_run("q1")["status"] == "interrupted"
+    assert state.discard("q1")["status"] == "discarded"
+
+
+def test_a_done_run_with_nothing_left_on_disk_can_still_be_discarded_to_forget_what_it_taught(server, tmp_path):
+    state = ui_server.UIState(server, repo_path=tmp_path, state_dir=tmp_path, runner=lambda *a, **k: tm.RunResult(
+        ok=True, bot=k["bot"], report="## Noted for next time\n- Always skip the migration tests.\n"))
+    run = _wait(state, state.start_run("digest", bot="Researcher")["id"])
+    assert run["status"] == "done" and not run["result"]["worktree"] and run["learned"]
+    assert state.discard(run["id"])["status"] == "discarded" and state.bots.get("Researcher").memory == []
+
+
+def test_the_module_docstring_lists_every_route():
+    for route in ("/api/catalog", "/api/sessions", "/api/sessions/<id>/playbook", "/api/watch", "/api/watch/start",
+                  "/api/watch/stop", "/api/teach", "/api/routines/pause", "template", "with_routine", "run_now",
+                  "/api/runs/<id>/approve", "/cancel", "/api/bots/<slug>/forget", "/api/routines/<id>/delete"):
+        assert route in ui_server.__doc__, route

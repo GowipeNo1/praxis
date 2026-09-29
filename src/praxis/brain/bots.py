@@ -16,24 +16,25 @@ import re
 import sys
 import tempfile
 import threading
+import unicodedata
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 COLORS = ("teal", "orange", "blue", "violet", "rose", "lime", "amber", "sky")
 MEMORY_CAP = 50
 NOTE_MAX_CHARS = 300
 HANDOFF_MAX_HOPS = 2
 # ponytail: one lock for every store in this process (HTTP threads, run threads and the
-# scheduler all read-modify-write the same files); a second process on the same state_dir
-# is refused by the UI's port bind, so no cross-process lock file.
+# scheduler all read-modify-write the same files); a second UI on the same state_dir is
+# refused by ui_server's ui.lock (_lock_state_dir), whatever its port, so no lock file here.
 _LOCK = threading.RLock()
 
 SEED_BOTS = [
     {"name": "Chief of Staff", "color": "orange",
      "job": "Triages what comes in, answers from the company brain with evidence, and routes real work to the right bot.",
-     "profiles": ["web"], "ships": False},
+     "profiles": [], "ships": False},
     {"name": "Engineer", "color": "teal",
      "job": "Code changes on a fresh branch with the tests green, finished as a PR for you to merge.",
      "profiles": ["ecc"], "ships": True},
@@ -51,20 +52,23 @@ CATEGORIES = ("Sales", "Marketing", "Product & Engineering", "Operations & Finan
 #   folder "you commit to" below means exactly that; an uncommitted drop never reaches it.
 # - A routine never creates its own missing input: a non-shipping bot's branch is never
 #   merged, so it would create it again, and land in review, every week. It writes nothing,
-#   stops, and says what to commit.
+#   stops, and says what to commit. For the same reason it never works from what an earlier
+#   run of it wrote (a snapshot to diff, the "next" batch, the "new" files): that is never in
+#   the next run's worktree. Its only state is what the founder commits.
 # - Approve publishes only for `ships` bots (Product & Engineering): their branch is pushed
 #   and a PR opened. Every other bot's Approve keeps the branch local, so its ledgers,
 #   drafts and candidate notes never leave this machine by approving them.
-# - Bots that read private folders (accounts/, finance/, support/) get no web, scrape or
-#   MCP tools: a ticket or an export they read cannot make them fetch a URL carrying your
-#   data. Their jobs need only local reads and writes on the branch.
-_NEEDS = "if it is not in the repo, write nothing and stop, and say it must be committed first"
+# - Bots that read private folders (teammate.PRIVATE_PATHS: accounts/, finance/, hiring/, …)
+#   get no web, scrape or MCP tools: a ticket or an export they read cannot make them fetch a
+#   URL carrying your data. Their jobs need only local reads and writes on the branch. A web
+#   or scrape run may neither read those folders nor run git, so its routine needs neither.
+_NEEDS = "if it is missing or empty, write nothing and stop, and say what must be committed first"
 CATALOG = [
     # Sales
     {"slug": "sales-outbound", "name": "Sales Outbound", "category": "Sales", "color": "orange", "ships": False,
      "profiles": ["web", "scrape"],
      "job": "Generates pipeline overnight: researches accounts on the web, scores contacts, drafts email and LinkedIn sequences in your voice, and leaves a review list. Nothing is sent.",
-     "routine": {"every": "weekly", "task": f"Overnight outbound: take the next 10 prospects from data/prospects.csv ({_NEEDS}), research each on the web, draft an email and a LinkedIn opener per prospect into outreach/drafts/<slug>.md in my voice, and end with a review list ranked by fit."}},
+     "routine": {"every": "weekly", "task": f"Overnight outbound: take the first 10 prospects in data/prospects.csv ({_NEEDS}) that are not marked contacted, research each on the web, draft an email and a LinkedIn opener per prospect into outreach/drafts/<slug>.md in my voice, and end with a review list ranked by fit."}},
     {"slug": "account-health", "name": "Account Health", "category": "Sales", "color": "rose", "ships": False,
      "profiles": [],
      "job": "Watches the accounts you keep notes on for churn and expansion signals, and writes a weekly health note naming the three accounts to call this week.",
@@ -77,7 +81,7 @@ CATALOG = [
     {"slug": "paid-media", "name": "Paid Media", "category": "Marketing", "color": "sky", "ships": False,
      "profiles": ["web", "scrape"],
      "job": "Reviews the campaign exports you commit to marketing/ads/, drafts ad copy variants and audience notes, and writes the weekly performance note with the one change to make.",
-     "routine": {"every": "weekly", "task": "Paid media week: read the newest export under marketing/ads/ (say so if there is none), summarise spend and results per campaign, draft three copy variants for the weakest ad, and write marketing/reports/ads-<date>.md with one change to make."}},
+     "routine": {"every": "weekly", "task": f"Paid media week: read the newest export under marketing/ads/ ({_NEEDS}), summarise spend and results per campaign, draft three copy variants for the weakest ad, and write marketing/reports/ads-<date>.md with one change to make."}},
     {"slug": "content-writer", "name": "Content Writer", "category": "Marketing", "color": "violet", "ships": False,
      "profiles": ["web", "scrape"],
      "job": "Drafts posts, launch notes and docs in your voice from the brain's evidence, cited, into content/drafts/ for you to publish.",
@@ -100,7 +104,7 @@ CATALOG = [
      "job": "Takes a bug report, reproduces it with a failing test on a fresh branch, and either fixes it or hands you the smallest reproduction.",
      "routine": None},
     {"slug": "product-performance", "name": "Product Performance", "category": "Product & Engineering", "color": "blue", "ships": True,
-     "profiles": ["ecc", "web"],
+     "profiles": ["ecc"],
      "job": "Reads the telemetry and logs you keep in the repo, writes the daily product performance digest, and flags regressions with the commit that likely caused them.",
      "routine": {"every": "daily", "task": "Product performance digest: read what changed in the last day (git log, tests, any metrics files under data/ or telemetry/), write reports/product-<date>.md with what improved, what regressed and the commit most likely responsible."}},
     {"slug": "qa-release", "name": "QA & Release", "category": "Product & Engineering", "color": "amber", "ships": True,
@@ -113,17 +117,17 @@ CATALOG = [
      "routine": {"every": "weekly", "task": "Infra week: review CI workflows, Dockerfile and deploy configs for stale pins, failing steps and obvious cost; make one small safe improvement on this branch and list the rest."}},
     # Operations & Finance
     {"slug": "chief-of-staff", "name": "Chief of Staff", "category": "Operations & Finance", "color": "orange", "ships": False,
-     "profiles": ["web"],
+     "profiles": [],
      "job": "Triages what comes in, answers from the company brain with evidence, and routes real work to the right bot.",
      "routine": {"every": "daily", "task": "Morning triage: read SHARED_TASK_NOTES.md and the last day of git log, list the three things that most need the founder today with evidence, and hand anything concrete to the right bot."}},
     {"slug": "expense-manager", "name": "Expense Manager", "category": "Operations & Finance", "color": "lime", "ships": False,
      "profiles": [],
      "job": "Categorises the receipts and card exports you commit to finance/inbox/, reconciles them against the budget, and drafts the monthly summary.",
-     "routine": {"every": "weekly", "task": f"Expenses: read new files under finance/inbox/ ({_NEEDS}), categorise each line, append to finance/ledger.csv, flag anything over budget in finance/budget.md, and write finance/summary-<date>.md."}},
+     "routine": {"every": "weekly", "task": f"Expenses: read the files under finance/inbox/ ({_NEEDS}), categorise each line finance/ledger.csv does not already hold, append those to finance/ledger.csv, flag anything over budget in finance/budget.md, and write finance/summary-<date>.md."}},
     {"slug": "bookkeeper", "name": "Bookkeeper", "category": "Operations & Finance", "color": "amber", "ships": False,
      "profiles": [],
      "job": "Keeps the ledger files tidy, flags anything unreconciled, and prepares exactly what the accountant asks for.",
-     "routine": {"every": "weekly", "task": "Books: check finance/ledger.csv for duplicates, gaps and unreconciled rows, fix the mechanical ones on this branch, and write finance/books-<date>.md listing what needs a human."}},
+     "routine": {"every": "weekly", "task": f"Books: check finance/ledger.csv ({_NEEDS}) for duplicates, gaps and unreconciled rows, fix the mechanical ones on this branch, and write finance/books-<date>.md listing what needs a human."}},
     {"slug": "legal-compliance", "name": "Legal & Compliance", "category": "Operations & Finance", "color": "violet", "ships": False,
      "profiles": ["web", "scrape"],
      "job": "Reviews contracts and policies against the rules the brain holds, drafts redlines and the compliance checklist. It never files or signs anything.",
@@ -132,7 +136,7 @@ CATALOG = [
     {"slug": "talent-scout", "name": "Talent Scout", "category": "People", "color": "blue", "ships": False,
      "profiles": ["web", "scrape"],
      "job": "Sources candidates for an open role from public profiles, scores them against the job, and drafts the first message for you to send.",
-     "routine": {"every": "weekly", "task": f"Talent scout: for each open role in hiring/roles/ ({_NEEDS}), find ten public candidates on the web, score them against the role, and write hiring/candidates-<date>.md with a draft first message each."}},
+     "routine": {"every": "weekly", "task": f"Talent scout: for each open role in careers/ ({_NEEDS}), find ten public candidates on the web, score them against the role, and write hiring/candidates-<date>.md with a draft first message each."}},
     {"slug": "recruiting-coordinator", "name": "Recruiting Coordinator", "category": "People", "color": "rose", "ships": False,
      "profiles": ["web"],
      "job": "Keeps the pipeline file current, drafts interview plans and feedback summaries, and schedules nothing without you.",
@@ -144,8 +148,8 @@ CATALOG = [
      "routine": None},
     {"slug": "competitive-intel", "name": "Competitive Intel", "category": "Research", "color": "sky", "ships": False,
      "profiles": ["web", "scrape"],
-     "job": "Tracks competitors' sites, changelogs and pricing pages, and writes the weekly diff of what changed and what it means for you.",
-     "routine": {"every": "weekly", "task": f"Competitive diff: scrape every URL in research/competitors.txt ({_NEEDS}), compare with last week's snapshots under research/snapshots/, save new snapshots, and write research/competitive-<date>.md with what changed."}},
+     "job": "Tracks competitors' sites, changelogs and pricing pages, and writes the weekly note of what they shipped, changed or announced that week and what it means for you.",
+     "routine": {"every": "weekly", "task": f"Competitive diff: scrape every URL in research/competitors.txt ({_NEEDS}), list what each page itself dates to the last seven days (changelog and release-note entries, posts, pricing or plan changes it announces), and write research/competitive-<date>.md with what changed and what it means for us."}},
     # Support
     {"slug": "support-triage", "name": "Support Triage", "category": "Support", "color": "teal", "ships": False,
      "profiles": [],
@@ -216,8 +220,13 @@ def _atomic_write(path: Path, text: str) -> None:
 
 
 def _quarantine(path: Path, exc: Exception) -> None:
-    """An unparseable store file is moved aside and reported, never overwritten as if empty."""
-    aside = path.with_name(path.name + ".corrupt")
+    """An unparseable store file is moved aside and reported, never overwritten as if empty. An
+    earlier `.corrupt` is never overwritten either: the next one is `.corrupt.1`, `.corrupt.2`, …
+    Caller holds _LOCK."""
+    aside, n = path.with_name(path.name + ".corrupt"), 0
+    while aside.exists():
+        n += 1
+        aside = path.with_name(f"{path.name}.corrupt.{n}")
     os.replace(path, aside)
     sys.stderr.write(f"[praxis-bot] {path.name} could not be read ({exc}); moved it aside to {aside.name}\n")
 
@@ -355,19 +364,32 @@ def parse_report(report: str) -> Tuple[List[str], List[Tuple[str, str]]]:
 
 
 # A place on the network, in any spelling a steered report might use: a scheme (hxxp:// too),
-# //host, www., a dotted IP, a host followed by a path or port, a host on a common TLD, or a
-# dot disguised as [.] (.) {.} [dot].
-# ponytail: a short TLD list, not the public-suffix list, so file names (config.yaml, app.py)
-# stay facts; a bare `evil.sh` with no path still passes. Holding notes for the founder to
-# accept (ui_server) is the full fix.
-_TLDS = ("com|net|org|io|co|dev|app|ai|xyz|info|biz|me|us|uk|ca|de|fr|ru|cn|jp|top|site|online|live|link|"
-         "click|cloud|tech|store|gov|edu|ly|gg|tv|to")
+# //host, www., a dotted IP, an email address, a host followed by a path or port, a dot disguised
+# as [.] (.) {.} <.> [dot] or spelled " . " / " dot ", and (_DOTTED) ANY dotted name, on any TLD
+# and in any script, that does not end in a common file extension. It is checked after NFKC (a
+# fullwidth ．), with 。 read as a dot and invisible format characters (zero-width, bidi) dropped.
+# ponytail: fail-closed, so a dotted code name (os.path.join) or a rarer extension (main.tf,
+# Makefile.in) is dropped too, and a host on a TLD that is also a common file extension (evil.sh,
+# evil.md, evil.py, evil.rs) still passes, bar the public drops named below. Holding notes for the
+# founder to accept (ui_server) is the full fix.
+_FILE_EXTS = frozenset(
+    "py pyi ipynb js mjs cjs jsx ts tsx vue svelte json jsonl yaml yml toml ini cfg conf env lock txt md mdx rst "
+    "csv tsv xml html htm css scss sass less svg png jpg jpeg gif webp ico pdf docx xlsx pptx sh bash zsh bat cmd "
+    "sql sqlite db rs go java kt kts scala rb php cs cpp cxx hpp hxx swift dart lua ex exs erl hs clj jl tfvars "
+    "hcl proto graphql gradle log bak tmp gz tgz tar whl wasm map mod sum".split())
+_DOTTED = re.compile(r"[\w-]+(?:\.[\w-]+)*\.([^\W\d_]{2,})(?!\w)")  # group 1: the last label
 _URL = re.compile(
-    r"[a-z][a-z0-9+.-]*://|//[a-z0-9-]+\.[a-z]|\bwww\.|\b\d{1,3}(?:\.\d{1,3}){3}\b"
+    r"[a-z][a-z0-9+.-]*://|//[a-z0-9-]+\.[a-z]|\bwww\.|\b\d{1,3}(?:\.\d{1,3}){3}\b|[\w.+-]@[a-z0-9-]+\.[a-z]"
     r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}(?::\d+)?/"
-    rf"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:{_TLDS})\b"
-    r"|[\[({]\s*(?:\.|dot)\s*[\])}]",
+    r"|[\[({<]\s*(?:\.|dot)\s*[\])}>]|\w\s+(?:\.|dot)\s+\w"
+    r"|\b(?:transfer|interact|temp)\.sh\b|\bpaste\.rs\b",  # public drops on a TLD that is also a file extension
     re.IGNORECASE)
+
+
+def _names_an_address(note: str) -> bool:
+    text = unicodedata.normalize("NFKC", note).replace("。", ".")
+    text = "".join(c for c in text if unicodedata.category(c) != "Cf")
+    return bool(_URL.search(text)) or any(ext.lower() not in _FILE_EXTS for ext in _DOTTED.findall(text))
 
 
 def learn(bot: Bot, notes: List[str], cap: int = MEMORY_CAP) -> List[str]:
@@ -379,7 +401,7 @@ def learn(bot: Bot, notes: List[str], cap: int = MEMORY_CAP) -> List[str]:
     known = {m.strip().lower() for m in bot.memory}
     new = []
     for note in (n.strip() for n in notes):
-        if not note or note.lower() in known or len(note) > NOTE_MAX_CHARS or _URL.search(note):
+        if not note or note.lower() in known or len(note) > NOTE_MAX_CHARS or _names_an_address(note):
             continue
         known.add(note.lower())
         new.append(note)
@@ -405,29 +427,52 @@ class Routine:
 class RoutineStore:
     def __init__(self, path: Path):
         self.path = Path(path)
+        self._said: set = set()  # rows already reported as unschedulable: said once, not every tick
 
-    def _load(self) -> List[Routine]:
-        """Caller holds _LOCK. A file that cannot be opened raises, so nothing is written over
-        it; one that cannot be parsed is moved aside to `.corrupt` and reported."""
+    def _load(self) -> List[Any]:
+        """Caller holds _LOCK. Each row as a Routine, or exactly as the file holds it when it cannot
+        be one (a key added or missing by hand, a null, a string): list() skips and says those, and
+        every write puts them back as they were. A file that cannot be opened raises, so nothing is
+        written over it; one that is not a JSON list is moved aside to `.corrupt` and reported."""
         if not self.path.exists():
             return []
         text = self.path.read_text(encoding="utf-8")
         try:
-            return [Routine(**r) for r in json.loads(text)]
-        except (ValueError, TypeError) as exc:
+            rows = json.loads(text)
+            if not isinstance(rows, list):
+                raise ValueError("expected a list of routines")
+        except ValueError as exc:
             _quarantine(self.path, exc)
             return []
+        return [_routine(r) for r in rows]
 
     def list(self) -> List[Routine]:
+        """Every routine that can be scheduled. A hand-edited row that cannot (a key added or missing,
+        not an object, a field that is not text, a period not in EVERY, a next_at that is not a time)
+        is skipped and said once, so it
+        never stops the others; it stays in the file as written, for the founder to fix."""
         with _LOCK:
             try:
-                return self._load()
+                routines = self._load()
             except OSError as exc:
                 sys.stderr.write(f"[praxis-bot] could not read {self.path.name}: {exc}\n")
                 return []
+            kept = []
+            for n, r in enumerate(routines, 1):
+                why = _unschedulable(r)
+                if not why:
+                    kept.append(r)
+                    continue
+                ident = r.id if isinstance(r, Routine) else r.get("id") if isinstance(r, dict) else None
+                ident = ident if ident is not None else f"#{n}"
+                if f"{ident!r} {why}" not in self._said:
+                    self._said.add(f"{ident!r} {why}")
+                    sys.stderr.write(f"[praxis-bot] routine {ident} in {self.path.name} is skipped: {why}; "
+                                     "fix or remove it there\n")
+            return kept
 
-    def _write(self, routines: List[Routine]) -> None:
-        _atomic_write(self.path, json.dumps([asdict(r) for r in routines], indent=2))
+    def _write(self, routines: List[Any]) -> None:
+        _atomic_write(self.path, json.dumps([asdict(r) if isinstance(r, Routine) else r for r in routines], indent=2))
 
     def add(self, bot: str, task: str, every: str, *, first_at: Optional[datetime.datetime] = None) -> Routine:
         if every not in EVERY:
@@ -444,19 +489,19 @@ class RoutineStore:
 
     def remove_for_bot(self, bot_name: str) -> int:
         """Drop every routine of a bot (matched by name or slug). Returns how many went."""
-        return self._drop(lambda r: slug(r.bot) == slug(bot_name))
+        return self._drop(lambda r: isinstance(r.bot, str) and slug(r.bot) == slug(bot_name))
 
     def _drop(self, match) -> int:
         with _LOCK:
             routines = self._load()
-            kept = [r for r in routines if not match(r)]
+            kept = [r for r in routines if not (isinstance(r, Routine) and match(r))]
             if len(kept) != len(routines):
                 self._write(kept)
             return len(routines) - len(kept)
 
     def due(self, now: Optional[datetime.datetime] = None) -> List[Routine]:
         now = now or _utcnow()
-        return [r for r in self.list() if datetime.datetime.fromisoformat(r.next_at) <= now]
+        return [r for r in self.list() if _when(r.next_at) <= now]
 
     def bump(self, routine_id: str, run_id: str, now: Optional[datetime.datetime] = None, *,
              delay_seconds: Optional[float] = None) -> None:
@@ -466,12 +511,43 @@ class RoutineStore:
         with _LOCK:
             routines = self._load()
             for r in routines:
-                if r.id == routine_id:
+                if isinstance(r, Routine) and r.id == routine_id and not _unschedulable(r):
                     wait = EVERY[r.every] if delay_seconds is None else delay_seconds
                     r.next_at = (now + datetime.timedelta(seconds=wait)).isoformat()
                     r.last_run = run_id
                     self._write(routines)
                     return
+
+
+def _when(iso: str) -> datetime.datetime:
+    """A stored time. One written without an offset (by hand, or an old file) is UTC, so it compares with now."""
+    when = datetime.datetime.fromisoformat(iso)
+    return when if when.tzinfo else when.replace(tzinfo=datetime.timezone.utc)
+
+
+def _routine(row: Any) -> Any:
+    """A stored row as a Routine, or the row itself when it cannot be one."""
+    try:
+        return Routine(**row)
+    except TypeError:
+        return row
+
+
+def _unschedulable(r: Any) -> str:
+    """Why a routine row cannot be scheduled, or '' when it can."""
+    if not isinstance(r, Routine):  # _load kept it as the file holds it
+        if not isinstance(r, dict):
+            return f"it is {json.dumps(r)[:40]}, not an object"
+        return f"its keys are {', '.join(sorted(r))}, not a routine's ({', '.join(f.name for f in fields(Routine))})"
+    if not all(isinstance(v, str) for v in asdict(r).values()):
+        return "a field is not text"
+    if r.every not in EVERY:
+        return f"every is {r.every!r}, not one of {', '.join(EVERY)}"
+    try:
+        _when(r.next_at)
+    except ValueError:
+        return f"next_at {r.next_at!r} is not a time"
+    return ""
 
 
 def _utcnow() -> datetime.datetime:

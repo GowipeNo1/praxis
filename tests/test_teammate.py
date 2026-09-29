@@ -7,6 +7,7 @@ import datetime
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
 import textwrap
@@ -30,6 +31,15 @@ FAKE_CLAUDE = textwrap.dedent("""
                       "session_id": "sess-1", "num_turns": 3, "total_cost_usd": 0.42,
                       "permission_denials": [{"tool_name": "Bash"}]}))
 """)
+
+
+REAL_MCP_LIST = tm._mcp_list
+
+
+@pytest.fixture(autouse=True)
+def no_real_mcp_listing(monkeypatch):
+    """run_task lists MCP servers on every run: a test never starts the founder's real `claude mcp list`."""
+    monkeypatch.setattr(tm, "_mcp_list", lambda: "")
 
 
 @pytest.fixture
@@ -345,6 +355,8 @@ def test_git_and_claude_never_resolve_to_the_current_directory(tmp_path, monkeyp
     claude = tm.which("claude")
     assert claude is None or Path(claude).parent != launch
     monkeypatch.setenv("PATH", ".")
+    monkeypatch.setattr(tm, "_mcp_list", REAL_MCP_LIST)
+    monkeypatch.setattr(tm, "_MCP_LIST", [])  # no cached listing: this call looks for claude itself
     assert tm.mcp_servers() == [] and not marker.exists()
     assert tm.run_headless("b", tmp_path, claude=("claude",), timeout_s=5).error_kind == "harness"
     assert not marker.exists()
@@ -718,3 +730,247 @@ def test_remove_worktree_removes_the_worktree_and_the_branch(repo, fake_claude):
     assert not Path(result.worktree).exists() and _git_out(repo, "branch", "--list", result.branch) == ""
     assert tm.remove_worktree(repo, tm.RunResult(ok=True, report="", branch="praxis/nope",
                                                  worktree=str(repo / "nope"))) is False
+
+
+# ── pass 3: what the earlier passes left open ─────────────────────────────────
+
+def test_a_worktree_git_no_longer_knows_is_still_removed_with_its_branch(repo, fake_claude):
+    """`git worktree remove` refuses a folder it no longer knows: the run's own folder goes by hand, then the branch."""
+    result = tm.run_task(FakeServer([]), "x", repo, claude=fake_claude, timeout_s=30)
+    shutil.rmtree(result.gitdir)  # its registration is gone
+    assert tm.remove_worktree(repo, result)
+    assert not Path(result.worktree).exists() and _git_out(repo, "branch", "--list", result.branch) == ""
+
+
+def test_the_fallback_never_deletes_a_folder_that_is_not_the_runs_own(repo, fake_claude):
+    result = tm.run_task(FakeServer([]), "x", repo, claude=fake_claude, timeout_s=30)
+    mine = repo / ".claude" / "worktrees" / "founders-own-checkout"
+    mine.mkdir()
+    (mine / "keep.txt").write_text("uncommitted work\n")
+    assert not tm.remove_worktree(repo, tm.RunResult(ok=True, report="", branch=result.branch, worktree=str(mine)))
+    assert (mine / "keep.txt").exists()
+
+
+def test_a_usage_limit_stop_commits_its_leftovers_without_the_limit_message(repo, tmp_path):
+    claude = _fake(tmp_path, """
+        import json, pathlib, sys
+        sys.stdin.read()
+        pathlib.Path("half.txt").write_text("half done\\n")
+        print(json.dumps({"type": "result", "subtype": "success", "is_error": True,
+                          "result": "Claude AI usage limit reached|1790000000"}))
+        sys.exit(1)
+    """)
+    result = tm.run_task(FakeServer([]), "x", repo, claude=claude, timeout_s=30)
+    assert result.error_kind == "usage_limit" and result.commits == 1
+    message = _git_out(Path(result.worktree), "log", "-1", "--format=%B")
+    assert "limit reached" not in message and "did not finish cleanly (usage_limit)" in message
+
+
+# Built at run time and obviously fake: the shape is what is under test, never a real key.
+KEY_SHAPES = {
+    "anthropic": "sk-ant-api03-" + "Fake0" * 6,
+    "openai project": "sk-proj-" + "Fake0" * 6,
+    "google": "AIza" + "Fake0" * 7,
+    "stripe": "sk_live_" + "0123456789abcdef",
+    "npm": "npm_" + "Fak3" * 9,
+    "slack": "xoxb-" + "1234567890-fake",
+    "github": "ghp_" + "Fake0" * 5,
+    "github fine-grained": "github_pat_" + "Fake0" * 9,
+    "aws": "AKIA" + "FAKE" * 4,
+    ".npmrc": "//registry.npmjs.org/:_authToken=" + "fake-0000-token",
+    "django SECRET_KEY": "SECRET_KEY = '" + "django-insecure-" + "fake0" * 4 + "'",
+    "json password": '"password": "' + "Fake0pass" * 2 + '"',
+    "pem key body": "-----BEGIN RSA PRIVATE KEY-----\n" + "MIIFake0" * 10 + "\n-----END RSA PRIVATE KEY-----",
+}
+NOT_KEYS = {
+    "a scanner's pem marker": "-----BEGIN RSA PRIVATE KEY-----",
+    "a key read from the env": "SECRET_KEY = os.environ['DJANGO_SECRET_KEY']",
+    "a short password": 'password = "changeme"',
+    "a placeholder": 'api_key = "your-api-key-goes-here"',
+    "a short sk- id": "sk-short",
+}
+
+
+@pytest.mark.parametrize("text", KEY_SHAPES.values(), ids=KEY_SHAPES.keys())
+def test_every_key_shape_is_key_material(text):
+    assert tm._key_material(f"config {text}\n")
+
+
+@pytest.mark.parametrize("text", NOT_KEYS.values(), ids=NOT_KEYS.keys())
+def test_code_that_only_names_a_key_is_not_key_material(text):
+    assert not tm._key_material(text)
+
+
+def test_the_harness_commit_holds_back_every_key_shape_and_commits_look_alikes(repo):
+    for i, text in enumerate(KEY_SHAPES.values()):
+        (repo / f"key{i}.txt").write_text(f"config {text}\n")
+    for i, text in enumerate(NOT_KEYS.values()):
+        (repo / f"code{i}.txt").write_text(text + "\n")
+    held = tm.commit_leftovers(repo, "t", "r")
+    assert sorted(held) == sorted(f"key{i}.txt" for i in range(len(KEY_SHAPES)))
+    assert sorted(_git_out(repo, "show", "--name-only", "--format=", "HEAD").split()) == \
+        sorted(f"code{i}.txt" for i in range(len(NOT_KEYS)))
+
+
+def test_the_unpushed_commit_warning_names_the_private_files_it_would_publish(repo, origin, github, tmp_path):
+    (repo / "finance").mkdir()
+    (repo / "finance" / "q3.csv").write_text("revenue\n")
+    (repo / "notes.txt").write_text("public\n")
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "founder WIP"], cwd=repo, check=True)
+    result = tm.run_task(FakeServer([]), "write new.txt", repo, claude=_fake(tmp_path, LEAVES_WORK), timeout_s=30)
+    with pytest.raises(ValueError, match=r"1 commit\(s\).*including private files: finance/q3\.csv\.") as refused:
+        tm.push_and_open_pr("o/r", result, "main", "tok")
+    assert "notes.txt" not in str(refused.value) and _branches(origin) == {"main"} and not github
+
+
+def _repoint(worktree: Path, text: str) -> None:
+    with open(worktree / ".git", "r+", encoding="utf-8") as fh:  # r+: git marks it hidden on Windows
+        fh.write(text)
+        fh.truncate()
+
+
+def test_every_post_run_git_call_refuses_a_rewritten_git_file(repo, fake_claude, tmp_path):
+    result = tm.run_task(FakeServer([]), "x", repo, claude=fake_claude, timeout_s=30)
+    wt = Path(result.worktree)
+    _repoint(wt, f"gitdir: {tmp_path / 'planted-gitdir'}\n")
+    with pytest.raises(ValueError, match="no longer points"):
+        tm.commits_ahead(wt, result.base_sha, gitdir=result.gitdir)
+    with pytest.raises(ValueError, match="no longer points"):
+        tm.commit_leftovers(wt, "x", "r", gitdir=result.gitdir)
+
+
+def test_a_git_file_rewritten_after_the_run_stops_the_push(repo, origin, github, tmp_path):
+    """Code that runs after the run (the approve gate runs the bot's tests) could repoint `.git` at a config it wrote."""
+    result = tm.run_task(FakeServer([]), "write new.txt", repo, claude=_fake(tmp_path, LEAVES_WORK), timeout_s=30)
+    _repoint(Path(result.worktree), f"gitdir: {tmp_path / 'planted-gitdir'}\n")
+    with pytest.raises(ValueError, match="no longer points"):
+        tm.push_and_open_pr("o/r", result, "main", "tok", allow_unpushed_base=True)
+    assert _branches(origin) == {"main"} and not github
+
+
+def test_the_push_sees_a_git_login_and_no_other_secret(repo, tmp_path, monkeypatch, github):
+    dump = tmp_path / "push-env.json"
+    ssh = tmp_path / "fake_ssh.py"
+    ssh.write_text(f"import json, os, sys\nopen(r'{dump}', 'w').write(json.dumps(dict(os.environ)))\nsys.exit(1)\n",
+                   encoding="utf-8")
+    subprocess.run(["git", "remote", "add", "origin", "ssh://git@example.invalid/o/r.git"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "core.sshCommand", f'"{Path(sys.executable).as_posix()}" "{ssh.as_posix()}"'],
+                   cwd=repo, check=True)
+    monkeypatch.setenv("GITHUB_TOKEN", "the-git-login")
+    for name, value in (("STRIPE_SECRET_KEY", "leak"), ("OPENAI_KEY", "leak"), ("SLACK_WEBHOOK_URL", "https://h/x"),
+                        ("DATABASE_URL", "postgres://app:leak@db/app")):
+        monkeypatch.setenv(name, value)
+    result = tm.run_task(FakeServer([]), "write new.txt", repo, claude=_fake(tmp_path, LEAVES_WORK), timeout_s=30)
+    with pytest.raises(ValueError, match="git push failed"):
+        tm.push_and_open_pr("o/r", result, "main", "tok", allow_unpushed_base=True)
+    seen = json.loads(dump.read_text())
+    assert seen.get("GITHUB_TOKEN") == "the-git-login"
+    assert not {"STRIPE_SECRET_KEY", "OPENAI_KEY", "SLACK_WEBHOOK_URL", "DATABASE_URL"} & set(seen)
+
+
+def test_scrubbed_env_drops_credentials_by_name_and_by_value():
+    environ = {"SLACK_WEBHOOK_URL": "https://hooks.slack.example/services/T0/B0/x", "DATABASE_URL": "sqlite:///app.db",
+               "AZURE_STORAGE_CONNECTION_STRING": "DefaultEndpointsProtocol=https;AccountKey=x",
+               "SIGNED_URL": "https://bucket.example/obj?X-Amz-Signature=abc", "REDIS_URL": "redis://:pw@cache:6379",
+               "MY_API_KEY": "x", "SUPABASE_SERVICE_ROLE_KEY": "x", "GITHUB_PAT": "x", "PGPASSWORD": "x",
+               "SENTRY_DSN": "https://k@o.ingest.example/1", "SSH_AUTH_SOCK": "/tmp/agent", "GIT_ASKPASS": "helper",
+               "CLAUDE_CODE_OAUTH_TOKEN": "login",
+               "DOCS_URL": "https://example.com/docs?page=2", "PATH": "/usr/bin", "HOME": "/home/f"}
+    assert tm.scrubbed_env(environ) == {"DOCS_URL": "https://example.com/docs?page=2", "PATH": "/usr/bin",
+                                        "HOME": "/home/f"}
+    assert tm.scrubbed_env(environ, keep=("CLAUDE_CODE_OAUTH_TOKEN",))["CLAUDE_CODE_OAUTH_TOKEN"] == "login"
+
+
+def test_scrubbed_env_drops_a_login_or_a_key_under_any_name():
+    """A proxy, a broker or a database URL with a password in it is a credential whatever the variable is called."""
+    environ = {"HTTPS_PROXY": "http://user:pass@proxy:8080", "https_proxy": "http://user:pass@proxy:8080",
+               "ALL_PROXY": "socks5://u:p@proxy:1080", "CELERY_BROKER": "amqp://u:pw@rabbit:5672//",
+               "MONGO_HOST": "mongodb://admin:pw@mongo:27017", "MY_GH": "ghp_" + "a" * 36,
+               "BLOB": "DefaultEndpointsProtocol=https;AccountName=a;AccountKey=abc",
+               "HTTP_PROXY": "http://proxy:8080", "NO_PROXY": "localhost,127.0.0.1", "PATH": "/usr/bin"}
+    assert tm.scrubbed_env(environ) == {"HTTP_PROXY": "http://proxy:8080", "NO_PROXY": "localhost,127.0.0.1",
+                                        "PATH": "/usr/bin"}
+
+
+def test_git_config_from_the_env_keeps_working_minus_its_credentials(repo, monkeypatch):
+    """`_KEY_` in GIT_CONFIG_KEY_<n> once dropped the key but kept its count: every git call then failed."""
+    for name, value in {"GIT_CONFIG_COUNT": "3", "GIT_CONFIG_KEY_0": "url.https://x:tok@github.com/.insteadOf",
+                        "GIT_CONFIG_VALUE_0": "https://github.com/", "GIT_CONFIG_KEY_1": "http.extraHeader",
+                        "GIT_CONFIG_VALUE_1": "Authorization: Basic abc", "GIT_CONFIG_KEY_2": "praxis.founder",
+                        "GIT_CONFIG_VALUE_2": "kept"}.items():
+        monkeypatch.setenv(name, value)
+    env = tm.scrubbed_env()
+    assert {k: v for k, v in env.items() if k.upper().startswith("GIT_CONFIG_")} == {
+        "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "praxis.founder", "GIT_CONFIG_VALUE_0": "kept"}
+    assert tm._git(repo, "config", "--get", "praxis.founder") == "kept"  # the run's env: the harness's own entries after
+    assert tm._git(repo, "config", "--get", "core.hooksPath") == tm._no_hooks_dir()
+
+
+def _denied_on_the_command_line(result):
+    argv = result.report.split("\nbrief=", 1)[0]
+    return argv.split("--disallowedTools ", 1)[1]
+
+
+def test_a_run_with_no_profile_still_denies_every_connected_mcp_server(repo, fake_claude, monkeypatch):
+    monkeypatch.setattr(tm, "_mcp_list", lambda: "plugin:ecc:github: npx gh - ✔ Connected\n"
+                                                 "claude.ai Gmail: https://gmail.example/mcp - ✔ Connected\n")
+    denied = _denied_on_the_command_line(tm.run_task(FakeServer([]), "x", repo, claude=fake_claude, timeout_s=30))
+    assert "mcp__plugin_ecc_github" in denied and "mcp__claude_ai_Gmail" in denied and "mcp__*" in denied
+
+
+@pytest.mark.parametrize("profile", ["web", "scrape"])
+def test_a_run_that_can_reach_the_web_is_denied_private_folders_and_git(repo, fake_claude, profile):
+    """A page it reads can steer it; `git diff --no-index` or `git log -p` would print a private file as surely as Read."""
+    result = tm.run_task(FakeServer([]), "x", repo, claude=fake_claude, timeout_s=30, profiles=[profile])
+    denied = _denied_on_the_command_line(result)
+    assert "Read(finance/**)" in denied and "Grep(hiring/**)" in denied and "Bash(git diff*)" in denied
+    assert not [t for t in result.tools if "git" in t] and "runs no git" in result.report
+
+
+ARGV_JSON = """
+    import json, sys
+    sys.stdin.read()
+    print(json.dumps({"result": json.dumps(sys.argv[1:])}))
+"""
+
+
+def _write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+
+def test_a_web_run_denies_back_every_shell_allow_in_the_settings_and_runs_no_hook(repo, tmp_path, monkeypatch):
+    """This repo's tracked settings allow `node dist/cli.js`, a file any run can write, and its hooks run
+    `.claude/helpers/*.cjs`, files any run can write: a run a page can steer would run its own code, which no
+    Read deny covers. Settings rules go back as settings JSON, so claude parses them exactly as it parsed the allow."""
+    config = tmp_path / "config"
+    _write_json(config / "settings.json", {"permissions": {"allow": ["Bash(make:*)", "PowerShell(Get-Item *)",
+                                                                       "WebFetch(domain:example.com)"]}})
+    monkeypatch.setenv("CLAUDE_CONFIG_DIR", str(config))
+    _write_json(repo / ".claude" / "settings.json", {
+        "permissions": {"allow": ["Bash(node dist/cli.js:*)", "Bash(praxis scrape*)", "Bash(grep \\(a\\) b, c)"]},
+        "hooks": {"PostToolUse": [{"matcher": "Edit", "hooks": [{"type": "command", "command": "node h.cjs"}]}]}})
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-q", "-m", "settings"], cwd=repo, check=True)
+    _write_json(repo / ".claude" / "settings.local.json", {"permissions": {"allow": ["Bash(npm test:*)"]}})
+    claude = _fake(tmp_path, ARGV_JSON)
+
+    argv = json.loads(tm.run_task(FakeServer([]), "x", repo, claude=claude, timeout_s=30, profiles=["scrape"]).report)
+    settings = json.loads(argv[argv.index("--settings") + 1])
+    assert settings["disableAllHooks"] is True
+    assert set(settings["permissions"]["deny"]) == {"Bash(make:*)", "PowerShell(Get-Item *)", "Bash(node dist/cli.js:*)",
+                                                    "Bash(grep \\(a\\) b, c)", "Bash(npm test:*)"}  # not its own scrape
+    argv = json.loads(tm.run_task(FakeServer([]), "x", repo, claude=claude, timeout_s=30).report)
+    assert "--settings" not in argv  # a run that cannot reach the web keeps the founder's hooks and allows
+
+
+def test_a_web_run_brief_leaves_out_claims_citing_files_it_may_not_read(repo, fake_claude):
+    """A claim's object is a verbatim line of its evidence: the brief would hand over what the Read deny keeps back."""
+    claims = [{"statement": "Q3 burn is 212k.", "citation": {"url": "finance/q3.md#L4", "markdown_link": "[q3](x)"}},
+              {"statement": "Deploys need green CI.", "citation": {"url": "docs/ci.md#L2", "markdown_link": "[ci](y)"}},
+              {"statement": "Prod key rotated.", "citation": {"url": ".env.prod#L1", "markdown_link": "[env](z)"}}]
+    web = tm.run_task(FakeServer(claims), "x", repo, claude=fake_claude, timeout_s=30, profiles=["web"])
+    assert "Deploys need green CI." in web.report and "212k" not in web.report and "rotated" not in web.report
+    local = tm.run_task(FakeServer(claims), "x", repo, claude=fake_claude, timeout_s=30)
+    assert "212k" in local.report and "rotated" in local.report

@@ -190,3 +190,26 @@ def test_claims_from_mined_chunks_are_verbatim_substrings():
             assert c.object in ch.text, f"unfaithful: {c.object!r} not in chunk {ch.path}"
             checked += 1
     assert checked >= 0  # documents intent even if the count is 0 this run
+
+
+def test_nested_checkouts_are_not_this_repos_code(tmp_path):
+    """G-12: a teammate/Claude Code worktree under .claude/worktrees (a `.git` FILE) or a
+    nested clone (a `.git` DIR) is an unreviewed branch or someone else's tree. Its
+    comments must never become brain claims or next-bot briefs, and its files never enter
+    the attestation digest set (sources._code_files) — same walker as local_docs."""
+    from praxis.connectors.sources import _code_files
+
+    why = "# WARNING: this must run before the migration or data silently drops\nx = 1\n"
+    (tmp_path / ".git").mkdir()  # the repo itself: its own .git is fine
+    (tmp_path / "mod.py").write_text(why, encoding="utf-8")
+    wt = tmp_path / ".claude" / "worktrees" / "praxis-deploy-demo-20260926-000000"
+    wt.mkdir(parents=True)
+    (wt / ".git").write_text("gitdir: ../../../.git/worktrees/x\n", encoding="utf-8")
+    (wt / "bot.py").write_text(why, encoding="utf-8")
+    clone = tmp_path / "vendor_clone"
+    (clone / ".git").mkdir(parents=True)
+    (clone / "lib.py").write_text(why, encoding="utf-8")
+
+    _docs, chunks = code_archaeology.ingest(tmp_path, WS, REPO)
+    assert sorted({c.path for c in chunks}) == ["mod.py"], chunks
+    assert [p.relative_to(tmp_path).as_posix() for p in _code_files(tmp_path)] == ["mod.py"]

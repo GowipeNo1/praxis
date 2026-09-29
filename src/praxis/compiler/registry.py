@@ -48,7 +48,7 @@ def build_default_registry(repo_root=None) -> ChunkCompilerRegistry:
     """Return a registry loaded with all standard compiler providers.
 
     Python always compiles via SourceCompiler (stdlib `ast`). If the optional
-    TreeSitterCompiler is available (`praxis[code]`), it takes the non-Python
+    TreeSitterCompiler is available (`praxis-core[code]`), it takes the non-Python
     languages it has grammars for; otherwise SourceCompiler keeps them (regex).
 
     `repo_root` (S-G2) is the local checkout being compiled: its manifests are

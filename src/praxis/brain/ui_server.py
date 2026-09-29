@@ -11,21 +11,33 @@ the founder's own machine, so the guards are about other web pages, not other pe
   cannot drive a GET, and no response may be framed, so no page can clickjack the buttons.
 
 Money: at most `max_concurrent` runs at once, none once today's spend on runs this UI
-started reaches `daily_cap_usd`, none while the subscription is at its usage limit, and a
-hand-off is a *proposed* run the founder starts — a report never starts one. Runs persist
-to `<state_dir>/runs.json`; whatever was queued or running when the UI stopped comes back
-`interrupted`. One UI per state dir (`ui.lock`), whatever its port: two would each hold
-their own cap, overwrite each other's runs and fire the same routines.
+started reaches `daily_cap_usd`, none while the subscription is at its usage limit, no
+routine while the founder has paused them, and a hand-off is a *proposed* run the founder
+starts — a report never starts one. Today's spend is an append-only ledger,
+`<state_dir>/spend.jsonl`, where a run whose cost is unknown counts as its whole budget.
+Runs persist to `<state_dir>/runs.json`; whatever was queued or running when the UI stopped
+comes back `interrupted`, its branch kept for Discard. One UI per state dir (`ui.lock`),
+whatever its port: two would each hold their own cap, overwrite each other's runs and fire
+the same routines. Approve runs `--gate` first — by default, in a repo that carries it and
+a `.venv`, the faithfulness suite (ADR-0001) — and a red gate pushes nothing, nor does one
+that changed the git config, ~/.ssh/config, or the branch or history the push reads. Shipping never
+removes a worktree that holds files held back as secret-looking.
 
     GET  /                       the page
     GET  /api/brain              claims/entities, local models, whether tasks are enabled
     GET  /api/ask?q=&think=&evidence=   SSE: status → answer → (token…) → done
-    GET  /api/bots · /api/runs[?bot=&events=0] · /api/runs/<id> · /api/routines · /api/connected · /api/spend
+    GET  /api/bots · /api/routines · /api/connected · /api/catalog
+    GET  /api/runs[?bot=&events=0] · /api/runs/<id>   events=0 leaves each run's feed out; /api/runs/<id> has it
+    GET  /api/spend              today_usd, by_bot, daily_cap_usd, max_concurrent, running, routines_paused, paused_until
+    GET  /api/sessions[?limit=] · /api/sessions/<id>/playbook · /api/watch   the founder's Claude Code sessions
     POST /api/do {task, bot}     202 {run}; the run happens in a thread, one per bot at a time
-    POST /api/bots {name, job, profiles, color} · /api/bots/<slug>/delete · /api/bots/<slug>/forget {note}
-    POST /api/runs/<id>/approve {force?}  push + open the PR (after --gate), or keep it local for a bot that does not ship
+    POST /api/bots {name, job, profiles, color, ships?} · {template, with_routine}  (with_routine schedules paid runs)
+    POST /api/bots/<slug>/delete · /api/bots/<slug>/forget {note}
+    POST /api/runs/<id>/approve {force?}  push + open the PR (after the gate), or keep it local for a bot that does not ship
     POST /api/runs/<id>/discard · /cancel · /start · /dismiss   (409 while an approve or discard is in flight)
-    POST /api/routines {bot, task, every} · /api/routines/<id>/delete
+    POST /api/routines {bot, task, every} · /api/routines/<id>/delete · /api/routines/pause {paused}
+    POST /api/watch/start {bot} · /api/watch/stop {bot}   the steps done in between → a playbook to edit
+    POST /api/teach {bot, name, steps, every, run_now?}   a routine; run_now also starts a paid run now
 """
 from __future__ import annotations
 
@@ -67,10 +79,6 @@ LOOPBACK = ("127.0.0.1", "localhost", "[::1]")
 FAITHFULNESS_SUITE = "tests/test_conversation_faithfulness.py"  # ADR-0001: a repo carrying it is gated on it by default
 ACTIVE = ("proposed", "queued", "running", "review")  # waiting on the founder or working: never pruned
 DISCARDABLE = ("review", "done", "failed", "cancelled", "interrupted", "kept")
-# run_task's worktree folder: praxis-<task slug>-<UTC stamp>-<6 hex>. Only that exact shape is a bot's: the founder's own
-# Claude Code worktree named praxis-something is still the founder's work.
-_RUN_DIR = r"praxis-[a-z0-9-]+-\d{8}-\d{6}-[0-9a-f]{6}"
-_RUN_CWD = re.compile(rf"/\.claude/worktrees/{_RUN_DIR}(?:/|$)")
 
 
 class PushedNoPR(RuntimeError):
@@ -98,17 +106,14 @@ def _local_day(iso: Any) -> Optional[datetime.date]:
 
 
 def _is_bot_cwd(cwd: str) -> bool:
-    return bool(_RUN_CWD.search((cwd or "").replace("\\", "/").lower()))
-
-
-def _is_bot_dir(name: str) -> bool:
-    """A session's project folder (the last part of its cwd) is one of run_task's worktrees."""
-    return bool(re.fullmatch(_RUN_DIR, re.split(r"[\\/]", name or "")[-1].lower()))
+    """One of run_task's worktrees (its exact folder shape): the founder's own praxis-… worktree is the founder's work."""
+    return bool(_watch.BOT_WORKTREE_RE.search((cwd or "").replace("\\", "/").lower()))
 
 
 def _prunable(run: Dict[str, Any], today: datetime.date) -> bool:
     """Safe to drop from runs.json: nothing waits on the founder, nothing of it is left on disk (a stopped or failed
-    run that still holds a branch keeps its Discard), and it did not finish today (today's spend counts it)."""
+    run that still holds a branch keeps its Discard), and it did not finish today (it may still be on screen).
+    Spend lives in its own ledger, so pruning never hands any of it back."""
     res = run.get("result") or {}
     on_disk = run["status"] not in ("shipped", "discarded", "dismissed") and (res.get("worktree") or res.get("branch"))
     return run["status"] not in ACTIVE and not on_disk and _local_day(run.get("finished")) != today
@@ -160,11 +165,12 @@ def parse_mcp_list(output: str) -> List[Dict[str, str]]:
     return servers
 
 
-def repo_slug(worktree: Path) -> str:
-    """owner/repo from the worktree's origin, or '' when it is not on GitHub."""
+def repo_slug(repo: Path) -> str:
+    """owner/repo from the repo's origin, or '' when it is not on GitHub. Asked of the repo, never of a run's
+    worktree, whose `.git` the run could point anywhere."""
     try:
-        url = subprocess.run([_tm._git_exe(), "remote", "get-url", "origin"], cwd=worktree, capture_output=True,
-                             text=True, check=True).stdout.strip()
+        url = subprocess.run([_tm._git_exe(), "remote", "get-url", "origin"], cwd=repo, capture_output=True,
+                             text=True, encoding="utf-8", errors="replace", check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return ""
     m = re.search(r"github\.com[:/]([^/\s]+/[^/\s]+?)(?:\.git)?$", url)
@@ -177,7 +183,8 @@ class UIState:
     def __init__(self, server, *, repo_path: Optional[Path] = None, runs_log: Optional[Path] = None,
                  model: Optional[str] = None, run_kwargs: Optional[Dict] = None, runner=None,
                  state_dir: Optional[Path] = None, base_branch: str = "main", mcp_list_output: Optional[str] = None,
-                 daily_cap_usd: float = 20.0, max_concurrent: int = 2, gate_cmd: Optional[str] = None):
+                 daily_cap_usd: float = 20.0, max_concurrent: int = 2, gate_cmd: Optional[str] = None,
+                 run_model: Optional[str] = None, routines_paused: bool = False):
         self.server = server
         self.repo_path = repo_path
         self.runs_log = runs_log
@@ -188,13 +195,19 @@ class UIState:
         self.mcp_list_output = mcp_list_output
         self.daily_cap_usd = float(daily_cap_usd)
         self.max_concurrent = max(1, int(max_concurrent))
-        if gate_cmd is None and repo_path is not None and (Path(repo_path) / FAITHFULNESS_SUITE).is_file():
+        self.run_model = run_model  # Claude Code's --model for runs (`model` above is the local Ollama one)
+        venv = Path(repo_path or ".") / ".venv"
+        python = next((p for p in (venv / "Scripts" / "python.exe", venv / "bin" / "python") if p.is_file()), None)
+        if gate_cmd is None and repo_path is not None and python and (Path(repo_path) / FAITHFULNESS_SUITE).is_file():
             # A repo that carries the faithfulness suite never pushes a branch that breaks it (ADR-0001), --gate or
-            # not; `--gate ""` opts out. This interpreter is the checkout's own; _gate puts the worktree's src first
-            # on PYTHONPATH, so it is the run's branch that is tested.
-            gate_cmd = f'"{sys.executable}" -m pytest {FAITHFULNESS_SUITE} -q'
+            # not; `--gate ""` opts out. The repo's own .venv runs it; _gate puts the worktree's src first on
+            # PYTHONPATH, so it is the run's branch that is tested, not the main checkout. -P: the worktree root is
+            # not on sys.path, so a pytest.py the run committed there never runs in pytest's place.
+            gate_cmd = f'"{python}" -P -m pytest {FAITHFULNESS_SUITE} -q'
         self.gate_cmd = gate_cmd
         state_dir = _state_dir(state_dir, runs_log)
+        self._pause_flag = state_dir / "routines.paused"  # the founder's "pause all routines", kept across restarts
+        self.routines_paused = bool(routines_paused) or self._pause_flag.exists()
         self.bots = _bots.BotStore(state_dir / "bots")
         self.routines = _bots.RoutineStore(state_dir / "routines.json")
         self.runs_path = state_dir / "runs.json"
@@ -209,7 +222,10 @@ class UIState:
         self._connected_lock = threading.Lock()
         self.watches: Dict[str, Dict[str, Any]] = {}  # bot name → {"started": iso}
         self.transcripts_root: Optional[Path] = None  # tests point this at a temp dir
+        self.spend_path = state_dir / "spend.jsonl"
+        self._spend = self._load_spend()
         self.runs: Dict[str, Dict[str, Any]] = self._load_runs()
+        self._save_runs()  # `interrupted` is on disk at once: a second restart never counts a cut-short run twice
 
     # ── brain ──────────────────────────────────────────────────────────────
     def brain_info(self) -> Dict[str, Any]:
@@ -269,10 +285,50 @@ class UIState:
         runs = {}
         for run in saved if isinstance(saved, list) else []:
             if isinstance(run, dict) and run.get("id"):
+                run.setdefault("after_error", "")
+                if run.get("status") == "running":  # claude may have been working: what it spent is unknown
+                    self._record_spend(run, self._budget())
+                    if run.get("result"):
+                        run["result"]["report"] = "The UI stopped while this ran. Its branch is kept until you discard it."
                 if run.get("status") in ("queued", "running"):
                     run["status"], run["finished"] = "interrupted", run.get("finished") or _now()
                 runs[run["id"]] = run
         return runs
+
+    # ── spend: a ledger, never runs.json ───────────────────────────────────
+    def _budget(self) -> float:
+        return float(self.run_kwargs.get("budget_usd", _tm.run_headless.__kwdefaults__["budget_usd"]))
+
+    def _load_spend(self) -> List[tuple]:
+        """Today's rows of `spend.jsonl` as (day, bot, usd). A torn line is skipped; the rest still count."""
+        today, rows = datetime.date.today(), []
+        try:
+            lines = self.spend_path.read_text(encoding="utf-8", errors="replace").splitlines()
+        except FileNotFoundError:
+            return rows
+        for line in lines:
+            try:
+                row = json.loads(line)
+                day, bot, usd = _local_day(row["at"]), str(row.get("bot") or ""), float(row["usd"])
+            except (ValueError, KeyError, TypeError, AttributeError):
+                continue
+            if day is not None and day >= today:
+                rows.append((day, bot, usd))
+        return rows
+
+    def _record_spend(self, run: Dict[str, Any], usd: float) -> None:
+        """One append per run that reached the runner. Pruning runs.json, or moving an unreadable one aside, never
+        hands the daily cap back."""
+        row = {"at": _now(), "run": run["id"], "bot": run["bot"], "usd": round(float(usd), 4)}
+        with self._lock:
+            self._spend.append((datetime.date.today(), row["bot"], row["usd"]))
+            try:
+                self.spend_path.parent.mkdir(parents=True, exist_ok=True)
+                with self.spend_path.open("a", encoding="utf-8") as fh:
+                    fh.write(json.dumps(row) + "\n")
+            except OSError as exc:  # this UI still counts it; after a restart it would not
+                sys.stderr.write(f"[praxis-bot] could not record ${row['usd']:.2f} for run {run['id']} in "
+                                 f"{self.spend_path}: {exc}\n")
 
     def _save_runs(self) -> None:
         with self._lock:  # one writer at a time; a temp file + replace, so a crash never leaves half a file
@@ -326,7 +382,7 @@ class UIState:
                "status": status, "queued": _now(), "started": "", "finished": "", "result": None,
                "events": [], "source": source, "hops": hops, "pr_url": "", "learned": [], "handoffs": [],
                "handoff_runs": [], "ships": bool(getattr(bot, "ships", True)), "proposed_by": proposed_by,
-               "error_kind": "", "routine": routine, "diffstat": ""}
+               "error_kind": "", "routine": routine, "diffstat": "", "after_error": ""}
         with self._lock:
             self.runs[run["id"]] = run
             self._cancels[run["id"]] = threading.Event()
@@ -359,6 +415,9 @@ class UIState:
                 if run["bot"] and bot is None:
                     return self._settle(run, "cancelled", "cancelled",
                                         {"ok": False, "report": f"{run['bot']} was deleted before this run started; nothing ran."})
+                if run.get("routine") and self.routines_paused:  # queued before the founder paused routines
+                    return self._settle(run, "cancelled", "cancelled",
+                                        {"ok": False, "report": "Routines were paused before this one started; nothing ran."})
                 if sum(self._spent_today().values()) >= self.daily_cap_usd:
                     return self._settle(run, "failed", "daily_cap", {"ok": False, "report": (
                         f"Today's spend reached the daily cap (${self.daily_cap_usd:.2f}), so nothing ran. "
@@ -378,21 +437,29 @@ class UIState:
         result = None
         try:
             kwargs = dict(self.run_kwargs)
+            if self.run_model:
+                kwargs["model"] = self.run_model
             profiles = list(dict.fromkeys([*kwargs.pop("profiles", []), *(bot.profiles if bot else [])]))
             result = self.runner(
                 self.server, run["task"], self.repo_path, source=run["source"], log_path=self.runs_log,
                 profiles=profiles, bot=bot.name if bot else "",
                 brief_prefix=_bots.brief_prefix(bot) if bot else "",
                 extra_rules=_bots.rules_for(self.bots.list()) if bot else "",
-                on_event=lambda e: self._event(run, e), cancel=cancel, **kwargs)
-            outcome = {k: v for k, v in asdict(result).items() if k != "events"}  # the feed lives once, in run["events"]
+                on_event=lambda e: self._event(run, e), on_start=lambda started: self._started(run, started),
+                cancel=cancel, **kwargs)
             error_kind = getattr(result, "error_kind", "") or ""
+            if error_kind == "usage_limit":
+                self._wait_out_usage_limit(run)  # first: nothing else may start into the exhausted window meanwhile
+            self._record_spend(run, result.cost_usd if result.cost_known else max(result.cost_usd, self._budget()))
+            outcome = {k: v for k, v in asdict(result).items() if k != "events"}  # the feed lives once, in run["events"]
             # Stopped only when the Stop stopped it: one that lands while the harness commits finished, paid-for
             # work keeps that work's real outcome.
             if error_kind == "cancelled" or (cancel.is_set() and not result.ok):
                 status, error_kind = "cancelled", "cancelled"
-            elif result.commits and (result.ok or error_kind == "usage_limit"):
-                status = "review"  # work the usage limit cut short was paid for: the founder decides, not the limit
+            elif (result.commits or result.held) and (result.ok or error_kind == "usage_limit"):
+                # Work the usage limit cut short was paid for: the founder decides, not the limit. Files held back as
+                # secret-looking are still in the worktree: the founder looks at them, and nothing removes them.
+                status = "review"
             else:
                 status = "done" if result.ok else "failed"
         except Exception as exc:  # noqa: BLE001 — a crashed run is reported, not lost
@@ -408,17 +475,21 @@ class UIState:
                 outcome.update(worktree="", branch="")  # nothing of it is left on disk: nothing to discard
             else:
                 sys.stderr.write(f"[praxis-bot] run {run['id']}: could not remove {result.worktree}; Discard it from the UI\n")
-        if error_kind == "usage_limit":
-            self._wait_out_usage_limit(run)
         self._settle(run, status, error_kind, outcome, diffstat=self._diffstat(result) if status == "review" else "")
+
+    def _started(self, run: Dict[str, Any], started: _tm.RunResult) -> None:
+        """Before claude starts, its branch and worktree go into runs.json: a run the UI never saw finish (a crash,
+        End task) comes back `interrupted`, with a Discard that removes them."""
+        self._set(run, result={k: v for k, v in asdict(started).items() if k != "events"})
 
     def _diffstat(self, result: _tm.RunResult) -> str:
         """What the branch changes, file by file, for the review card: the report is the model's word, this is git's."""
         if not (result.worktree and result.base_sha):
             return ""
-        try:
-            return _tm._git(Path(result.worktree), "diff", "--stat=200", "--stat-count=60", f"{result.base_sha}..HEAD")
-        except (subprocess.CalledProcessError, OSError) as exc:
+        try:  # through the git dir recorded before the run, like every post-run git call: never a `.git` it rewrote
+            return _tm._git(Path(result.worktree), "diff", "--stat=200", "--stat-count=60", f"{result.base_sha}..HEAD",
+                            gitdir=result.gitdir)
+        except (subprocess.CalledProcessError, OSError, ValueError) as exc:
             return f"(could not list the changed files: {_tm._git_error(exc)})"
 
     def _settle(self, run: Dict[str, Any], status: str, error_kind: str, outcome: Dict[str, Any], **extra) -> None:
@@ -462,9 +533,10 @@ class UIState:
                 proposed.append(child["id"])
                 if len(proposed) >= HANDOFFS_PER_RUN:
                     break
+        named = [{"bot": getattr(self.bots.get(b), "name", b), "task": t} for b, t in handoffs]  # `@slug` → its name
         with self._lock:
             run["learned"] = learned
-            run["handoffs"] = [{"bot": b, "task": t} for b, t in handoffs]
+            run["handoffs"] = named
             run["handoff_runs"] = proposed
 
     def _already_open(self, bot: str, task: str, *, but: str) -> bool:
@@ -531,8 +603,10 @@ class UIState:
                 self._busy.discard(run_id)
 
     def _result_of(self, run: Dict[str, Any]) -> _tm.RunResult:
+        """A run's saved result; a run interrupted before it had one (queued, or running before on_start) has none."""
         names = {f.name for f in fields(_tm.RunResult)}
-        return _tm.RunResult(**{k: v for k, v in (run.get("result") or {}).items() if k in names})
+        known = {k: v for k, v in (run.get("result") or {}).items() if k in names}
+        return _tm.RunResult(**{"ok": False, "report": "", **known})
 
     def _own_worktree(self, result: _tm.RunResult) -> Path:
         """The run's worktree, and only one under this repo's .claude/worktrees — never the repo or the process cwd."""
@@ -546,12 +620,10 @@ class UIState:
         """--gate runs in the run's worktree before anything is pushed. Red means nothing leaves the machine."""
         if not self.gate_cmd:
             return
-        # The gate executes code the bot wrote (tests, conftest), so every token and key stays out of its env — the
-        # Claude login too, unlike a run's env. A src/ layout goes first on PYTHONPATH so a shared editable venv tests
-        # this branch, not the main checkout.
-        env = {k: v for k, v in os.environ.items()
-               if not k.upper().endswith(("_TOKEN", "_SECRET", "_API_KEY", "_ACCESS_KEY", "_PASSWORD"))}
-        env["NoDefaultCurrentDirectoryInExePath"] = "1"  # cmd.exe must not run a pytest.bat the run committed
+        # The gate executes code the bot wrote (tests, conftest), so it gets a run's env minus the Claude login too:
+        # no credential of any kind, no git login, prompt or ssh, and cmd.exe never runs a pytest.bat the run
+        # committed. A src/ layout goes first on PYTHONPATH so a shared editable venv tests this branch.
+        env = _tm._child_env(_tm.scrubbed_env())
         if (worktree / "src").is_dir():
             env["PYTHONPATH"] = os.pathsep.join(p for p in (str(worktree / "src"), env.get("PYTHONPATH", "")) if p)
         # Output to a file, not a pipe, and the whole tree tied to this process (as run_headless does): at the
@@ -577,20 +649,45 @@ class UIState:
         if proc.returncode != 0:
             raise ValueError(f"The gate failed (`{self.gate_cmd}` exited {proc.returncode}), so nothing was pushed:\n{tail}")
 
+    def _push_inputs(self, result: _tm.RunResult) -> Any:
+        """What the fetch and push after the gate read, which the gate's code (the branch's own tests and conftest)
+        could rewrite: every git config value the main clone sees (all scopes, includes followed: a pushurl,
+        core.sshCommand, credential.helper, insteadOf or proxy), ~/.ssh/config (a ProxyCommand), the branch's
+        commit, and replace refs and info/grafts (rewritten history could hide unpushed commits from the base check).
+        Compared before and after the gate. Not a sandbox: gate code runs as the founder (ADR-0030 A8)."""
+        if not (self.gate_cmd and result.gitdir):  # no gate; or no recorded git dir, which push_and_open_pr refuses
+            return None
+        try:
+            files = (_tm._main_clone(result) / "info" / "grafts", Path.home() / ".ssh" / "config")
+            return (_tm._main_git(result, "config", "--list", "-z"),
+                    _tm._main_git(result, "for-each-ref", f"refs/heads/{result.branch}", "refs/replace/"),
+                    [p.read_bytes() if p.is_file() else b"" for p in files])
+        except (subprocess.CalledProcessError, OSError, ValueError) as exc:
+            raise ValueError(f"Could not read what the push would use, so nothing was pushed: {_tm._git_error(exc)}") from exc
+
     def approve(self, run_id: str, *, force: bool = False) -> Dict[str, Any]:
         with self._claim(run_id, ("review",), "only a run in review can be approved") as run:
             if not run.get("ships", True):  # a bot that does not ship code: the work stays local, in its worktree
                 self._set(run, status="kept")
                 return self.get_run(run_id)
             result = self._result_of(run)
+            if not result.commits:  # in review only for files held back as secret-looking: nothing to push yet
+                raise ValueError(f"Nothing is committed on this branch: {', '.join(result.held) or 'its files'} were "
+                                 f"held back as secret-looking and are still uncommitted in {result.worktree}. Commit "
+                                 "them there yourself if they are safe and push the branch, or discard it.")
             worktree = self._own_worktree(result)
             token = os.environ.get("GITHUB_TOKEN")
             if not token:
                 raise ValueError("Sign in to GitHub so I can open the PR: set GITHUB_TOKEN and restart the UI.")
-            slug = repo_slug(worktree)
+            slug = repo_slug(self.repo_path)
             if not slug:
                 raise ValueError("this repo's origin is not on GitHub; push the branch yourself")
+            before = self._push_inputs(result)
             self._gate(worktree)
+            if self._push_inputs(result) != before:
+                raise ValueError("The gate changed what the push reads (your git config, ~/.ssh/config, or this run's "
+                                 "branch or history), so nothing was pushed. The gate runs the branch's own code: find what "
+                                 "rewrote it in the diff, and check your git config, before you approve again.")
             try:
                 url = _tm.push_and_open_pr(slug, result, self.base_branch, token, allow_unpushed_base=force)
             except RuntimeError as exc:
@@ -600,6 +697,12 @@ class UIState:
                                      f"PR ({detail[len('PUSHED_NO_PR:'):].strip()}). Open it on GitHub, or approve again "
                                      "to retry.") from exc
                 raise
+            if result.held:  # never deleted unseen: the worktree stays, and the report says where they are
+                note = (f"\n\nShipped without {', '.join(result.held)}: held back as secret-looking, still in "
+                        f"{result.worktree}, which was kept. Look at them, then remove it yourself: "
+                        f"`git worktree remove --force \"{result.worktree}\"` and `git branch -D {result.branch}`.")
+                self._set(run, pr_url=url, status="shipped", result={**run["result"], "report": result.report + note})
+                return self.get_run(run_id)
             self._set(run, pr_url=url, status="shipped")
             if not _tm.remove_worktree(self.repo_path, result):  # on origin now: the checkout and local branch are clutter
                 sys.stderr.write(f"[praxis-bot] run {run_id}: shipped, but could not remove {result.worktree}\n")
@@ -614,8 +717,18 @@ class UIState:
                 left = "" if _tm.remove_worktree(self.repo_path, result) else self._leftover(result)
                 if left:
                     raise ValueError(f"could not remove {left}; close anything using it and discard again")
-            self._set(run, status="discarded")
+            self._unlearn(run)
+            self._set(run, status="discarded", learned=[])
             return self.get_run(run_id)
+
+    def _unlearn(self, run: Dict[str, Any]) -> None:
+        """A discarded run stops steering its bot: the notes it taught are forgotten and the hand-offs it proposed are
+        dismissed (one the founder already started is theirs)."""
+        for note in run.get("learned") or []:
+            self.bots.forget(run["bot"], note)
+        for kid in run.get("handoff_runs") or []:
+            with contextlib.suppress(ValueError):
+                self.dismiss(kid)
 
     def _leftover(self, result: _tm.RunResult) -> str:
         """After a failed removal: what is still there — the worktree folder, the branch — or '' for nothing."""
@@ -628,15 +741,15 @@ class UIState:
 
     # ── spend ──────────────────────────────────────────────────────────────
     def _spent_today(self) -> Dict[str, float]:
-        """USD per bot for runs this UI finished today (local day). Runs from `praxis bot do`/`watch` are not counted."""
+        """USD per bot for runs this UI ran today (local day), from the ledger. Runs from `praxis bot do`/`watch` are
+        not counted."""
         today = datetime.date.today()
         by_bot: Dict[str, float] = {}
         with self._lock:
-            for r in self.runs.values():
-                cost = float((r.get("result") or {}).get("cost_usd") or 0)
-                if cost and _local_day(r.get("finished")) == today:
-                    key = r["bot"] or "(no bot)"
-                    by_bot[key] = round(by_bot.get(key, 0.0) + cost, 4)
+            for day, bot, usd in self._spend:
+                if usd and day == today:
+                    key = bot or "(no bot)"
+                    by_bot[key] = round(by_bot.get(key, 0.0) + usd, 4)
         return by_bot
 
     def spend(self) -> Dict[str, Any]:
@@ -644,7 +757,8 @@ class UIState:
         with self._lock:
             running = sum(1 for r in self.runs.values() if r["status"] == "running")
         return {"today_usd": round(sum(by_bot.values()), 4), "by_bot": by_bot, "daily_cap_usd": self.daily_cap_usd,
-                "max_concurrent": self.max_concurrent, "running": running}
+                "max_concurrent": self.max_concurrent, "running": running, "routines_paused": self.routines_paused,
+                "paused_until": self._paused_until if self._paused_until > time.time() else None}
 
     # ── bots ───────────────────────────────────────────────────────────────
     def delete_bot(self, name: str) -> Dict[str, Any]:
@@ -723,10 +837,11 @@ class UIState:
 
     def sessions(self, limit: int = 15) -> List[Dict[str, Any]]:
         # A bot's transcript lives under its worktree's cwd from its first line, so a run still in flight, or one
-        # that timed out without a session id, is excluded as surely as a finished one. Filtered on run_task's exact
-        # folder shape rather than a `praxis-` prefix, which would also hide the founder's own praxis-… worktrees.
-        found = _watch.list_sessions(limit=limit, exclude_ids=self._bot_session_ids(), root=self.transcripts_root)
-        return [s for s in found if not _is_bot_dir(s.get("project", ""))]
+        # that timed out without a session id, is excluded as surely as a finished one — before the limit, so bot
+        # sessions never crowd the founder's out. Matched on run_task's exact folder shape rather than a `praxis-`
+        # prefix, which would also hide the founder's own praxis-… worktrees.
+        return _watch.list_sessions(limit=limit, exclude_ids=self._bot_session_ids(), root=self.transcripts_root,
+                                    exclude_cwd_markers=(_watch.BOT_WORKTREE_RE,))
 
     def playbook_from_session(self, session_id: str) -> Dict[str, Any]:
         path = _watch.find_session(session_id, root=self.transcripts_root)
@@ -754,7 +869,7 @@ class UIState:
             raise ValueError(f"{name} was not watching")
         since = datetime.datetime.fromisoformat(watch["started"])
         seen = _watch.list_sessions(limit=20, exclude_ids=self._bot_session_ids(), root=self.transcripts_root,
-                                    modified_since=since)  # bot sessions are dropped below, on their parsed cwd
+                                    modified_since=since, exclude_cwd_markers=(_watch.BOT_WORKTREE_RE,))
         parsed = []
         for s in seen:
             path = _watch.find_session(s["id"], root=self.transcripts_root)
@@ -774,6 +889,16 @@ class UIState:
             raise ValueError(f"no bot named {bot!r}")
         return asdict(self.routines.add(self.bots.get(bot).name, task, every))
 
+    def set_routines_paused(self, paused: bool) -> Dict[str, Any]:
+        """The founder's "pause all routines": none starts until it is lifted, across restarts too."""
+        self.routines_paused = paused
+        if paused:
+            self._pause_flag.parent.mkdir(parents=True, exist_ok=True)
+            self._pause_flag.touch()
+        else:
+            self._pause_flag.unlink(missing_ok=True)
+        return self.spend()
+
     def tick(self) -> List[str]:
         """Start every due routine. Returns the run ids started.
 
@@ -783,8 +908,8 @@ class UIState:
         paid copy of the same work), and routines start only into free slots: a backlog that
         came due while the machine slept trickles in, it is never queued up all at once.
         """
-        if time.time() < self._paused_until:
-            return []  # the usage limit: routines wait it out rather than fail into it one by one
+        if self.routines_paused or time.time() < self._paused_until:
+            return []  # paused by the founder, or the usage limit: routines wait it out rather than fail into it
         with self._lock:
             open_runs = {r["id"] for r in self.runs.values() if r["status"] in ("queued", "running")}
         free = self.max_concurrent - len(open_runs)
@@ -980,6 +1105,10 @@ class Handler(BaseHTTPRequestHandler):
             if parts == ["api", "routines"]:
                 return self._json(self.state.add_routine(str(body.get("bot", "")), str(body.get("task", "")),
                                                          str(body.get("every", "weekly"))), 201)
+            if parts == ["api", "routines", "pause"]:
+                if not isinstance(body.get("paused"), bool):
+                    raise ValueError("paused must be true or false")
+                return self._json(self.state.set_routines_paused(body["paused"]))
             if parts[:2] == ["api", "routines"] and parts[3:] == ["delete"]:
                 return self._json({"deleted": self.state.routines.remove(parts[2])})
         except Busy as exc:  # before ValueError: the first click may be pushing right now
